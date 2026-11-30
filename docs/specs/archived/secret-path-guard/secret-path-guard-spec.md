@@ -2,12 +2,12 @@
 type: spec
 title: Secret-path guard (issue 80 slice)
 description: Freeze design for a standing secrets rule, built-in path patterns, and pre-tool hooks wired for Cursor and Claude Code via setup.
-status: stable
+status: deprecated
 ---
 
 # Secret-path guard (issue 80 slice)
 
-**Source:** `docs/prds/secret-path-guard/secret-path-guard-prd.md` (status `stable`)
+**Source:** `docs/prds/archived/secret-path-guard/secret-path-guard-prd.md` (status `stable`)
 **Next:** After the Human approves → `code-plan` → `code-execute`, waves **1 → 2**
 **Named proof (this spec's own structural gate):** `proof-secret-path-guard-spec-obligations`
 

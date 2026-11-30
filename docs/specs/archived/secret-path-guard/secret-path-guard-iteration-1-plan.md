@@ -2,12 +2,12 @@
 type: spec
 title: Secret-path guard, iteration 1 (issue 103 bypass gaps)
 description: Ordered work units for the iteration-1 spec, covering brace and colon-tail matching, guard error exit, and fail-closed hook wiring in both install modes.
-status: stable
+status: deprecated
 ---
 
 # Secret-path guard, iteration 1 (issue 103 bypass gaps) — plan
 
-**Spec:** `docs/specs/secret-path-guard/secret-path-guard-iteration-1-spec.md` (status `stable`).
+**Spec:** `docs/specs/archived/secret-path-guard/secret-path-guard-iteration-1-spec.md` (status `stable`).
 
 ## Structural gate
 
@@ -59,7 +59,7 @@ Frontier: 01. Wave 1 runs 01 → 02 → 03 in sequence, because all three edit `
 | Field | Value |
 |-------|-------|
 | Unit identifier | 01 — Brace expansion denies secret alternatives (frontier 1 of 8, wave 1) |
-| Spec/plan paths | `docs/specs/secret-path-guard/secret-path-guard-iteration-1-spec.md` / `docs/specs/secret-path-guard/secret-path-guard-iteration-1-plan.md` |
+| Spec/plan paths | `docs/specs/archived/secret-path-guard/secret-path-guard-iteration-1-spec.md` / `docs/specs/archived/secret-path-guard/secret-path-guard-iteration-1-plan.md` |
 | Obligation / proof status | R1.1–R1.4 — done (4 proof tests pass; subagent ac6f9f1d) |
 | `HEAD` commit | `e9f9896` |
 | `git status` summary | dirty — unrelated untracked `.qmd/*.lock.sqlite` only (isolated, not staged) |
@@ -71,7 +71,7 @@ Frontier: 01. Wave 1 runs 01 → 02 → 03 in sequence, because all three edit `
 | Field | Value |
 |-------|-------|
 | Unit identifier | 02 — Colon tails deny secret paths (frontier 2 of 8, wave 1) |
-| Spec/plan paths | `docs/specs/secret-path-guard/secret-path-guard-iteration-1-spec.md` / `docs/specs/secret-path-guard/secret-path-guard-iteration-1-plan.md` |
+| Spec/plan paths | `docs/specs/archived/secret-path-guard/secret-path-guard-iteration-1-spec.md` / `docs/specs/archived/secret-path-guard/secret-path-guard-iteration-1-plan.md` |
 | Obligation / proof status | R2.1–R2.2 — done (colon proofs pass; subagent a361f0eb) |
 | `HEAD` commit | `e9f9896` |
 | `git status` summary | dirty — unit 01's Owns (uncommitted, wave cadence) and this plan; unrelated `.qmd/*.lock.sqlite` isolated |
@@ -83,7 +83,7 @@ Frontier: 01. Wave 1 runs 01 → 02 → 03 in sequence, because all three edit `
 | Field | Value |
 |-------|-------|
 | Unit identifier | 03 — Guard exits 2 on an unhandled error (frontier 3 of 8, wave 1) |
-| Spec/plan paths | `docs/specs/secret-path-guard/secret-path-guard-iteration-1-spec.md` / `docs/specs/secret-path-guard/secret-path-guard-iteration-1-plan.md` |
+| Spec/plan paths | `docs/specs/archived/secret-path-guard/secret-path-guard-iteration-1-spec.md` / `docs/specs/archived/secret-path-guard/secret-path-guard-iteration-1-plan.md` |
 | Obligation / proof status | R3.3 — done (`proof-sp-it1-guard-error-blocks` passes; the HEAD guard exits 1 under the same forced error) |
 | `HEAD` commit | `e9f9896` |
 | `git status` summary | dirty — units 01–02 Owns and this plan (wave cadence); `.qmd/*.lock.sqlite` isolated |
@@ -95,7 +95,7 @@ Frontier: 01. Wave 1 runs 01 → 02 → 03 in sequence, because all three edit `
 | Field | Value |
 |-------|-------|
 | Unit identifier | 04 — Wave 1 gate (frontier 4 of 8) |
-| Spec/plan paths | `docs/specs/secret-path-guard/secret-path-guard-iteration-1-spec.md` / `docs/specs/secret-path-guard/secret-path-guard-iteration-1-plan.md` |
+| Spec/plan paths | `docs/specs/archived/secret-path-guard/secret-path-guard-iteration-1-spec.md` / `docs/specs/archived/secret-path-guard/secret-path-guard-iteration-1-plan.md` |
 | Obligation / proof status | gate — done: `pnpm gen:known-forms` then build, test (1183 pass, 0 fail), lint, comments, validate all exit 0 |
 | `HEAD` commit | `e9f9896` |
 | `git status` summary | dirty — units 01–03 Owns, `known-forms.json`, this plan; `.qmd/*.lock.sqlite` isolated |
@@ -107,7 +107,7 @@ Frontier: 01. Wave 1 runs 01 → 02 → 03 in sequence, because all three edit `
 | Field | Value |
 |-------|-------|
 | Unit identifier | 05 — Full install wires fail-closed hooks (frontier 5 of 8, wave 2) |
-| Spec/plan paths | `docs/specs/secret-path-guard/secret-path-guard-iteration-1-spec.md` / `docs/specs/secret-path-guard/secret-path-guard-iteration-1-plan.md` |
+| Spec/plan paths | `docs/specs/archived/secret-path-guard/secret-path-guard-iteration-1-spec.md` / `docs/specs/archived/secret-path-guard/secret-path-guard-iteration-1-plan.md` |
 | Obligation / proof status | R3.1 (config part), R3.2 — proofs pass (subagent af58a581); `pnpm test` 1181/2: `proof-iter1-cursor-guard` (layout.md Cursor block) and `proof-secret-path-guard-manual-wiring-docs` (README, unit 07) |
 | `HEAD` commit | `e7034bf` |
 | `git status` summary | dirty — this plan only; `.qmd/*.lock.sqlite` isolated |
@@ -119,7 +119,7 @@ Frontier: 01. Wave 1 runs 01 → 02 → 03 in sequence, because all three edit `
 | Field | Value |
 |-------|-------|
 | Unit identifier | 06 — Quiet-install hook blocks fail closed (frontier 6 of 8, wave 2) |
-| Spec/plan paths | `docs/specs/secret-path-guard/secret-path-guard-iteration-1-spec.md` / `docs/specs/secret-path-guard/secret-path-guard-iteration-1-plan.md` |
+| Spec/plan paths | `docs/specs/archived/secret-path-guard/secret-path-guard-iteration-1-spec.md` / `docs/specs/archived/secret-path-guard/secret-path-guard-iteration-1-plan.md` |
 | Obligation / proof status | R3.4 (revised) — done: `test/harness-init-layout.test.ts` 19 pass, 0 fail |
 | `HEAD` commit | `e7034bf` |
 | `git status` summary | dirty — unit 05 Owns, this unit's Owns, `known-forms.json` (regenerated), spec/PRD/plan revision; `.qmd/*.lock.sqlite` isolated |
@@ -131,7 +131,7 @@ Frontier: 01. Wave 1 runs 01 → 02 → 03 in sequence, because all three edit `
 | Field | Value |
 |-------|-------|
 | Unit identifier | 07 — README snippets match generated config (frontier 7 of 8, wave 2) |
-| Spec/plan paths | `docs/specs/secret-path-guard/secret-path-guard-iteration-1-spec.md` / `docs/specs/secret-path-guard/secret-path-guard-iteration-1-plan.md` |
+| Spec/plan paths | `docs/specs/archived/secret-path-guard/secret-path-guard-iteration-1-spec.md` / `docs/specs/archived/secret-path-guard/secret-path-guard-iteration-1-plan.md` |
 | Obligation / proof status | R3.5 — done (`proof-sp-it1-readme-parity` and `proof-secret-path-guard-manual-wiring-docs` pass; subagent a3951f0c) |
 | `HEAD` commit | `e7034bf` |
 | `git status` summary | dirty — units 05–06 work and docs, uncommitted (wave cadence); `.qmd/*.lock.sqlite` isolated |
@@ -143,7 +143,7 @@ Frontier: 01. Wave 1 runs 01 → 02 → 03 in sequence, because all three edit `
 | Field | Value |
 |-------|-------|
 | Unit identifier | 08 — Ship gate and finding re-report (frontier 8 of 8) |
-| Spec/plan paths | `docs/specs/secret-path-guard/secret-path-guard-iteration-1-spec.md` / `docs/specs/secret-path-guard/secret-path-guard-iteration-1-plan.md` |
+| Spec/plan paths | `docs/specs/archived/secret-path-guard/secret-path-guard-iteration-1-spec.md` / `docs/specs/archived/secret-path-guard/secret-path-guard-iteration-1-plan.md` |
 | Obligation / proof status | R4.1 — done: `pnpm gen:known-forms`, build, test (1186 pass, 0 fail), lint, comments, validate all exit 0; `package.json` unchanged |
 | `HEAD` commit | `e7034bf` |
 | `git status` summary | dirty — wave 2 work, `known-forms.json`, spec/PRD/plan; `.qmd/*.lock.sqlite` isolated |
@@ -165,7 +165,7 @@ Frontier: 01. Wave 1 runs 01 → 02 → 03 in sequence, because all three edit `
 | Field | Value |
 |-------|-------|
 | Unit identifier | 09 — Guard runs through a symlinked path (added after the ship gate on the Human's ask, 2026-11-30) |
-| Spec/plan paths | `docs/specs/secret-path-guard/secret-path-guard-iteration-1-spec.md` / `docs/specs/secret-path-guard/secret-path-guard-iteration-1-plan.md` |
+| Spec/plan paths | `docs/specs/archived/secret-path-guard/secret-path-guard-iteration-1-spec.md` / `docs/specs/archived/secret-path-guard/secret-path-guard-iteration-1-plan.md` |
 | Obligation / proof status | R3.6 — done: the proof passes, fails on the old check; build, test (1187 pass, 0 fail), lint, comments, validate exit 0 |
 | `HEAD` commit | `8f53d9f` |
 | `git status` summary | dirty — spec and plan only; `.qmd/*.lock.sqlite` isolated |

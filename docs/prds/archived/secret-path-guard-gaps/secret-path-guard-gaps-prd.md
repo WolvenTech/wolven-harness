@@ -2,7 +2,7 @@
 type: prd
 title: Secret-path guard bypass gaps (issue 103)
 description: Close brace-expansion, rev-prefixed, and fail-open bypasses in the secret-path guard without widening scope beyond the issue 103 fix slice.
-status: stable
+status: deprecated
 ---
 
 # Secret-path guard bypass gaps (issue 103)

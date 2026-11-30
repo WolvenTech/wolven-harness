@@ -2,12 +2,12 @@
 type: spec
 title: Secret-path guard (issue 80 slice) — plan
 description: Work-unit plan for the standing secrets rule, built-in path guard hook, and Cursor/Claude setup wiring.
-status: stable
+status: deprecated
 ---
 
 # Secret-path guard (issue 80 slice) — plan
 
-**Spec:** `docs/specs/secret-path-guard/secret-path-guard-spec.md` (status `stable`)
+**Spec:** `docs/specs/archived/secret-path-guard/secret-path-guard-spec.md` (status `stable`)
 
 ## Structural gate
 
@@ -22,7 +22,7 @@ Confirmed: obligations R1.1–R5.1 each map to a named proof (`proof-secret-path
 | 03 | **Wave 1 gate** | 02 | — | `inline` | [x] `pnpm build && pnpm test && pnpm lint && node dist/cli.js validate` exit 0; Wave 1 acceptance boxes in the spec verifiable — **abort before Wave 2** on failure |
 | 04 | Wire Cursor and Claude hook config from `setup` when paths are missing | 03 | `src/setup/runtimes.ts`, `test/setup-runtimes.test.ts` (or new hook-wiring test) | `spawn` | [x] Fresh repo with `--runtimes cursor` gets `.cursor/hooks.json` pointing at `.agents/hooks/secret-path-guard.mjs`; with `--runtimes claude` gets `.claude/settings.json` with `PreToolUse`; `--runtimes codex` alone writes neither; pre-existing hook JSON is skipped, not merged (`proof-secret-path-guard-cursor-wiring`, `proof-secret-path-guard-claude-wiring`, `proof-secret-path-guard-no-hook-for-inline-only`) |
 | 05 | Align setup inventory, seed extract, and manual wiring docs | 04 | `test/setup-surfaces.test.ts`, `test/seed-extract.test.ts`, `templates/.agents/hooks/README.md` | `inline` | [x] Full `setup` creates guard template paths; `WOLVEN.md` / inline rules surface lists `secrets.md` with Codex; README documents manual Cursor/Claude wiring when hook config was skipped (`proof-secret-path-guard-setup-templates`, `proof-secret-path-guard-inline-rules-list`, `proof-secret-path-guard-manual-wiring-docs`) |
-| 06 | **Wave 2 / ship gate** | 05 | `docs/specs/secret-path-guard/secret-path-guard-spec.md` (acceptance boxes) | `inline` | [x] `pnpm build && pnpm test && pnpm lint && node dist/cli.js validate` exit 0; Wave 2 acceptance boxes ticked when evidence exists (`proof-secret-path-guard-gates-pass`) |
+| 06 | **Wave 2 / ship gate** | 05 | `docs/specs/archived/secret-path-guard/secret-path-guard-spec.md` (acceptance boxes) | `inline` | [x] `pnpm build && pnpm test && pnpm lint && node dist/cli.js validate` exit 0; Wave 2 acceptance boxes ticked when evidence exists (`proof-secret-path-guard-gates-pass`) |
 
 ## Wave stops
 
@@ -54,7 +54,7 @@ Unit 02 depends on 01 so the deny message can cite the standing rule file that e
 | Field | Value |
 |-------|-------|
 | Unit identifier | 01 — Ship `secrets.md` standing rule (Wave 1, frontier 1 of 3) |
-| Spec/plan paths | `docs/specs/secret-path-guard/secret-path-guard-spec.md` / `docs/specs/secret-path-guard/secret-path-guard-plan.md` |
+| Spec/plan paths | `docs/specs/archived/secret-path-guard/secret-path-guard-spec.md` / `docs/specs/archived/secret-path-guard/secret-path-guard-plan.md` |
 | Obligation / proof status | R1.1 `proof-secret-path-guard-secrets-rule` — done |
 | `HEAD` commit | `b99d1ba` |
 | `git status` summary | dirty — this plan file only (status flip and this section) |
@@ -66,7 +66,7 @@ Unit 02 depends on 01 so the deny message can cite the standing rule file that e
 | Field | Value |
 |-------|-------|
 | Unit identifier | 02 — Pattern module, hook entrypoint, hook README stub (Wave 1, frontier 2 of 3) |
-| Spec/plan paths | `docs/specs/secret-path-guard/secret-path-guard-spec.md` / `docs/specs/secret-path-guard/secret-path-guard-plan.md` |
+| Spec/plan paths | `docs/specs/archived/secret-path-guard/secret-path-guard-spec.md` / `docs/specs/archived/secret-path-guard/secret-path-guard-plan.md` |
 | Obligation / proof status | R2.1–R2.4, R3.1–R3.4 — done (`test/secret-path-guard.test.ts`, 10 tests) |
 | `HEAD` commit | `b99d1ba` |
 | `git status` summary | dirty — this plan file and unit 01's two `secrets.md` copies, uncommitted until the Wave 1 gate |
@@ -78,7 +78,7 @@ Unit 02 depends on 01 so the deny message can cite the standing rule file that e
 | Field | Value |
 |-------|-------|
 | Unit identifier | 03 — Wave 1 gate (Wave 1, frontier 3 of 3) |
-| Spec/plan paths | `docs/specs/secret-path-guard/secret-path-guard-spec.md` / `docs/specs/secret-path-guard/secret-path-guard-plan.md` |
+| Spec/plan paths | `docs/specs/archived/secret-path-guard/secret-path-guard-spec.md` / `docs/specs/archived/secret-path-guard/secret-path-guard-plan.md` |
 | Obligation / proof status | Wave 1 gate — done: build, test (1033 pass), lint, validate and comments exit 0 |
 | `HEAD` commit | `b99d1ba` |
 | `git status` summary | dirty — units 01 and 02 Owns, this plan, and the gate fixes in the next row |
@@ -90,7 +90,7 @@ Unit 02 depends on 01 so the deny message can cite the standing rule file that e
 | Field | Value |
 |-------|-------|
 | Unit identifier | 04 — Wire Cursor and Claude hook config from `setup` (Wave 2, frontier 1 of 3) |
-| Spec/plan paths | `docs/specs/secret-path-guard/secret-path-guard-spec.md` / `docs/specs/secret-path-guard/secret-path-guard-plan.md` |
+| Spec/plan paths | `docs/specs/archived/secret-path-guard/secret-path-guard-spec.md` / `docs/specs/archived/secret-path-guard/secret-path-guard-plan.md` |
 | Obligation / proof status | R4.2, R4.3, R4.4, and the skip half of R4.5 — done (`test/setup-hook-wiring.test.ts`, 6 tests) |
 | `HEAD` commit | `a2e036b` |
 | `git status` summary | dirty — this plan file only |
@@ -102,7 +102,7 @@ Unit 02 depends on 01 so the deny message can cite the standing rule file that e
 | Field | Value |
 |-------|-------|
 | Unit identifier | 05 — Align setup inventory, seed extract, and manual wiring docs (Wave 2, frontier 2 of 3) |
-| Spec/plan paths | `docs/specs/secret-path-guard/secret-path-guard-spec.md` / `docs/specs/secret-path-guard/secret-path-guard-plan.md` |
+| Spec/plan paths | `docs/specs/archived/secret-path-guard/secret-path-guard-spec.md` / `docs/specs/archived/secret-path-guard/secret-path-guard-plan.md` |
 | Obligation / proof status | R4.1, R1.2, and the README half of R4.5 — done (`setup-surfaces` path list and inline-rules test; `seed-extract` manual-wiring test checks the README JSON against what `setup` writes) |
 | `HEAD` commit | `a2e036b` |
 | `git status` summary | dirty — unit 04's work (uncommitted until the Wave 2 gate) and this plan |
@@ -114,7 +114,7 @@ Unit 02 depends on 01 so the deny message can cite the standing rule file that e
 | Field | Value |
 |-------|-------|
 | Unit identifier | 06 — Wave 2 / ship gate (Wave 2, frontier 3 of 3) |
-| Spec/plan paths | `docs/specs/secret-path-guard/secret-path-guard-spec.md` / `docs/specs/secret-path-guard/secret-path-guard-plan.md` |
+| Spec/plan paths | `docs/specs/archived/secret-path-guard/secret-path-guard-spec.md` / `docs/specs/archived/secret-path-guard/secret-path-guard-plan.md` |
 | Obligation / proof status | R5.1 `proof-secret-path-guard-gates-pass` — done: build, test (1040 pass), lint, validate and comments exit 0; every spec acceptance box ticked |
 | `HEAD` commit | `a2e036b` |
 | `git status` summary | dirty — units 04 and 05 work, their gate fixes, the spec acceptance boxes, and this plan |

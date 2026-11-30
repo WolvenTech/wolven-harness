@@ -2,12 +2,12 @@
 type: spec
 title: Secret-path guard, iteration 1 (issue 103 bypass gaps)
 description: Delta obligations that close brace-expansion and colon-suffix bypasses and make the guard's hook wiring fail closed, with runtime-observable proof per install mode.
-status: stable
+status: deprecated
 ---
 
 # Secret-path guard, iteration 1 (issue 103 bypass gaps)
 
-**Source:** `docs/prds/secret-path-guard-gaps/secret-path-guard-gaps-prd.md` (status `stable`), plus the review of [PR #104](https://github.com/WolvenTech/wolven-harness/pull/104) at `4cd0167`. Base spec: `docs/specs/secret-path-guard/secret-path-guard-spec.md` (status `stable`). This file holds only the delta obligations; every base obligation R1–R5 stays in force.
+**Source:** `docs/prds/archived/secret-path-guard-gaps/secret-path-guard-gaps-prd.md` (status `stable`), plus the review of [PR #104](https://github.com/WolvenTech/wolven-harness/pull/104) at `4cd0167`. Base spec: `docs/specs/archived/secret-path-guard/secret-path-guard-spec.md` (status `stable`). This file holds only the delta obligations; every base obligation R1–R5 stays in force.
 **Next:** After the Human approves this spec and moves the PRD to `stable` → `code-plan` → `code-execute`, waves **1 → 2**.
 **Named proof (this spec's own structural gate):** `proof-secret-path-guard-it1-spec-obligations`
 
