@@ -5,7 +5,7 @@ import { commandTouchesSecret, isSecretPath } from './secret-paths.mjs';
 
 const DENY_EXIT = 2;
 const STDIN_TIMEOUT_MS = 5000;
-const PATH_FIELDS = ['file_path', 'path'];
+const PATH_FIELDS = ['file_path', 'path', 'glob'];
 
 function isObject(value) {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -71,6 +71,13 @@ function tryParse(text) {
 }
 
 function main() {
+  // invariant: any unhandled failure exits 2, the code Claude Code treats as a block, never node's default 1.
+  const failClosed = (error) => {
+    process.stderr.write(`secret-path-guard: ${error instanceof Error ? error.message : String(error)}\n`);
+    process.exit(DENY_EXIT);
+  };
+  process.on('uncaughtException', failClosed);
+  process.on('unhandledRejection', failClosed);
   const stdin = process.stdin;
   let text = '';
   let done = false;

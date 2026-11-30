@@ -25,10 +25,10 @@ Every obligation R1.1–R4.1 names one proof with an evidence shape; R3.1 adds a
 
 | # | Unit | Depends | Owns | Subagent | Done when |
 |---|------|---------|------|----------|-----------|
-| 01 | Brace expansion denies secret alternatives | — | `templates/.agents/hooks/secret-paths.mjs`, `templates/.agents/hooks/secret-path-guard.mjs`, `test/secret-path-guard.test.ts` | spawn | [ ] A spawned guard denies `cat {.env,README.md}`, `cat {x.pem,y}`, Glob `*.{pem,key}`, Grep `path`/`glob` `*.{pem,key}` and a word past 256 alternatives; it allows `ls docs/{adrs,runbooks}`, Glob `*.{md,mjs}` and `awk '{print $1}' file` — `proof-sp-it1-brace-shell-deny`, `proof-sp-it1-brace-glob-grep-deny`, `proof-sp-it1-brace-cap-deny`, `proof-sp-it1-brace-safe-allow` pass in `pnpm test` |
-| 02 | Colon tails deny secret paths | 01 | `templates/.agents/hooks/secret-paths.mjs`, `test/secret-path-guard.test.ts` | spawn | [ ] A spawned guard denies `git show HEAD:.env` and `scp prod:.env /dev/stdout`, and allows `git show HEAD:README.md` and `FOO=bar.txt cmd` — `proof-sp-it1-colon-deny`, `proof-sp-it1-colon-allow` pass in `pnpm test` |
-| 03 | Guard exits 2 on an unhandled error | 02 | `templates/.agents/hooks/secret-path-guard.mjs`, `test/secret-path-guard.test.ts` | inline | [ ] A spawned guard with a forced internal error exits `2`, not `1` — `proof-sp-it1-guard-error-blocks` passes in `pnpm test` |
-| 04 | **Wave 1 gate** | 01, 02, 03 | — | inline | [ ] `pnpm build && pnpm test && pnpm lint && node dist/cli.js validate` exit 0 — abort before wave 2 on failure |
+| 01 | Brace expansion denies secret alternatives | — | `templates/.agents/hooks/secret-paths.mjs`, `templates/.agents/hooks/secret-path-guard.mjs`, `test/secret-path-guard.test.ts` | spawn | [x] A spawned guard denies `cat {.env,README.md}`, `cat {x.pem,y}`, Glob `*.{pem,key}`, Grep `path`/`glob` `*.{pem,key}` and a word past 256 alternatives; it allows `ls docs/{adrs,runbooks}`, Glob `*.{md,mjs}` and `awk '{print $1}' file` — `proof-sp-it1-brace-shell-deny`, `proof-sp-it1-brace-glob-grep-deny`, `proof-sp-it1-brace-cap-deny`, `proof-sp-it1-brace-safe-allow` pass in `pnpm test` |
+| 02 | Colon tails deny secret paths | 01 | `templates/.agents/hooks/secret-paths.mjs`, `test/secret-path-guard.test.ts` | spawn | [x] A spawned guard denies `git show HEAD:.env` and `scp prod:.env /dev/stdout`, and allows `git show HEAD:README.md` and `FOO=bar.txt cmd` — `proof-sp-it1-colon-deny`, `proof-sp-it1-colon-allow` pass in `pnpm test` |
+| 03 | Guard exits 2 on an unhandled error | 02 | `templates/.agents/hooks/secret-path-guard.mjs`, `test/secret-path-guard.test.ts` | inline | [x] A spawned guard with a forced internal error exits `2`, not `1` — `proof-sp-it1-guard-error-blocks` passes in `pnpm test` |
+| 04 | **Wave 1 gate** | 01, 02, 03 | — | inline | [x] `pnpm build && pnpm test && pnpm lint && node dist/cli.js validate` exit 0 — abort before wave 2 on failure |
 | 05 | Full install wires fail-closed hooks | 04 | `src/setup/runtimes.ts` (`cursorHooks`, `claudeSettingsJson`), `test/setup-hook-wiring.test.ts` | spawn | [ ] A `layout: 'home'` setup writes Cursor entries with `"failClosed": true`, and the generated Claude command run via `sh -c` exits `2` with no `node` on `PATH` and with the script removed — `proof-sp-it1-cursor-failclosed` (config part), `proof-sp-it1-claude-unavailable-blocks` pass in `pnpm test` |
 | 06 | Quiet install wires hooks at the harness-home path | 05 | `src/setup/runtimes.ts` (`wireQuietBootstrap`), `src/setup/index.ts` if wiring order needs it, `test/setup-quiet-install.test.ts`, `AGENTS.md` (quiet-install sentence) | inline | [ ] A default setup with Claude Code or Cursor writes root `.claude/settings.json` / `.cursor/hooks.json` that run `.wolven-harness/.agents/hooks/secret-path-guard.mjs` fail-closed; every other write stays under `.wolven-harness/`; the generated command denies a root `.env` read; an existing file is skipped — `proof-sp-it1-quiet-install-hooks` passes in `pnpm test` |
 | 07 | README snippets match generated config | 05 | `templates/.agents/hooks/README.md`, `test/setup-hook-wiring.test.ts` | spawn | [ ] The README's Cursor and Claude Code snippets are byte-equal to the full-install config from `runtimes.ts` — `proof-sp-it1-readme-parity` passes in `pnpm test` |
@@ -50,3 +50,53 @@ Every obligation R1.1–R4.1 names one proof with an evidence shape; R3.1 adds a
 ## Frontier order
 
 Frontier: 01. Wave 1 runs 01 → 02 → 03 in sequence, because all three edit `secret-paths.mjs` or `secret-path-guard.mjs`, then gate 04. Wave 2 starts with 05; after it, 06 and 07 can run in parallel (their Owns don't overlap), then ship gate 08.
+
+## Execution / resume section
+
+### Unit 01 — Brace expansion denies secret alternatives
+
+| Field | Value |
+|-------|-------|
+| Unit identifier | 01 — Brace expansion denies secret alternatives (frontier 1 of 8, wave 1) |
+| Spec/plan paths | `docs/specs/secret-path-guard/secret-path-guard-iteration-1-spec.md` / `docs/specs/secret-path-guard/secret-path-guard-iteration-1-plan.md` |
+| Obligation / proof status | R1.1–R1.4 — done (4 proof tests pass; subagent ac6f9f1d) |
+| `HEAD` commit | `e9f9896` |
+| `git status` summary | dirty — unrelated untracked `.qmd/*.lock.sqlite` only (isolated, not staged) |
+| Intended diff scope | `templates/.agents/hooks/secret-paths.mjs`, `templates/.agents/hooks/secret-path-guard.mjs`, `test/secret-path-guard.test.ts` |
+| Decision on every discrepancy | resolved — `known-forms.json` hashes drift on every template edit (`proof-install-experience-known-forms`); regenerated once with `pnpm gen:known-forms` at the wave-1 gate (unit 04), not per unit |
+
+### Unit 02 — Colon tails deny secret paths
+
+| Field | Value |
+|-------|-------|
+| Unit identifier | 02 — Colon tails deny secret paths (frontier 2 of 8, wave 1) |
+| Spec/plan paths | `docs/specs/secret-path-guard/secret-path-guard-iteration-1-spec.md` / `docs/specs/secret-path-guard/secret-path-guard-iteration-1-plan.md` |
+| Obligation / proof status | R2.1–R2.2 — done (colon proofs pass; subagent a361f0eb) |
+| `HEAD` commit | `e9f9896` |
+| `git status` summary | dirty — unit 01's Owns (uncommitted, wave cadence) and this plan; unrelated `.qmd/*.lock.sqlite` isolated |
+| Intended diff scope | `templates/.agents/hooks/secret-paths.mjs`, `test/secret-path-guard.test.ts` |
+| Decision on every discrepancy | none — `known-forms.json` deferred to unit 04 per unit 01's decision |
+
+### Unit 03 — Guard exits 2 on an unhandled error
+
+| Field | Value |
+|-------|-------|
+| Unit identifier | 03 — Guard exits 2 on an unhandled error (frontier 3 of 8, wave 1) |
+| Spec/plan paths | `docs/specs/secret-path-guard/secret-path-guard-iteration-1-spec.md` / `docs/specs/secret-path-guard/secret-path-guard-iteration-1-plan.md` |
+| Obligation / proof status | R3.3 — done (`proof-sp-it1-guard-error-blocks` passes; the HEAD guard exits 1 under the same forced error) |
+| `HEAD` commit | `e9f9896` |
+| `git status` summary | dirty — units 01–02 Owns and this plan (wave cadence); `.qmd/*.lock.sqlite` isolated |
+| Intended diff scope | `templates/.agents/hooks/secret-path-guard.mjs`, `test/secret-path-guard.test.ts` |
+| Decision on every discrepancy | none |
+
+### Unit 04 — Wave 1 gate
+
+| Field | Value |
+|-------|-------|
+| Unit identifier | 04 — Wave 1 gate (frontier 4 of 8) |
+| Spec/plan paths | `docs/specs/secret-path-guard/secret-path-guard-iteration-1-spec.md` / `docs/specs/secret-path-guard/secret-path-guard-iteration-1-plan.md` |
+| Obligation / proof status | gate — done: `pnpm gen:known-forms` then build, test (1183 pass, 0 fail), lint, comments, validate all exit 0 |
+| `HEAD` commit | `e9f9896` |
+| `git status` summary | dirty — units 01–03 Owns, `known-forms.json`, this plan; `.qmd/*.lock.sqlite` isolated |
+| Intended diff scope | `known-forms.json` only (regenerated) |
+| Decision on every discrepancy | resolved — `known-forms.json` regenerated here, per unit 01 |
