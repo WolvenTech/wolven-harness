@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/WolvenTech/wolven-harness/compare/v0.4.0...v0.4.0) (2026-11-30)
+
+
+### Bug Fixes
+
+* **hooks:** close secret-path guard bypass gaps (issue 103) ([#104](https://github.com/WolvenTech/wolven-harness/issues/104)) ([7a642cd](https://github.com/WolvenTech/wolven-harness/commit/7a642cdd78741876b129ecf2537b59b69eeedf7f))
+
 ## [0.4.0](https://github.com/WolvenTech/wolven-harness/compare/v0.3.2...v0.4.0) (2026-11-09)
 
 
