@@ -29,10 +29,10 @@ Every obligation R1.1–R4.1 names one proof with an evidence shape; R3.1 adds a
 | 02 | Colon tails deny secret paths | 01 | `templates/.agents/hooks/secret-paths.mjs`, `test/secret-path-guard.test.ts` | spawn | [x] A spawned guard denies `git show HEAD:.env` and `scp prod:.env /dev/stdout`, and allows `git show HEAD:README.md` and `FOO=bar.txt cmd` — `proof-sp-it1-colon-deny`, `proof-sp-it1-colon-allow` pass in `pnpm test` |
 | 03 | Guard exits 2 on an unhandled error | 02 | `templates/.agents/hooks/secret-path-guard.mjs`, `test/secret-path-guard.test.ts` | inline | [x] A spawned guard with a forced internal error exits `2`, not `1` — `proof-sp-it1-guard-error-blocks` passes in `pnpm test` |
 | 04 | **Wave 1 gate** | 01, 02, 03 | — | inline | [x] `pnpm build && pnpm test && pnpm lint && node dist/cli.js validate` exit 0 — abort before wave 2 on failure |
-| 05 | Full install wires fail-closed hooks | 04 | `src/setup/runtimes.ts` (`cursorHooks`, `claudeSettingsJson`), `test/setup-hook-wiring.test.ts` | spawn | [ ] A `layout: 'home'` setup writes Cursor entries with `"failClosed": true`, and the generated Claude command run via `sh -c` exits `2` with no `node` on `PATH` and with the script removed — `proof-sp-it1-cursor-failclosed` (config part), `proof-sp-it1-claude-unavailable-blocks` pass in `pnpm test` |
-| 06 | Quiet install wires hooks at the harness-home path | 05 | `src/setup/runtimes.ts` (`wireQuietBootstrap`), `src/setup/index.ts` if wiring order needs it, `test/setup-quiet-install.test.ts`, `AGENTS.md` (quiet-install sentence) | inline | [ ] A default setup with Claude Code or Cursor writes root `.claude/settings.json` / `.cursor/hooks.json` that run `.wolven-harness/.agents/hooks/secret-path-guard.mjs` fail-closed; every other write stays under `.wolven-harness/`; the generated command denies a root `.env` read; an existing file is skipped — `proof-sp-it1-quiet-install-hooks` passes in `pnpm test` |
-| 07 | README snippets match generated config | 05 | `templates/.agents/hooks/README.md`, `test/setup-hook-wiring.test.ts` | spawn | [ ] The README's Cursor and Claude Code snippets are byte-equal to the full-install config from `runtimes.ts` — `proof-sp-it1-readme-parity` passes in `pnpm test` |
-| 08 | **Ship gate** and finding re-report | 06, 07 | — | inline | [ ] `pnpm build && pnpm test && pnpm lint && pnpm comments && node dist/cli.js validate` exit 0 and `package.json` gains no dependency (`proof-sp-it1-regression-floor`); the Cursor manual check from R3.1 is listed for the PR's Manual test section; each finding in the map above is re-reported as `fixed`, `skipped` or `no_change_needed` |
+| 05 | Full install wires fail-closed hooks | 04 | `src/setup/runtimes.ts` (`cursorHooks`, `claudeSettingsJson`), `test/setup-hook-wiring.test.ts` | spawn | [x] A `layout: 'home'` setup writes Cursor entries with `"failClosed": true`, and the generated Claude command run via `sh -c` exits `2` with no `node` on `PATH` and with the script removed — `proof-sp-it1-cursor-failclosed` (config part), `proof-sp-it1-claude-unavailable-blocks` pass in `pnpm test` |
+| 06 | Quiet-install hook blocks fail closed | 05 | `templates/.agents/skills/harness-init/references/layout.md` and `.agents/skills/harness-init/references/layout.md` (`### Claude Code hooks`, `### Cursor hooks`), `test/harness-init-layout.test.ts` | inline | [x] layout.md's Cursor block equals `quietGeneratedFiles` output with `"failClosed": true`, and its Claude guard command run via `sh -c` with no `node` on `PATH` exits `2` — `proof-iter1-cursor-guard` and `proof-sp-it1-quiet-install-hooks` pass in `pnpm test` |
+| 07 | README snippets match generated config | 05 | `templates/.agents/hooks/README.md`, `test/setup-hook-wiring.test.ts` | spawn | [x] The README's Cursor and Claude Code snippets are byte-equal to the full-install config from `runtimes.ts` — `proof-sp-it1-readme-parity` passes in `pnpm test` |
+| 08 | **Ship gate** and finding re-report | 06, 07 | — | inline | [x] `pnpm build && pnpm test && pnpm lint && pnpm comments && node dist/cli.js validate` exit 0 and `package.json` gains no dependency (`proof-sp-it1-regression-floor`); the Cursor manual check from R3.1 is listed for the PR's Manual test section; each finding in the map above is re-reported as `fixed`, `skipped` or `no_change_needed` |
 
 ## Wave stops
 
@@ -100,3 +100,61 @@ Frontier: 01. Wave 1 runs 01 → 02 → 03 in sequence, because all three edit `
 | `git status` summary | dirty — units 01–03 Owns, `known-forms.json`, this plan; `.qmd/*.lock.sqlite` isolated |
 | Intended diff scope | `known-forms.json` only (regenerated) |
 | Decision on every discrepancy | resolved — `known-forms.json` regenerated here, per unit 01 |
+
+### Unit 05 — Full install wires fail-closed hooks
+
+| Field | Value |
+|-------|-------|
+| Unit identifier | 05 — Full install wires fail-closed hooks (frontier 5 of 8, wave 2) |
+| Spec/plan paths | `docs/specs/secret-path-guard/secret-path-guard-iteration-1-spec.md` / `docs/specs/secret-path-guard/secret-path-guard-iteration-1-plan.md` |
+| Obligation / proof status | R3.1 (config part), R3.2 — proofs pass (subagent af58a581); `pnpm test` 1181/2: `proof-iter1-cursor-guard` (layout.md Cursor block) and `proof-secret-path-guard-manual-wiring-docs` (README, unit 07) |
+| `HEAD` commit | `e7034bf` |
+| `git status` summary | dirty — this plan only; `.qmd/*.lock.sqlite` isolated |
+| Intended diff scope | `src/setup/runtimes.ts` (`cursorHooks`, `claudeSettingsJson`), `test/setup-hook-wiring.test.ts` |
+| Decision on every discrepancy | escalated — the quiet install already wires both guards through harness-init (`layout.md`: ignored `.claude/settings.local.json` and `.cursor/hooks.json`, `quietGeneratedFiles`), which spec R3.4 missed; unit 06 blocked on the Human's call |
+
+### Unit 06 — Quiet-install hook blocks fail closed
+
+| Field | Value |
+|-------|-------|
+| Unit identifier | 06 — Quiet-install hook blocks fail closed (frontier 6 of 8, wave 2) |
+| Spec/plan paths | `docs/specs/secret-path-guard/secret-path-guard-iteration-1-spec.md` / `docs/specs/secret-path-guard/secret-path-guard-iteration-1-plan.md` |
+| Obligation / proof status | R3.4 (revised) — done: `test/harness-init-layout.test.ts` 19 pass, 0 fail |
+| `HEAD` commit | `e7034bf` |
+| `git status` summary | dirty — unit 05 Owns, this unit's Owns, `known-forms.json` (regenerated), spec/PRD/plan revision; `.qmd/*.lock.sqlite` isolated |
+| Intended diff scope | both `harness-init/references/layout.md` copies, `test/harness-init-layout.test.ts` |
+| Decision on every discrepancy | resolved — Human chose to fix the existing harness-init wiring (2026-11-30); R3.4, AC-3.4 and this row revised; `proof-quiet-install-hook-paths` expectation updated to the `\|\| exit 2` form |
+
+### Unit 07 — README snippets match generated config
+
+| Field | Value |
+|-------|-------|
+| Unit identifier | 07 — README snippets match generated config (frontier 7 of 8, wave 2) |
+| Spec/plan paths | `docs/specs/secret-path-guard/secret-path-guard-iteration-1-spec.md` / `docs/specs/secret-path-guard/secret-path-guard-iteration-1-plan.md` |
+| Obligation / proof status | R3.5 — done (`proof-sp-it1-readme-parity` and `proof-secret-path-guard-manual-wiring-docs` pass; subagent a3951f0c) |
+| `HEAD` commit | `e7034bf` |
+| `git status` summary | dirty — units 05–06 work and docs, uncommitted (wave cadence); `.qmd/*.lock.sqlite` isolated |
+| Intended diff scope | `templates/.agents/hooks/README.md`, `test/setup-hook-wiring.test.ts` |
+| Decision on every discrepancy | none |
+
+### Unit 08 — Ship gate and finding re-report
+
+| Field | Value |
+|-------|-------|
+| Unit identifier | 08 — Ship gate and finding re-report (frontier 8 of 8) |
+| Spec/plan paths | `docs/specs/secret-path-guard/secret-path-guard-iteration-1-spec.md` / `docs/specs/secret-path-guard/secret-path-guard-iteration-1-plan.md` |
+| Obligation / proof status | R4.1 — done: `pnpm gen:known-forms`, build, test (1186 pass, 0 fail), lint, comments, validate all exit 0; `package.json` unchanged |
+| `HEAD` commit | `e7034bf` |
+| `git status` summary | dirty — wave 2 work, `known-forms.json`, spec/PRD/plan; `.qmd/*.lock.sqlite` isolated |
+| Intended diff scope | `known-forms.json` (regenerated), import order in `test/harness-init-layout.test.ts` (`biome check --write`) |
+| Decision on every discrepancy | resolved — lint import order fixed at the gate; known-forms regenerated here |
+
+**PR manual test (R3.1):** in Cursor, rename `.agents/hooks/secret-path-guard.mjs`, ask the agent to read a file, and confirm Cursor blocks it.
+
+**Finding re-report (PR #104 review):**
+
+| Finding | Outcome |
+|---|---|
+| Claude Code coverage per install mode | fixed — full install via `setup`, quiet install via `harness-init`'s local files; both fail closed (units 05, 06) |
+| Fail-closed acceptance must show runtime blocking | fixed — exit 2 proven with no `node`, no script and a thrown error (units 03, 05, 06); Cursor by manual check |
+| Cap open question contradicts AC-1.3 | fixed — past 256 the whole call is denied (unit 01) |

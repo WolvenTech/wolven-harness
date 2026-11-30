@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFile } from 'node:fs/promises';
+import { readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { test } from 'node:test';
 import { pathExists } from '../src/path-exists.js';
@@ -24,11 +24,15 @@ test('proof-secret-path-guard-cursor-wiring: cursor gets .cursor/hooks.json runn
 
   const config = await readJson(dir, '.cursor/hooks.json');
   assert.equal(config.version, 1);
-  const hooks = config.hooks as Record<string, { command: string }[]>;
+  const hooks = config.hooks as Record<string, { command: string; failClosed?: boolean }[]>;
   for (const event of ['beforeReadFile', 'beforeShellExecution']) {
     assert.ok(
       hooks[event]?.some((entry) => entry.command.includes(GUARD)),
       `${event} should run ${GUARD}`,
+    );
+    assert.ok(
+      hooks[event]?.every((entry) => entry.failClosed === true),
+      `${event} should fail closed`,
     );
   }
   assert.ok(await pathExists(path.join(dir, GUARD)), `${GUARD} should be copied`);
@@ -114,4 +118,43 @@ test('the wired guard command denies a secret read from the repo root', async ()
   });
   assert.equal(guard.signal, null);
   assert.equal(guard.status, 2, guard.stderr);
+});
+
+test('proof-sp-it1-claude-unavailable-blocks: the wired claude command exits 2 without node or without the script', async () => {
+  const dir = await makeRepo({ 'README.md': '# demo\n' }, { git: true, layout: 'home' });
+
+  const result = await setup(dir, 'claude');
+  assert.equal(result.code, 0, result.stderr);
+
+  const config = await readJson(dir, '.claude/settings.json');
+  const preToolUse = (config.hooks as Record<string, unknown>).PreToolUse as { hooks: { command: string }[] }[];
+  const command = preToolUse[0].hooks[0].command;
+  const input = JSON.stringify({ tool_name: 'Read', tool_input: { file_path: 'README.md' } });
+  const runCommand = (PATH: string) =>
+    spawnSync('/bin/sh', ['-c', command], {
+      env: { CLAUDE_PROJECT_DIR: dir, PATH },
+      input,
+      encoding: 'utf8',
+      timeout: 10_000,
+    });
+
+  const nodeDir = path.dirname(process.execPath);
+  assert.equal(runCommand(nodeDir).status, 0, 'an allowed read should still pass');
+  assert.equal(runCommand(path.join(dir, 'no-node-here')).status, 2, 'no node on PATH should block');
+
+  await rm(path.join(dir, GUARD));
+  assert.equal(runCommand(nodeDir).status, 2, 'a missing guard script should block');
+});
+
+test('proof-sp-it1-readme-parity: README snippets are byte-equal to the full-install hook config', async () => {
+  const dir = await makeRepo({ 'README.md': '# demo\n' }, { git: true, layout: 'home' });
+  const result = await setup(dir, 'cursor,claude');
+  assert.equal(result.code, 0, result.stderr);
+
+  const readme = await readFile(path.resolve('templates/.agents/hooks/README.md'), 'utf8');
+  const blocks = [...readme.matchAll(/```json\n([\s\S]*?)```/g)].map((m) => m[1]);
+  for (const rel of ['.cursor/hooks.json', '.claude/settings.json']) {
+    const written = await readFile(path.join(dir, rel), 'utf8');
+    assert.ok(blocks.includes(written), `README shows exactly what setup writes to ${rel}`);
+  }
 });

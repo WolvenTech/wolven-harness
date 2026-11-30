@@ -61,8 +61,8 @@ function cursorHooks(script: string): string {
   return jsonFile({
     version: 1,
     hooks: {
-      beforeReadFile: [{ command: `node ${script}` }],
-      beforeShellExecution: [{ command: `node ${script}` }],
+      beforeReadFile: [{ command: `node ${script}`, failClosed: true }],
+      beforeShellExecution: [{ command: `node ${script}`, failClosed: true }],
     },
   });
 }
@@ -75,7 +75,8 @@ const claudeSettingsJson = jsonFile({
       {
         matcher: 'Bash|Read|Grep|Glob',
         // why: Claude Code expands $CLAUDE_PROJECT_DIR, so the hook resolves from any working directory.
-        hooks: [{ type: 'command', command: `node "$CLAUDE_PROJECT_DIR/${GUARD_SCRIPT}"` }],
+        // why: only exit 2 blocks a call, so a missing node or script (127, 1) is forced to 2.
+        hooks: [{ type: 'command', command: `node "$CLAUDE_PROJECT_DIR/${GUARD_SCRIPT}" || exit 2` }],
       },
     ],
   },

@@ -103,11 +103,11 @@ Traces to goal: Fail closed when the guard cannot run.
 **When** `node` is not on `PATH`, the guard script is missing, or the guard throws
 **Then** the PreToolUse command exits `2`, so Claude Code blocks the tool call
 
-#### AC-3.4: The quiet install wires the guard
+#### AC-3.4: The quiet install's guard wiring fails closed
 
-**Given** a fresh default (quiet) `setup` with Claude Code or Cursor selected
-**When** setup finishes
-**Then** `.claude/settings.json` or `.cursor/hooks.json` exists at the repo root and runs `.wolven-harness/.agents/hooks/secret-path-guard.mjs`, and a `.env` read is denied
+**Given** a quiet install where `harness-init` wired Claude Code or Cursor
+**When** the guard cannot run
+**Then** the ignored `.claude/settings.local.json` or `.cursor/hooks.json` it wrote blocks the call, with the same fail-closed forms as the full install
 
 #### AC-3.3: Existing consumers can follow README manual wiring
 
@@ -135,8 +135,8 @@ Traces to goal: Preserve current allowances from the stable secret-path guard sl
 
 - `templates/.agents/hooks/secret-paths.mjs` — brace expansion (nested, capped at 256), colon-suffix checks in `commandTouchesSecret` and read/grep/glob path handling as needed.
 - `templates/.agents/hooks/secret-path-guard.mjs` — only if payload handling must delegate expanded forms (minimal delta).
-- `src/setup/runtimes.ts` — Cursor `failClosed` and Claude exit-2 hook commands, for the full install and the quiet install (harness-home script path).
-- `AGENTS.md` — the quiet-install rule names the two root hook config files.
+- `src/setup/runtimes.ts` — Cursor `failClosed` and Claude exit-2 hook commands for the full install; the quiet Cursor config shares `cursorHooks`.
+- `harness-init/references/layout.md` — the quiet install's Claude and Cursor hook blocks gain the same fail-closed forms.
 - `templates/.agents/hooks/README.md` — manual wiring aligned with generated config.
 - `test/secret-path-guard.test.ts` and hook wiring tests — new deny/allow cases including `awk '{print $1}'` staying allowed per issue #103.
 
@@ -148,7 +148,7 @@ Traces to goal: Preserve current allowances from the stable secret-path guard sl
 
 ## Open questions
 
-None. Settled: Grep `path`/`glob` get the same brace expansion as Glob `pattern`; past 256 alternatives the whole tool call is denied (AC-1.3); the quiet install wires hooks (AC-3.4).
+None. Settled: Grep `path`/`glob` get the same brace expansion as Glob `pattern`; past 256 alternatives the whole tool call is denied (AC-1.3); the quiet install's existing harness-init wiring becomes fail-closed (AC-3.4).
 
 ## Handoff
 

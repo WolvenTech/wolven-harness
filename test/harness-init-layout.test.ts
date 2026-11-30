@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { spawnSync } from 'node:child_process';
+import { mkdtemp, readFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -167,7 +169,7 @@ test('proof-quiet-install-hook-paths: hook commands run scripts under the home',
 
   assert.equal(
     settings.hooks.PreToolUse?.[0]?.hooks[0]?.command,
-    'node "$CLAUDE_PROJECT_DIR/.wolven-harness/.agents/hooks/secret-path-guard.mjs"',
+    'node "$CLAUDE_PROJECT_DIR/.wolven-harness/.agents/hooks/secret-path-guard.mjs" || exit 2',
   );
   assert.equal(
     settings.hooks.SessionStart?.[0]?.hooks[0]?.command,
@@ -225,4 +227,19 @@ test('proof-iter1-cursor-guard: the Cursor hooks block equals what a quiet insta
   const rendered = quietGeneratedFiles(runtimeRow('cursor'), [], '', '.wolven-harness').get('.cursor/hooks.json');
   assert.ok(rendered);
   assert.deepEqual(JSON.parse(json), JSON.parse(rendered));
+});
+
+test('proof-sp-it1-quiet-install-hooks: the quiet Claude guard command blocks when node is missing', async () => {
+  const text = await readLayout();
+  const json = /```json\n([\s\S]*?)```/.exec(text.slice(text.indexOf('### Claude Code hooks')))?.[1];
+  assert.ok(json);
+  const command: string = JSON.parse(json).hooks.PreToolUse[0].hooks[0].command;
+  assert.match(command, /secret-path-guard\.mjs" \|\| exit 2$/);
+  const project = await mkdtemp(path.join(tmpdir(), 'quiet-guard-'));
+  const result = spawnSync('/bin/sh', ['-c', command], {
+    env: { CLAUDE_PROJECT_DIR: project, PATH: project },
+    input: JSON.stringify({ tool_name: 'Read', tool_input: { file_path: 'README.md' } }),
+    encoding: 'utf8',
+  });
+  assert.equal(result.status, 2);
 });

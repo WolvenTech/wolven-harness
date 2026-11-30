@@ -22,21 +22,33 @@ already exists, leave it untouched and add the entry below by hand.
 ### Cursor — `.cursor/hooks.json`
 
 Add the guard to the `beforeReadFile` and `beforeShellExecution` lists,
-keeping any hooks already there:
+keeping any hooks already there. `failClosed` makes Cursor block the call
+when the guard fails to run:
 
 ```json
 {
   "version": 1,
   "hooks": {
-    "beforeReadFile": [{ "command": "node .agents/hooks/secret-path-guard.mjs" }],
-    "beforeShellExecution": [{ "command": "node .agents/hooks/secret-path-guard.mjs" }]
+    "beforeReadFile": [
+      {
+        "command": "node .agents/hooks/secret-path-guard.mjs",
+        "failClosed": true
+      }
+    ],
+    "beforeShellExecution": [
+      {
+        "command": "node .agents/hooks/secret-path-guard.mjs",
+        "failClosed": true
+      }
+    ]
   }
 }
 ```
 
 ### Claude Code — `.claude/settings.json`
 
-Add one entry to `hooks.PreToolUse`, keeping any settings already there:
+Add one entry to `hooks.PreToolUse`, keeping any settings already there.
+The `|| exit 2` makes a guard that fails to run block the call:
 
 ```json
 {
@@ -45,7 +57,10 @@ Add one entry to `hooks.PreToolUse`, keeping any settings already there:
       {
         "matcher": "Bash|Read|Grep|Glob",
         "hooks": [
-          { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.agents/hooks/secret-path-guard.mjs\"" }
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.agents/hooks/secret-path-guard.mjs\" || exit 2"
+          }
         ]
       }
     ]

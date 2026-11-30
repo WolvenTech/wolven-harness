@@ -290,7 +290,7 @@ directory. `.claude/settings.local.json` holds:
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/.wolven-harness/.agents/hooks/secret-path-guard.mjs\""
+            "command": "node \"$CLAUDE_PROJECT_DIR/.wolven-harness/.agents/hooks/secret-path-guard.mjs\" || exit 2"
           }
         ]
       }
@@ -309,13 +309,14 @@ directory. `.claude/settings.local.json` holds:
 }
 ```
 
-The secret guard runs before reads and shell commands. The parity check runs
+The secret guard runs before reads and shell commands, and `|| exit 2` blocks
+the call when the guard cannot start. The parity check runs
 at session start and warns when a worktree lost its entry points.
 
 ### Cursor hooks
 
 `.cursor/hooks.json` runs the same secret guard from the home, before reads
-and shell commands:
+and shell commands, and `failClosed` blocks the call when the guard fails:
 
 ```json
 {
@@ -323,12 +324,14 @@ and shell commands:
   "hooks": {
     "beforeReadFile": [
       {
-        "command": "node .wolven-harness/.agents/hooks/secret-path-guard.mjs"
+        "command": "node .wolven-harness/.agents/hooks/secret-path-guard.mjs",
+        "failClosed": true
       }
     ],
     "beforeShellExecution": [
       {
-        "command": "node .wolven-harness/.agents/hooks/secret-path-guard.mjs"
+        "command": "node .wolven-harness/.agents/hooks/secret-path-guard.mjs",
+        "failClosed": true
       }
     ]
   }

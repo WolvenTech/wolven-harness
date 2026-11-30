@@ -22,7 +22,7 @@ status: stable
 
 | Finding (PR #104 review) | Severity | Where it lands |
 |---|---|---|
-| State Claude Code coverage in the default quiet install and the full install; the quiet-install test asserts no `.claude/settings.json` | blocking | R3.1, R3.2, R3.4: both modes wire fail-closed hooks (Human, 2026-11-30) |
+| State Claude Code coverage in the default quiet install and the full install; the quiet-install test asserts no `.claude/settings.json` | blocking | R3.1, R3.2, R3.4: the full install wires hooks from `setup`, the quiet install from `harness-init` as ignored local files; both become fail-closed (Human, 2026-11-30, revised during execution) |
 | AC-3.1/AC-3.2 check config shape only; acceptance must show the runtime blocks the call when the guard cannot start or fails | blocking | R3.2, R3.3 |
 | Open question on the 256 cap contradicts AC-1.3 | nit | R1.3 freezes "deny the whole tool call"; the PRD open question is closed by this spec |
 
@@ -37,12 +37,12 @@ status: stable
 | `test/secret-path-guard.test.ts` | yes | Pattern and spawn tests; gains issue 103 fixtures |
 | `test/setup-hook-wiring.test.ts` | yes | Full-install (`layout: 'home'`) wiring tests, including "the wired guard command denies a secret read" |
 | `test/setup-quiet-install.test.ts` (`proof-quiet-install-setup-default`) | yes | Asserts the quiet install writes no `.claude/settings.json` |
-| `AGENTS.md` Rules (quiet install "under `.wolven-harness/`") | yes | Wording gains the two root hook config files |
-| `src/setup/runtimes.ts` `wireQuietBootstrap` | yes | Quiet-install wiring; gains hook config with the harness-home script path |
+| `templates/.agents/skills/harness-init/references/layout.md` (`### Claude Code hooks`, `### Cursor hooks`) and its `.agents/skills/` copy | yes | The quiet install's guard wiring, written by harness-init as ignored local files; gains fail-closed forms |
+| `src/setup/runtimes.ts` `quietGeneratedFiles` | yes | Renders the quiet Cursor `hooks.json` through `cursorHooks`; doctor and uninstall read it |
 
 ## Surface walk
 
-- **In scope:** the three files under `templates/.agents/hooks/`; `src/setup/runtimes.ts` hook config strings and quiet-install wiring; `test/secret-path-guard.test.ts`; `test/setup-hook-wiring.test.ts`; `test/setup-quiet-install.test.ts`; the quiet-install sentence in `AGENTS.md` Rules.
+- **In scope:** the three files under `templates/.agents/hooks/`; `src/setup/runtimes.ts` hook config strings; the two hook blocks in `harness-init/references/layout.md` (template and home copy); `known-forms.json`; `test/secret-path-guard.test.ts`; `test/setup-hook-wiring.test.ts`; `test/harness-init-layout.test.ts`.
 - **Out of mutate scope (unchanged):** `src/setup/apply.ts` and the skip-if-exists rule; `src/doctor/**` and harness-score; `templates/.agents/rules/secrets.md` and the deny message text; hook wiring for runtimes other than Cursor and Claude Code; `package.json` dependencies.
 
 ## Waves
@@ -84,7 +84,7 @@ A failed gate aborts before the next wave.
 | R3.1 | In both install modes, setup with Cursor writes `.cursor/hooks.json` whose `beforeReadFile` and `beforeShellExecution` entries both carry `"failClosed": true`. Cursor's runtime blocking is checked by hand: with the guard script renamed, a read is blocked, and the result is recorded in the PR's Manual test section. | `proof-sp-it1-cursor-failclosed` | `test/setup-hook-wiring.test.ts`, JSON inspect; manual check in the PR |
 | R3.2 | In both install modes, setup with Claude Code writes a `PreToolUse` command that, run through `sh -c` with Claude Code's payload on stdin, exits `2` when (a) `node` is absent from `PATH` and (b) the guard script is missing. Exit `2` is the code Claude Code treats as a block. | `proof-sp-it1-claude-unavailable-blocks` | `pnpm test`: run the generated command string with a stripped `PATH` and with the script removed; assert exit `2` |
 | R3.3 | When the guard throws an unhandled error after start, it exits `2`, not `1`, so the Claude command blocks without relying on `|| exit 2` alone. | `proof-sp-it1-guard-error-blocks` | `pnpm test`: spawn the guard with a forced error; assert exit `2` |
-| R3.4 | The default quiet install writes `.claude/settings.json` (Claude Code selected) and `.cursor/hooks.json` (Cursor selected) at the repo root, with the same fail-closed commands as the full install but pointing at `.wolven-harness/.agents/hooks/secret-path-guard.mjs`. No guard script is copied to the root. Skip-if-exists still applies. `proof-quiet-install-setup-default` changes from asserting no `.claude/settings.json` to asserting this config; its rule that every other write lands under `.wolven-harness/` gains these two paths as the only exceptions. A wired quiet install denies a secret read from the repo root. | `proof-sp-it1-quiet-install-hooks` | `test/setup-quiet-install.test.ts`: JSON inspect, plus a spawn of the generated command against a `.env` read |
+| R3.4 | The quiet install keeps its existing wiring: `setup` writes nothing at the root, and `harness-init` writes the ignored `.claude/settings.local.json` and `.cursor/hooks.json` that run `.wolven-harness/.agents/hooks/secret-path-guard.mjs` (`harness-init/references/layout.md`, `quietGeneratedFiles`). Both blocks become fail-closed: the Cursor block renders through the shared `cursorHooks` with `"failClosed": true`, and the Claude `PreToolUse` command gains `\|\| exit 2`. The layout.md blocks equal what the code renders. | `proof-sp-it1-quiet-install-hooks` | `test/harness-init-layout.test.ts`: Cursor block equals `quietGeneratedFiles`; the Claude guard command in layout.md, run via `sh -c` with no `node` on `PATH`, exits `2` |
 | R3.5 | The Cursor and Claude Code snippets in `templates/.agents/hooks/README.md` are byte-equal to the generated config, so a manual wiring gets the same fail-closed semantics. | `proof-sp-it1-readme-parity` | `pnpm test` comparing README code blocks with `runtimes.ts` output |
 
 ### R4 — Regression floor (PRD US-4)
@@ -111,7 +111,7 @@ A failed gate aborts before the next wave.
 
 | Identifier | Decision needed | Owner | Blocking effect | Disposition |
 |------------|-------------------|-------|-------------------|--------------|
-| `U-quiet-install-hooks` | Whether the default quiet install wires the guard hooks | Human | — | **Settled 2026-11-30:** yes, in this iteration, at the harness-home script path (R3.4) |
+| `U-quiet-install-hooks` | Whether the default quiet install wires the guard hooks | Human | — | **Settled 2026-11-30:** it already does, through `harness-init`; this iteration makes that wiring fail-closed and adds no root files from `setup` (R3.4) |
 | `U-cursor-runtime-proof` | How to prove Cursor's `failClosed` blocks at runtime | Human | — | **Settled 2026-11-30:** config-shape test plus a manual check in the PR (R3.1) |
 | `U-prd-stable` | The source PRD is `draft` | Human | Blocks `code-plan` | PRD edited to match; moves to `stable` only on the Human's explicit approval |
 
@@ -119,7 +119,7 @@ A failed gate aborts before the next wave.
 
 - Merging the guard into an existing `.cursor/hooks.json` or `.claude/settings.json`.
 - Hook wiring for runtimes other than Cursor and Claude Code.
-- Copying the guard script to the repo root in a quiet install.
+- `setup` writing root hook config in a quiet install; `harness-init` stays its only writer.
 - Doctor or harness-score checks, pre-commit scanning, pattern overrides.
 
 ## Pragmatic-guard refuses
@@ -140,7 +140,7 @@ A failed gate aborts before the next wave.
 
 - [ ] Cursor hook entries carry `failClosed: true` in both modes, and the manual check is recorded in the PR (R3.1: `proof-sp-it1-cursor-failclosed`)
 - [ ] The generated Claude command exits `2` with no `node` and with no script (R3.2: `proof-sp-it1-claude-unavailable-blocks`)
-- [ ] Quiet install wires fail-closed hooks at the harness-home path and denies a root `.env` read (R3.4: `proof-sp-it1-quiet-install-hooks`)
+- [ ] Quiet-install hook blocks in `layout.md` are fail-closed and match the rendered config (R3.4: `proof-sp-it1-quiet-install-hooks`)
 - [ ] README snippets equal generated config (R3.5: `proof-sp-it1-readme-parity`)
 - [ ] Regression floor green (R4.1: `proof-sp-it1-regression-floor`)
 
