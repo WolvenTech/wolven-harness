@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, symlinkSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -243,4 +244,15 @@ test('proof-sp-it1-guard-error-blocks: an unhandled error inside the guard exits
   });
   assert.equal(result.status, 2);
   assert.match(result.stderr, /forced guard failure/);
+});
+
+test('the guard still decides when run through a symlinked path', () => {
+  const link = path.join(mkdtempSync(path.join(tmpdir(), 'guard-link-')), 'hooks');
+  symlinkSync(hooksDir, link, 'dir');
+  const result = spawnSync(process.execPath, [path.join(link, 'secret-path-guard.mjs')], {
+    input: JSON.stringify({ tool_name: 'Read', tool_input: { file_path: '.env' } }),
+    encoding: 'utf8',
+    timeout: 10_000,
+  });
+  assert.equal(result.status, 2);
 });

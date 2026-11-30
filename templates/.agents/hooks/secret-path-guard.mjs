@@ -1,6 +1,7 @@
 // why: usage is `node .agents/hooks/secret-path-guard.mjs` with one JSON hook payload on stdin; Cursor and Claude Code share it.
 import process from 'node:process';
-import { pathToFileURL } from 'node:url';
+import { realpathSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { commandTouchesSecret, isSecretPath } from './secret-paths.mjs';
 
 const DENY_EXIT = 2;
@@ -108,4 +109,15 @@ function main() {
   stdin.on('error', () => finish({ ok: false }));
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
+/** True when this file is the entry script, comparing real paths so a symlinked path still runs the guard. */
+function isEntry() {
+  if (!process.argv[1]) return false;
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+}
+
+// hazard: a false negative here exits 0 without a decision, which the runtime reads as allow.
+if (isEntry()) main();

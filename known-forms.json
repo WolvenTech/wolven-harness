@@ -12,7 +12,8 @@
     ".agents/hooks/secret-path-guard.mjs": [
       "760d5b2503e58074ea41fbb58f65c2adfecce7c6f01cd3c0807b989cd2f57069",
       "77def2fd1f705c8e9de3f97e72d782e199d43922cffe2858693084185eec14bc",
-      "8128300a69fcdf3745dd0b8f16be978d39afc85c56214ea39f915d1011c9cacc"
+      "8128300a69fcdf3745dd0b8f16be978d39afc85c56214ea39f915d1011c9cacc",
+      "82d4859e3865c805405120326f9be646b03cfcba302f39f688dd584c26adc75b"
     ],
     ".agents/hooks/secret-paths.mjs": [
       "1ef1f506abde0164380e852e4023369d7bacc12b8844c09b00f62b5b30094edb",
