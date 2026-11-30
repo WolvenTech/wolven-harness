@@ -1,11 +1,12 @@
 // why: usage is `node .agents/hooks/secret-path-guard.mjs` with one JSON hook payload on stdin; Cursor and Claude Code share it.
 import process from 'node:process';
-import { pathToFileURL } from 'node:url';
+import { realpathSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { commandTouchesSecret, isSecretPath } from './secret-paths.mjs';
 
 const DENY_EXIT = 2;
 const STDIN_TIMEOUT_MS = 5000;
-const PATH_FIELDS = ['file_path', 'path'];
+const PATH_FIELDS = ['file_path', 'path', 'glob'];
 
 function isObject(value) {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -47,7 +48,11 @@ export function decide(payload) {
 }
 
 function respond(result) {
-  if (result.decision === 'allow') process.exit(0);
+  if (result.decision === 'allow') {
+    // why: with failClosed, Cursor reads empty stdout as a failure; no hookSpecificOutput keeps Claude Code's own prompt.
+    process.stdout.write(`${JSON.stringify({ permission: 'allow' })}\n`, () => process.exit(0));
+    return;
+  }
   const body = JSON.stringify({
     permission: 'deny',
     userMessage: result.message,
@@ -71,6 +76,13 @@ function tryParse(text) {
 }
 
 function main() {
+  // invariant: any unhandled failure exits 2, the code Claude Code treats as a block, never node's default 1.
+  const failClosed = (error) => {
+    process.stderr.write(`secret-path-guard: ${error instanceof Error ? error.message : String(error)}\n`);
+    process.exit(DENY_EXIT);
+  };
+  process.on('uncaughtException', failClosed);
+  process.on('unhandledRejection', failClosed);
   const stdin = process.stdin;
   let text = '';
   let done = false;
@@ -101,4 +113,15 @@ function main() {
   stdin.on('error', () => finish({ ok: false }));
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
+/** True when this file is the entry script, comparing real paths so a symlinked path still runs the guard. */
+function isEntry() {
+  if (!process.argv[1]) return false;
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+}
+
+// hazard: a false negative here exits 0 without a decision, which the runtime reads as allow.
+if (isEntry()) main();

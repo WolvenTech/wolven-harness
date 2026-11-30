@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, symlinkSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -35,7 +36,7 @@ function assertDenied(result: ReturnType<typeof runHook>) {
 function assertAllowed(result: ReturnType<typeof runHook>) {
   assert.equal(result.signal, null, 'hook exited on its own');
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(result.stdout, '');
+  assert.deepEqual(JSON.parse(result.stdout), { permission: 'allow' });
 }
 
 test('proof-secret-path-guard-pattern-list: every listed pattern is secret-shaped', () => {
@@ -180,14 +181,84 @@ test('proof-secret-path-guard-no-ask-hook: only allow or deny, never ask', () =>
   for (const payload of payloads) {
     assert.ok(['allow', 'deny'].includes(decide(payload).decision));
     const result = runHook(typeof payload === 'string' ? payload : JSON.stringify(payload));
-    if (result.stdout === '') continue;
     const out = JSON.parse(result.stdout);
-    assert.equal(out.permission, 'deny');
-    assert.equal(out.hookSpecificOutput.permissionDecision, 'deny');
+    assert.ok(['allow', 'deny'].includes(out.permission));
+    if (out.permission === 'allow') assert.equal(out.hookSpecificOutput, undefined);
+    else assert.equal(out.hookSpecificOutput.permissionDecision, 'deny');
     assert.doesNotMatch(result.stdout, /"ask"/);
   }
   for (const file of ['secret-paths.mjs', 'secret-path-guard.mjs']) {
     const source = readFileSync(path.join(hooksDir, file), 'utf8');
     assert.doesNotMatch(source, /['"`]ask['"`]/, `${file} has no ask decision`);
+  }
+});
+
+function bash(command: string) {
+  return runHook(JSON.stringify({ tool_name: 'Bash', tool_input: { command } }));
+}
+
+test('proof-sp-it1-brace-shell-deny: a brace alternative that is secret-shaped denies the command', () => {
+  assertDenied(bash('cat {.env,README.md}'));
+  assertDenied(bash('cat {x.pem,y}'));
+  assertDenied(bash('cat {a,{b,.env}}'));
+});
+
+test('proof-sp-it1-brace-glob-grep-deny: Glob and Grep brace patterns deny', () => {
+  assertDenied(runHook(JSON.stringify({ tool_name: 'Glob', tool_input: { pattern: '*.{pem,key}' } })));
+  assertDenied(runHook(JSON.stringify({ tool_name: 'Grep', tool_input: { pattern: 'x', path: '*.{pem,key}' } })));
+  assertDenied(runHook(JSON.stringify({ tool_name: 'Grep', tool_input: { pattern: 'x', glob: '*.{pem,key}' } })));
+});
+
+test('proof-sp-it1-brace-cap-deny: a word past 256 alternatives denies the whole call', () => {
+  assertDenied(bash(`cat ${'{a,b}'.repeat(9)}`));
+  assertAllowed(bash(`cat ${'{a,b}'.repeat(8)}`));
+});
+
+test('proof-sp-it1-brace-safe-allow: benign brace words are allowed', () => {
+  assertAllowed(bash('ls docs/{adrs,runbooks}'));
+  assertAllowed(runHook(JSON.stringify({ tool_name: 'Glob', tool_input: { pattern: '*.{md,mjs}' } })));
+  assertAllowed(bash("awk '{print $1}' file"));
+});
+
+test('proof-sp-it1-colon-deny: a colon tail that is secret-shaped denies the command', () => {
+  assertDenied(bash('git show HEAD:.env'));
+  assertDenied(bash('scp prod:.env /dev/stdout'));
+  assertDenied(bash('git show HEAD:config/{.env,x}'));
+});
+
+test('proof-sp-it1-colon-allow: ordinary colon and assignment words are allowed', () => {
+  assertAllowed(bash('git show HEAD:README.md'));
+  assertAllowed(bash('FOO=bar.txt cmd'));
+  assertAllowed(bash('curl https://example.com'));
+  assertAllowed(bash("awk '{print $1}' file"));
+});
+
+test('proof-sp-it1-guard-error-blocks: an unhandled error inside the guard exits 2', () => {
+  const preload = `data:text/javascript,${encodeURIComponent(
+    "process.stdin.setEncoding = () => { throw new Error('forced guard failure'); };",
+  )}`;
+  const result = spawnSync(process.execPath, ['--import', preload, hookPath], {
+    input: JSON.stringify({ tool_name: 'Read', tool_input: { file_path: 'README.md' } }),
+    encoding: 'utf8',
+    timeout: 10_000,
+  });
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /forced guard failure/);
+});
+
+test('proof-sp-it1-symlink-entry: the guard still decides when run through a symlinked path', () => {
+  const link = path.join(mkdtempSync(path.join(tmpdir(), 'guard-link-')), 'hooks');
+  symlinkSync(hooksDir, link, 'dir');
+  const result = spawnSync(process.execPath, [path.join(link, 'secret-path-guard.mjs')], {
+    input: JSON.stringify({ tool_name: 'Read', tool_input: { file_path: '.env' } }),
+    encoding: 'utf8',
+    timeout: 10_000,
+  });
+  assert.equal(result.status, 2);
+});
+
+test('proof-sp-it1-cursor-allow-output: an allowed read and shell command print a Cursor allow decision', () => {
+  for (const payload of [{ tool_name: 'Read', tool_input: { file_path: 'README.md' } }, { command: 'pwd' }]) {
+    assertAllowed(runHook(JSON.stringify(payload)));
   }
 });
