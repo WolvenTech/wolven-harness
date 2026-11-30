@@ -7,7 +7,7 @@ status: deprecated
 
 # Minor dependency updates for harness-score, Biome and clack
 
-**Source:** the confirmed ask: one PR bumping harness-score 1.6.5 → 1.12.0
+**Source:** the confirmed ask: one PR bumping harness-score 1.6.5 → 1.12.1
 (dev), @biomejs/biome 2.5.14 → 2.6.9 (dev), and @clack/prompts 1.8.1 → 1.9.0.
 **Next:** After the Human approves → `code-plan` → `code-execute`, one wave.
 **Named proof (this spec's own structural gate):** `proof-deps-harness-minor-spec-obligations`
@@ -41,7 +41,7 @@ status: deprecated
 
 | ID | Obligation | Named proof | Evidence shape |
 |----|------------|--------------|------------------|
-| R1.1 | `package.json` names harness-score `1.12.0`, @biomejs/biome `2.6.9`, @clack/prompts `^1.9.0` | `proof-deps-versions` | `grep` on `package.json` and `pnpm-lock.yaml` |
+| R1.1 | `package.json` names harness-score `1.12.1`, @biomejs/biome `2.6.9`, @clack/prompts `^1.9.0` | `proof-deps-versions` | `grep` on `package.json` and `pnpm-lock.yaml` |
 | R1.2 | `package.json` and `pnpm-lock.yaml` change in the same commit | `proof-deps-one-commit` | `git show --stat HEAD` |
 
 ### R2 — Gates stay green without weakening

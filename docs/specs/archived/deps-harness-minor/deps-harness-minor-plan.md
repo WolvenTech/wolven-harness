@@ -19,6 +19,7 @@ Every acceptance box in `deps-harness-minor-spec.md` maps to a unit below.
 | 02 | Bump versions and regenerate the lockfile | 01 | `package.json`, `pnpm-lock.yaml`, `biome.json` (schema only) | inline | [x] R1.1 grep shows the target versions |
 | 03 | Gate: run every repo script | 02 | none | inline | [x] R2.1 all exit 0; R2.2 diff shows no weakening |
 | 04 | Commit both files together | 03 | git | inline | [x] R1.2 `git show --stat HEAD` lists both files |
+| 05 | Re-pin harness-score 1.12.0 → 1.12.1 (HYG-08 fix only, no new check IDs), regenerate `known-forms.json`, rerun 03 | 04 | the R1.1 pin paths | inline | [x] R1.1 grep shows 1.12.1; R2.1 all exit 0 |
 
 ## Wave stops
 
@@ -34,4 +35,4 @@ Every acceptance box in `deps-harness-minor-spec.md` maps to a unit below.
 
 ## Frontier order
 
-01 → 02 → 03 → 04, then `code-pr` as a separate ask.
+01 → 02 → 03 → 04 → 05, then `code-pr` as a separate ask.
