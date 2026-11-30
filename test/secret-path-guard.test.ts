@@ -36,7 +36,7 @@ function assertDenied(result: ReturnType<typeof runHook>) {
 function assertAllowed(result: ReturnType<typeof runHook>) {
   assert.equal(result.signal, null, 'hook exited on its own');
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(result.stdout, '');
+  assert.deepEqual(JSON.parse(result.stdout), { permission: 'allow' });
 }
 
 test('proof-secret-path-guard-pattern-list: every listed pattern is secret-shaped', () => {
@@ -181,10 +181,10 @@ test('proof-secret-path-guard-no-ask-hook: only allow or deny, never ask', () =>
   for (const payload of payloads) {
     assert.ok(['allow', 'deny'].includes(decide(payload).decision));
     const result = runHook(typeof payload === 'string' ? payload : JSON.stringify(payload));
-    if (result.stdout === '') continue;
     const out = JSON.parse(result.stdout);
-    assert.equal(out.permission, 'deny');
-    assert.equal(out.hookSpecificOutput.permissionDecision, 'deny');
+    assert.ok(['allow', 'deny'].includes(out.permission));
+    if (out.permission === 'allow') assert.equal(out.hookSpecificOutput, undefined);
+    else assert.equal(out.hookSpecificOutput.permissionDecision, 'deny');
     assert.doesNotMatch(result.stdout, /"ask"/);
   }
   for (const file of ['secret-paths.mjs', 'secret-path-guard.mjs']) {
@@ -255,4 +255,10 @@ test('proof-sp-it1-symlink-entry: the guard still decides when run through a sym
     timeout: 10_000,
   });
   assert.equal(result.status, 2);
+});
+
+test('proof-sp-it1-cursor-allow-output: an allowed read and shell command print a Cursor allow decision', () => {
+  for (const payload of [{ tool_name: 'Read', tool_input: { file_path: 'README.md' } }, { command: 'pwd' }]) {
+    assertAllowed(runHook(JSON.stringify(payload)));
+  }
 });

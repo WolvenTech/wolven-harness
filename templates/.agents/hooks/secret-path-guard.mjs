@@ -48,7 +48,11 @@ export function decide(payload) {
 }
 
 function respond(result) {
-  if (result.decision === 'allow') process.exit(0);
+  if (result.decision === 'allow') {
+    // why: with failClosed, Cursor reads empty stdout as a failure; no hookSpecificOutput keeps Claude Code's own prompt.
+    process.stdout.write(`${JSON.stringify({ permission: 'allow' })}\n`, () => process.exit(0));
+    return;
+  }
   const body = JSON.stringify({
     permission: 'deny',
     userMessage: result.message,

@@ -93,13 +93,13 @@ Traces to goal: Fail closed when the guard cannot run.
 
 #### AC-3.1: Cursor blocks when the guard cannot run
 
-**Given** a fresh full or quiet `setup` with Cursor selected
+**Given** Cursor hooks installed by `setup` (full install) or by `harness-init` (quiet install)
 **When** the guard script is missing or fails
-**Then** Cursor blocks the read or shell call: both guard entries carry `"failClosed": true`, and a manual check recorded in the PR confirms the block
+**Then** Cursor blocks the read or shell call: both guard entries carry `"failClosed": true`, an allowed call prints `{"permission":"allow"}` so Cursor does not read it as a failure, and a manual check recorded in the PR confirms both the allow and the block
 
 #### AC-3.2: Claude Code blocks when the guard cannot run
 
-**Given** a fresh full or quiet `setup` with Claude Code selected
+**Given** Claude Code hooks installed by `setup` (full install) or by `harness-init` (quiet install)
 **When** `node` is not on `PATH`, the guard script is missing, or the guard throws
 **Then** the PreToolUse command exits `2`, so Claude Code blocks the tool call
 
