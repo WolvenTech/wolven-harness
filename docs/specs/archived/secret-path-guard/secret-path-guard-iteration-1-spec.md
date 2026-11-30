@@ -107,7 +107,7 @@ A failed gate aborts before the next wave.
 | concurrency and ordering | n/a | Unchanged surface: the `setup` sequence in `src/setup/index.ts`; the guard is stateless per call. |
 | data lifecycle | n/a | Unchanged surface: the guard reads the payload and persists nothing. |
 | external-dependency failure | obligation ↔ proof | R3.2: `node` missing blocks. Cursor's `failClosed` cannot run in CI, so R3.1 adds a manual check recorded in the PR. |
-| state transitions | obligation ↔ proof | R3.1, R3.2, R3.4: both install modes go from no hook config to fail-closed hook config on first `setup`; a re-run skips existing files. |
+| state transitions | obligation ↔ proof | R3.1, R3.2, R3.4: the full install goes from no hook config to fail-closed config on its first `setup`; the quiet install does so when `harness-init` writes its local files. A re-run skips existing files. |
 | observability | n/a | Unchanged surface: deny message copy in `secret-path-guard.mjs`. |
 
 ## Unresolved
