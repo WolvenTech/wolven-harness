@@ -37,13 +37,12 @@ status: stable
 | `test/secret-path-guard.test.ts` | yes | Pattern and spawn tests; gains issue 103 fixtures |
 | `test/setup-hook-wiring.test.ts` | yes | Full-install (`layout: 'home'`) wiring tests, including "the wired guard command denies a secret read" |
 | `test/setup-quiet-install.test.ts` (`proof-quiet-install-setup-default`) | yes | Asserts the quiet install writes no `.claude/settings.json` |
-| `.agents/hooks/` harness-home copies | yes | Mirror the template changes byte-for-byte |
 | `AGENTS.md` Rules (quiet install "under `.wolven-harness/`") | yes | Wording gains the two root hook config files |
 | `src/setup/runtimes.ts` `wireQuietBootstrap` | yes | Quiet-install wiring; gains hook config with the harness-home script path |
 
 ## Surface walk
 
-- **In scope:** the three files under `templates/.agents/hooks/` and their `.agents/hooks/` mirrors; `src/setup/runtimes.ts` hook config strings and quiet-install wiring; `test/secret-path-guard.test.ts`; `test/setup-hook-wiring.test.ts`; `test/setup-quiet-install.test.ts`; the quiet-install sentence in `AGENTS.md` Rules.
+- **In scope:** the three files under `templates/.agents/hooks/`; `src/setup/runtimes.ts` hook config strings and quiet-install wiring; `test/secret-path-guard.test.ts`; `test/setup-hook-wiring.test.ts`; `test/setup-quiet-install.test.ts`; the quiet-install sentence in `AGENTS.md` Rules.
 - **Out of mutate scope (unchanged):** `src/setup/apply.ts` and the skip-if-exists rule; `src/doctor/**` and harness-score; `templates/.agents/rules/secrets.md` and the deny message text; hook wiring for runtimes other than Cursor and Claude Code; `package.json` dependencies.
 
 ## Waves
@@ -92,7 +91,7 @@ A failed gate aborts before the next wave.
 
 | ID | Obligation | Named proof | Evidence shape |
 |----|------------|--------------|------------------|
-| R4.1 | Base-spec tests (`.env.example` allow, non-secret globs, shell forms) still pass; template and `.agents/hooks/` mirrors stay byte-equal; no new runtime dependency. | `proof-sp-it1-regression-floor` | `pnpm test`, `pnpm lint`, `node dist/cli.js validate` |
+| R4.1 | Base-spec tests (`.env.example` allow, non-secret globs, shell forms) still pass; no new runtime dependency. | `proof-sp-it1-regression-floor` | `pnpm test`, `pnpm lint`, `node dist/cli.js validate` |
 
 ## Nine-dimension landings
 

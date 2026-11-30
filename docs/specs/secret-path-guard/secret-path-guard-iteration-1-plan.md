@@ -1,0 +1,52 @@
+---
+type: spec
+title: Secret-path guard, iteration 1 (issue 103 bypass gaps)
+description: Ordered work units for the iteration-1 spec, covering brace and colon-tail matching, guard error exit, and fail-closed hook wiring in both install modes.
+status: stable
+---
+
+# Secret-path guard, iteration 1 (issue 103 bypass gaps) — plan
+
+**Spec:** `docs/specs/secret-path-guard/secret-path-guard-iteration-1-spec.md` (status `stable`).
+
+## Structural gate
+
+Every obligation R1.1–R4.1 names one proof with an evidence shape; R3.1 adds a manual Cursor check recorded in the PR. No obligation lacks a check. Gate holds.
+
+## Finding → unit map
+
+| Finding (PR #104 review) | Unit |
+|---|---|
+| Claude Code coverage per install mode | 05, 06 |
+| Fail-closed acceptance must show runtime blocking | 03, 05 |
+| Cap open question contradicts AC-1.3 | 01 |
+
+## Work units
+
+| # | Unit | Depends | Owns | Subagent | Done when |
+|---|------|---------|------|----------|-----------|
+| 01 | Brace expansion denies secret alternatives | — | `templates/.agents/hooks/secret-paths.mjs`, `templates/.agents/hooks/secret-path-guard.mjs`, `test/secret-path-guard.test.ts` | spawn | [ ] A spawned guard denies `cat {.env,README.md}`, `cat {x.pem,y}`, Glob `*.{pem,key}`, Grep `path`/`glob` `*.{pem,key}` and a word past 256 alternatives; it allows `ls docs/{adrs,runbooks}`, Glob `*.{md,mjs}` and `awk '{print $1}' file` — `proof-sp-it1-brace-shell-deny`, `proof-sp-it1-brace-glob-grep-deny`, `proof-sp-it1-brace-cap-deny`, `proof-sp-it1-brace-safe-allow` pass in `pnpm test` |
+| 02 | Colon tails deny secret paths | 01 | `templates/.agents/hooks/secret-paths.mjs`, `test/secret-path-guard.test.ts` | spawn | [ ] A spawned guard denies `git show HEAD:.env` and `scp prod:.env /dev/stdout`, and allows `git show HEAD:README.md` and `FOO=bar.txt cmd` — `proof-sp-it1-colon-deny`, `proof-sp-it1-colon-allow` pass in `pnpm test` |
+| 03 | Guard exits 2 on an unhandled error | 02 | `templates/.agents/hooks/secret-path-guard.mjs`, `test/secret-path-guard.test.ts` | inline | [ ] A spawned guard with a forced internal error exits `2`, not `1` — `proof-sp-it1-guard-error-blocks` passes in `pnpm test` |
+| 04 | **Wave 1 gate** | 01, 02, 03 | — | inline | [ ] `pnpm build && pnpm test && pnpm lint && node dist/cli.js validate` exit 0 — abort before wave 2 on failure |
+| 05 | Full install wires fail-closed hooks | 04 | `src/setup/runtimes.ts` (`cursorHooks`, `claudeSettingsJson`), `test/setup-hook-wiring.test.ts` | spawn | [ ] A `layout: 'home'` setup writes Cursor entries with `"failClosed": true`, and the generated Claude command run via `sh -c` exits `2` with no `node` on `PATH` and with the script removed — `proof-sp-it1-cursor-failclosed` (config part), `proof-sp-it1-claude-unavailable-blocks` pass in `pnpm test` |
+| 06 | Quiet install wires hooks at the harness-home path | 05 | `src/setup/runtimes.ts` (`wireQuietBootstrap`), `src/setup/index.ts` if wiring order needs it, `test/setup-quiet-install.test.ts`, `AGENTS.md` (quiet-install sentence) | inline | [ ] A default setup with Claude Code or Cursor writes root `.claude/settings.json` / `.cursor/hooks.json` that run `.wolven-harness/.agents/hooks/secret-path-guard.mjs` fail-closed; every other write stays under `.wolven-harness/`; the generated command denies a root `.env` read; an existing file is skipped — `proof-sp-it1-quiet-install-hooks` passes in `pnpm test` |
+| 07 | README snippets match generated config | 05 | `templates/.agents/hooks/README.md`, `test/setup-hook-wiring.test.ts` | spawn | [ ] The README's Cursor and Claude Code snippets are byte-equal to the full-install config from `runtimes.ts` — `proof-sp-it1-readme-parity` passes in `pnpm test` |
+| 08 | **Ship gate** and finding re-report | 06, 07 | — | inline | [ ] `pnpm build && pnpm test && pnpm lint && pnpm comments && node dist/cli.js validate` exit 0 and `package.json` gains no dependency (`proof-sp-it1-regression-floor`); the Cursor manual check from R3.1 is listed for the PR's Manual test section; each finding in the map above is re-reported as `fixed`, `skipped` or `no_change_needed` |
+
+## Wave stops
+
+| Stop | After | Gate |
+|------|-------|------|
+| **Wave 1** | 03 | Unit 04: build, test, lint, validate exit 0 — **abort before wave 2** on failure |
+| **Ship** | 06, 07 | Unit 08: wave-1 gate plus `pnpm comments` and the regression floor — before handoff to `code-pr` |
+
+## Unresolved
+
+| Identifier | Decision needed | Owner | Blocking effect | Disposition | Unit |
+|---|---|---|---|---|---|
+| — | None open. `U-quiet-install-hooks`, `U-cursor-runtime-proof` and `U-prd-stable` were settled in the spec on 2026-11-30 | — | Non-blocking | — | — |
+
+## Frontier order
+
+Frontier: 01. Wave 1 runs 01 → 02 → 03 in sequence, because all three edit `secret-paths.mjs` or `secret-path-guard.mjs`, then gate 04. Wave 2 starts with 05; after it, 06 and 07 can run in parallel (their Owns don't overlap), then ship gate 08.
