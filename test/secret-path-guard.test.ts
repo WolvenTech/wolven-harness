@@ -246,7 +246,7 @@ test('proof-sp-it1-guard-error-blocks: an unhandled error inside the guard exits
   assert.match(result.stderr, /forced guard failure/);
 });
 
-test('the guard still decides when run through a symlinked path', () => {
+test('proof-sp-it1-symlink-entry: the guard still decides when run through a symlinked path', () => {
   const link = path.join(mkdtempSync(path.join(tmpdir(), 'guard-link-')), 'hooks');
   symlinkSync(hooksDir, link, 'dir');
   const result = spawnSync(process.execPath, [path.join(link, 'secret-path-guard.mjs')], {

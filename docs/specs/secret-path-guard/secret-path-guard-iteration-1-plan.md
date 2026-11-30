@@ -33,6 +33,7 @@ Every obligation R1.1–R4.1 names one proof with an evidence shape; R3.1 adds a
 | 06 | Quiet-install hook blocks fail closed | 05 | `templates/.agents/skills/harness-init/references/layout.md` and `.agents/skills/harness-init/references/layout.md` (`### Claude Code hooks`, `### Cursor hooks`), `test/harness-init-layout.test.ts` | inline | [x] layout.md's Cursor block equals `quietGeneratedFiles` output with `"failClosed": true`, and its Claude guard command run via `sh -c` with no `node` on `PATH` exits `2` — `proof-iter1-cursor-guard` and `proof-sp-it1-quiet-install-hooks` pass in `pnpm test` |
 | 07 | README snippets match generated config | 05 | `templates/.agents/hooks/README.md`, `test/setup-hook-wiring.test.ts` | spawn | [x] The README's Cursor and Claude Code snippets are byte-equal to the full-install config from `runtimes.ts` — `proof-sp-it1-readme-parity` passes in `pnpm test` |
 | 08 | **Ship gate** and finding re-report | 06, 07 | — | inline | [x] `pnpm build && pnpm test && pnpm lint && pnpm comments && node dist/cli.js validate` exit 0 and `package.json` gains no dependency (`proof-sp-it1-regression-floor`); the Cursor manual check from R3.1 is listed for the PR's Manual test section; each finding in the map above is re-reported as `fixed`, `skipped` or `no_change_needed` |
+| 09 | Guard runs through a symlinked path | 08 | `templates/.agents/hooks/secret-path-guard.mjs`, `test/secret-path-guard.test.ts`, `known-forms.json` | inline | [x] A guard spawned through a symlinked hooks folder denies a `.env` read with exit `2`; the test fails on the old entry check — `proof-sp-it1-symlink-entry` passes; the ship-gate commands exit 0 |
 
 ## Wave stops
 
@@ -158,3 +159,15 @@ Frontier: 01. Wave 1 runs 01 → 02 → 03 in sequence, because all three edit `
 | Claude Code coverage per install mode | fixed — full install via `setup`, quiet install via `harness-init`'s local files; both fail closed (units 05, 06) |
 | Fail-closed acceptance must show runtime blocking | fixed — exit 2 proven with no `node`, no script and a thrown error (units 03, 05, 06); Cursor by manual check |
 | Cap open question contradicts AC-1.3 | fixed — past 256 the whole call is denied (unit 01) |
+
+### Unit 09 — Guard runs through a symlinked path
+
+| Field | Value |
+|-------|-------|
+| Unit identifier | 09 — Guard runs through a symlinked path (added after the ship gate on the Human's ask, 2026-11-30) |
+| Spec/plan paths | `docs/specs/secret-path-guard/secret-path-guard-iteration-1-spec.md` / `docs/specs/secret-path-guard/secret-path-guard-iteration-1-plan.md` |
+| Obligation / proof status | R3.6 — done: the proof passes, fails on the old check; build, test (1187 pass, 0 fail), lint, comments, validate exit 0 |
+| `HEAD` commit | `8f53d9f` |
+| `git status` summary | dirty — spec and plan only; `.qmd/*.lock.sqlite` isolated |
+| Intended diff scope | `templates/.agents/hooks/secret-path-guard.mjs`, `test/secret-path-guard.test.ts`, `known-forms.json` |
+| Decision on every discrepancy | resolved — code landed in `8f53d9f` before R3.6 was written; this row and R3.6 record it |

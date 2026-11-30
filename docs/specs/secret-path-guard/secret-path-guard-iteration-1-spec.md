@@ -26,6 +26,8 @@ status: stable
 | AC-3.1/AC-3.2 check config shape only; acceptance must show the runtime blocks the call when the guard cannot start or fails | blocking | R3.2, R3.3 |
 | Open question on the 256 cap contradicts AC-1.3 | nit | R1.3 freezes "deny the whole tool call"; the PRD open question is closed by this spec |
 
+| Found during execution: a symlinked entry path skipped the guard and exited 0 (allow) | blocking | R3.6 (Human, 2026-11-30) |
+
 ## Repository grounding
 
 | Surface | Present today | Role for this iteration |
@@ -86,6 +88,7 @@ A failed gate aborts before the next wave.
 | R3.3 | When the guard throws an unhandled error after start, it exits `2`, not `1`, so the Claude command blocks without relying on `|| exit 2` alone. | `proof-sp-it1-guard-error-blocks` | `pnpm test`: spawn the guard with a forced error; assert exit `2` |
 | R3.4 | The quiet install keeps its existing wiring: `setup` writes nothing at the root, and `harness-init` writes the ignored `.claude/settings.local.json` and `.cursor/hooks.json` that run `.wolven-harness/.agents/hooks/secret-path-guard.mjs` (`harness-init/references/layout.md`, `quietGeneratedFiles`). Both blocks become fail-closed: the Cursor block renders through the shared `cursorHooks` with `"failClosed": true`, and the Claude `PreToolUse` command gains `\|\| exit 2`. The layout.md blocks equal what the code renders. | `proof-sp-it1-quiet-install-hooks` | `test/harness-init-layout.test.ts`: Cursor block equals `quietGeneratedFiles`; the Claude guard command in layout.md, run via `sh -c` with no `node` on `PATH`, exits `2` |
 | R3.5 | The Cursor and Claude Code snippets in `templates/.agents/hooks/README.md` are byte-equal to the generated config, so a manual wiring gets the same fail-closed semantics. | `proof-sp-it1-readme-parity` | `pnpm test` comparing README code blocks with `runtimes.ts` output |
+| R3.6 | The guard runs its decision when invoked through a path that contains a symlink: the entry check compares real paths, so a symlinked path never exits 0 without deciding. | `proof-sp-it1-symlink-entry` | `pnpm test`: spawn the guard through a symlinked hooks folder on a `.env` read; assert exit `2` |
 
 ### R4 — Regression floor (PRD US-4)
 
@@ -98,7 +101,7 @@ A failed gate aborts before the next wave.
 | Dimension | Landing kind | Landing |
 |-----------|---------------|---------|
 | validation | obligation ↔ proof | R1.1–R2.2 classify every brace alternative and colon tail. |
-| failure modes | obligation ↔ proof | R3.2 (guard cannot start) and R3.3 (guard crashes) both block; R1.3 denies past the cap. |
+| failure modes | obligation ↔ proof | R3.2 (guard cannot start), R3.3 (guard crashes) and R3.6 (symlinked entry path) all block; R1.3 denies past the cap. |
 | idempotency and retry | n/a | Unchanged surface: skip-if-exists in `src/setup/apply.ts`; a re-run does not rewrite existing hook config. R3.5 covers manual upgrades. |
 | authorization | obligation ↔ proof | R3.1–R3.3: no path where a guard failure lets the tool run in a full install. |
 | concurrency and ordering | n/a | Unchanged surface: the `setup` sequence in `src/setup/index.ts`; the guard is stateless per call. |
@@ -142,6 +145,7 @@ A failed gate aborts before the next wave.
 - [ ] The generated Claude command exits `2` with no `node` and with no script (R3.2: `proof-sp-it1-claude-unavailable-blocks`)
 - [ ] Quiet-install hook blocks in `layout.md` are fail-closed and match the rendered config (R3.4: `proof-sp-it1-quiet-install-hooks`)
 - [ ] README snippets equal generated config (R3.5: `proof-sp-it1-readme-parity`)
+- [ ] The guard decides when run through a symlinked path (R3.6: `proof-sp-it1-symlink-entry`)
 - [ ] Regression floor green (R4.1: `proof-sp-it1-regression-floor`)
 
 ## Eval / gates
