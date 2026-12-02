@@ -7,8 +7,7 @@
   "always-update": true,
   "packages": {
     ".": {
-      "package-name": "@wolven-tech/harness",
-      "release-as": "0.4.0"
+      "package-name": "@wolven-tech/harness"
     }
   }
 }
