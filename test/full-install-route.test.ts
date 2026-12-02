@@ -4,6 +4,7 @@ import { readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { execGit } from '../src/git.js';
 import { runSetup } from '../src/setup/index.js';
 import { runValidate } from '../src/validate/index.js';
 import { makeRepo } from './helpers/fixture.js';
@@ -42,5 +43,8 @@ test('proof-iter1-switch-cut: the guide route turns a quiet install into a valid
   assert.ok(existsSync(path.join(root, 'docs', 'adrs')));
   assert.ok(existsSync(path.join(root, '.agents', 'skills')));
   assert.equal(existsSync(path.join(root, '.wolven-harness')), false);
+  await execGit(root, ['add', '--', '.agents/hooks']);
+  await execGit(root, ['commit', '-m', 'Track installed hooks']);
+
   assert.equal(await runValidate([], makeIo(root)), 0);
 });

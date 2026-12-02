@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { execGit } from '../src/git.js';
 import { renderWolven } from '../src/setup/render-wolven.js';
 import type { Context } from '../src/setup/types.js';
 import { makeRepo, run } from './helpers/fixture.js';
@@ -77,6 +78,9 @@ test('comments-install: validate (spine included) passes on the fixture', async 
 
   const initResult = await run(['setup', '--git-host', 'gh', '--runtimes', 'claude'], { cwd: dir });
   assert.equal(initResult.code, 0, initResult.stderr);
+
+  await execGit(dir, ['add', '--', '.agents/hooks']);
+  await execGit(dir, ['commit', '-m', 'Track installed hooks']);
 
   const validateResult = await run(['validate'], { cwd: dir });
 

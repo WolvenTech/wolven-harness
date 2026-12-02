@@ -26,6 +26,8 @@ export type RuntimeEnv = Record<string, string | undefined>;
 
 export interface QuietInstallWiring {
   skillsPath: string;
+  entryPath?: string;
+  hookConfigPath?: string;
   /** Wording for a non-Claude row's fix; Claude's wiring is checked on its own path. */
   manualStep?: string;
 }
@@ -124,6 +126,8 @@ export const RUNTIME_REGISTRY: readonly RuntimeRegistryRow[] = [
     id: 'claude',
     quietInstall: {
       skillsPath: '.claude/skills',
+      entryPath: 'CLAUDE.local.md',
+      hookConfigPath: '.claude/settings.local.json',
     },
     name: 'Claude Code',
     machineMarkers: (env) => markerUnder(homeDir(env), '.claude'),

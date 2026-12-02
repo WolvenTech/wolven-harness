@@ -247,7 +247,7 @@ an ignored path in the repository root:
 | `.claude/skills/` | A real folder with one symlink per home skill, the bootstrap symlink among them |
 | `.claude/rules/` | A real folder with one file symlink per home rule |
 | `.claude/settings.local.json` | The secret guard and the worktree-parity hooks |
-| `.worktreeinclude` | Lists `CLAUDE.local.md`, `.claude/rules/`, `.claude/rules/*.md`, each linked `.claude/skills/<name>`, `.claude/settings.local.json`, `.wolven-harness/.agents/hooks/` |
+| `.worktreeinclude` | Lists `CLAUDE.local.md`, `.claude/rules/`, `.claude/rules/*.md`, each linked `.claude/skills/<name>` and `.claude/settings.local.json` |
 | `.qmd` | Symlink to the home's `.qmd` |
 
 ### Other runtimes

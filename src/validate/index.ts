@@ -9,6 +9,7 @@ import { buildRepoContext, resolveGitRoot } from './repo.js';
 import type { Finding } from './report.js';
 import { summarizeFindings } from './report.js';
 import { checkSpine } from './spine.js';
+import { checkWorktree } from './worktree.js';
 
 type ParsedArgs = { verbose: boolean } | { error: string };
 
@@ -28,7 +29,7 @@ function parseArgs(argv: string[]): ParsedArgs {
 /**
  * Runs `validate`: resolves the git top-level (the claim gate requires
  * git), loads and guards the `ignore` config, builds the `RepoContext`, runs the
- * profile/spine/claims/adr-folder checks, and prints the report. Every path
+ * profile/spine/claims/adr-folder/worktree checks, and prints the report. Every path
  * printed is root-relative, so output is identical from any subdirectory.
  */
 export async function runValidate(argv: string[], io: Io): Promise<number> {
@@ -71,6 +72,7 @@ export async function runValidate(argv: string[], io: Io): Promise<number> {
   const spineFindings = await checkSpine(ctx);
   const claimsResult = await checkClaims(ctx, profileFindings);
   const adrFolderFindings = await checkAdrFolders(ctx);
+  const worktreeFindings = await checkWorktree(ctx);
 
   const allFindings: Finding[] = [...profileFindings, ...spineFindings, ...claimsResult.findings, ...adrFolderFindings];
   const displayedFindings = ctx.homePrefix
@@ -84,7 +86,7 @@ export async function runValidate(argv: string[], io: Io): Promise<number> {
             },
       )
     : allFindings;
-  const summary = summarizeFindings(displayedFindings, verbose);
+  const summary = summarizeFindings([...displayedFindings, ...worktreeFindings], verbose);
 
   for (const line of summary.lines) io.stdout.write(`${line}\n`);
 

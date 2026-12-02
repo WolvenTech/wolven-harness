@@ -266,10 +266,13 @@ test('proof-iter1-switch-cut: harness-init has no layout question, keep-or-switc
   assert.doesNotMatch(flat, /How much of the harness do you want to version in git\?/);
 });
 
-test('proof-iter1-hooks-tracked: .worktreeinclude lists the hooks folder', async () => {
-  const flat = flatten(await readLayout());
-
-  assert.match(flat, /\| `\.worktreeinclude` \| Lists [^|]*`\.wolven-harness\/\.agents\/hooks\/`/);
+test('proof-wtr-include-row: .worktreeinclude lists the Claude entry points and omits the tracked hooks', async () => {
+  const row = (await readLayout()).split('\n').find((line) => line.startsWith('| `.worktreeinclude` | Lists'));
+  assert.ok(row);
+  for (const entry of ['CLAUDE.local.md', '.claude/rules/', '.claude/skills/<name>', '.claude/settings.local.json']) {
+    assert.ok(row.includes(entry), row);
+  }
+  assert.doesNotMatch(row, /\.wolven-harness\/\.agents\/hooks\//);
 });
 
 test('proof-iter1-cursor-guard: the Cursor hooks block equals what a quiet install renders', async () => {
