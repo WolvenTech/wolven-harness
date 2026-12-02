@@ -51,6 +51,18 @@ async function readOptional(file: string): Promise<string | undefined> {
   }
 }
 
+/** A repository awaiting its first commit has no hook history. */
+async function hasHookHistory(root: string, folder: string): Promise<boolean> {
+  try {
+    await execGit(root, ['rev-parse', '--verify', '--quiet', 'HEAD']);
+  } catch (error) {
+    if ((error as { code?: number }).code === 1) return false;
+    throw error;
+  }
+  const { stdout } = await execGit(root, ['--literal-pathspecs', 'log', '-1', '--format=%H', '--', folder]);
+  return stdout.trim() !== '';
+}
+
 /** Checks whether Git can deliver the installed hook scripts to new worktrees. */
 async function checkHooksTracked(ctx: RepoContext, gitRoot: string): Promise<Finding[]> {
   try {
@@ -66,7 +78,7 @@ async function checkHooksTracked(ctx: RepoContext, gitRoot: string): Promise<Fin
 
   return [
     {
-      level: 'error',
+      level: (await hasHookHistory(gitRoot, folder)) ? 'error' : 'warn',
       rule: 'worktree-hooks-untracked',
       file: folder,
       message: 'no hook scripts tracked by git. Commit the hook scripts in this folder so new worktrees receive them.',

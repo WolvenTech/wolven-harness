@@ -23,29 +23,47 @@ for (const { layout, folder, script } of [
     script: 'worktree-parity.mjs',
   },
 ]) {
-  test(`proof-wtr-rule-untracked: ${folder} needs a tracked hook script`, async () => {
+  test(`proof-wtr-rule-untracked: ${folder} warns before its first commit and errors after untracking`, async () => {
     const cwd = await makeRepo(
       {
         '.wolven-harness.json': JSON.stringify({ version: 1, gitHost: 'gh', runtimes: ['claude'], ...layout }),
-        [`${folder}/README.md`]: '# Hooks\n',
       },
       { git: true },
     );
     const hookFile = `${folder}/${script}`;
+    await mkdir(path.join(cwd, folder), { recursive: true });
     await writeFile(path.join(cwd, hookFile), '');
 
-    const failing = await run(['validate'], { cwd });
-    assert.equal(failing.code, 1, failing.stdout + failing.stderr);
-    assert.ok(failing.stdout.includes(`error [worktree-hooks-untracked] ${folder}/:`), failing.stdout);
-    assert.match(failing.stdout, /validate: 1 error\(s\), 0 warning\(s\)/);
-    assert.equal(failing.stderr, '');
+    const firstInstall = await run(['validate'], { cwd });
+    assert.equal(firstInstall.code, 0, firstInstall.stdout + firstInstall.stderr);
+    assert.ok(firstInstall.stdout.includes(`warn [worktree-hooks-untracked] ${folder}/:`), firstInstall.stdout);
+    assert.match(firstInstall.stdout, /Commit the hook scripts in this folder/);
 
     await execGit(cwd, ['add', '--', hookFile]);
+    await execGit(cwd, ['commit', '-m', 'Track installed hook']);
     const tracked = await run(['validate'], { cwd });
     assert.equal(tracked.code, 0, tracked.stdout + tracked.stderr);
-    assert.match(tracked.stdout, /validate: ok/);
+    assert.doesNotMatch(tracked.stdout, /worktree-hooks-untracked/);
+
+    await execGit(cwd, ['rm', '--cached', '--', hookFile]);
+    const untracked = await run(['validate'], { cwd });
+    assert.equal(untracked.code, 1, untracked.stdout + untracked.stderr);
+    assert.ok(untracked.stdout.includes(`error [worktree-hooks-untracked] ${folder}/:`), untracked.stdout);
+    assert.match(untracked.stdout, /Commit the hook scripts in this folder/);
   });
 }
+
+test('proof-wtr-rule-untracked: a repository with no commits warns', async () => {
+  const cwd = await makeRepo({
+    '.wolven-harness.json': QUIET_CONFIG,
+    '.wolven-harness/.agents/hooks/worktree-parity.mjs': '',
+  });
+  await execGit(cwd, ['init', '-q']);
+
+  const result = await run(['validate'], { cwd });
+  assert.equal(result.code, 0, result.stdout + result.stderr);
+  assert.match(result.stdout, /warn \[worktree-hooks-untracked\] \.wolven-harness\/\.agents\/hooks\//);
+});
 
 test('proof-wtr-rule-untracked: skips installs without Claude Code', async () => {
   const cwd = await makeRepo(

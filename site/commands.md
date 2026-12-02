@@ -203,7 +203,7 @@ Every finding line has the form `level [code] path:line: message`; the path and 
 | `profile-superseded-by` | Error | Deprecated ADR has no valid tracked successor. |
 | `profile-flat-layout`, `profile-missing-main-doc` | Error | A document folder uses a flat file or lacks its required main document. |
 | `skill-frontmatter`, `rule-missing`, `harness-ignored` | Error | A skill is malformed, a cited rule is absent, or a required harness path is ignored. |
-| `worktree-hooks-untracked` | Error | The hooks folder exists and Git tracks none of its scripts. Commit the scripts so new worktrees receive them. |
+| `worktree-hooks-untracked` | Warning until the hooks are first committed, then error | The hooks folder exists and Git tracks none of its scripts. Commit the scripts so new worktrees receive them. |
 | `worktreeinclude-drift` | Error | A listed path is not Git-ignored, or a local harness entry point is present and missing from the list. The finding names the path to add or remove. |
 | `hook-command-unguarded` | Error | A Claude Code hook command needs the guarded form shown in the finding, or the settings file contains invalid JSON. |
 | `hook-target-missing` | Error | A Claude Code hook command points to a missing script. Restore the script from the main checkout. |
