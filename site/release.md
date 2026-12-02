@@ -22,8 +22,6 @@ A push to `main` does not create the GitHub Release and does not publish. Mergin
 
 PR titles must be [Conventional Commits](https://www.conventionalcommits.org/). The title decides the next version. Below 1.0 a `feat` bumps the patch, and a minor bump is only for a breaking change marked `feat!` or `BREAKING CHANGE`.
 
-The next release is 0.4.0 once. `release-as` on the package forces that version, and it is removed after 0.4.0 is published. After that removal, a `feat` bumps the patch again until 1.0.
-
 | PR title type | Bump |
 | --- | --- |
 | `feat` | patch (`0.2.0` → `0.2.1`) |
@@ -32,7 +30,7 @@ The next release is 0.4.0 once. `release-as` on the package forces that version,
 
 ## Cut a release
 
-1. **Open the release PR** that release-please maintains, and check its version and changelog. The next one is 0.4.0. After that release is published, remove `release-as` from the package config so later releases are not pinned to 0.4.0.
+1. **Open the release PR** that release-please maintains, and check its version and changelog.
 2. **Close and reopen the release PR before merging it.** release-please pushes with `GITHUB_TOKEN`, and pushes made with that token start no workflows. Reopening the PR is what makes the checks run.
 3. **Wait for checks to pass, then merge.**
 4. **Run the `release` workflow by hand with the tag left empty:** Actions → **Release** → **Run workflow**, on `main`. The run:
