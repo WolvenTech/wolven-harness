@@ -2,7 +2,8 @@
 type: adr
 title: Make the quiet install the default at a repository root
 description: Carry the check-and-repair contract forward, make setup at a repository root with no config write a linked install whose harness home is .wolven-harness/, and scope validate's docs, claims and ignore checks to that home.
-status: stable
+status: deprecated
+superseded_by: adr-008-worktree-wiring-contract
 ---
 
 # Make the quiet install the default at a repository root

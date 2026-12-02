@@ -1,7 +1,7 @@
 ---
 type: spec
 title: Worktree-ready harness wiring — plan
-description: Ordered work units for the worktree-ready-wiring spec, in four waves, with the new ADR promoted and ADR-007 superseded in the last wave.
+description: Ordered work units for the worktree-ready-wiring spec, in four waves, with the new ADR promoted and the quiet-install contract ADR superseded in the last wave.
 status: stable
 ---
 
@@ -18,7 +18,7 @@ acceptance box pairs with one obligation. The gate passes.
 One change from the spec's wave order, decided by the Human on 2026-12-02:
 the superseding ADR (the draft `worktree-wiring-contract` ADR under `docs/adrs/`)
 is promoted at the end, in its own wave 4, not before wave 2. The cost:
-`test/contract.test.ts` reads ADR-007, so from the first new code in wave 2
+`test/contract.test.ts` reads the quiet-install contract ADR, so from the first new code in wave 2
 until unit 14 its two code-list cases are red. They are the only allowed
 failures, and the work merges as one branch, so `main` stays green.
 
@@ -39,8 +39,8 @@ failures, and the work merges as one branch, so `main` stays green.
 | 11 | `harness-doctor` repair | 10 | `templates/.agents/skills/harness-doctor/SKILL.md`, `.agents/skills/harness-doctor/SKILL.md`, `known-forms.json`, a skill contract test | `inline` | [x] The skill offers one approval per finding, replaces only that command on Yes, leaves the file unchanged on No and keeps the finding failing in the closing summary; copies match; `proof-wtr-doctor-repair` passes. |
 | 12 | Guide pages | 11 | `site/commands.md` and the page that lists hook wiring | `inline` | [x] The guide lists the four `validate` codes and the `doctor` code with their meaning, and describes the missing-home behavior; `pnpm docs:build` exits 0. |
 | 13 | **Wave 3 gate** | 10, 11, 12 | — | `inline` | [x] `pnpm test` exits 0 except the two contract cases, now failing only on the five new codes; `pnpm build && pnpm validate`, `pnpm lint` and `pnpm comments` exit 0. |
-| 14 | Promote the new ADR, supersede ADR-007 | 13 | the draft `worktree-wiring-contract` ADR, `docs/adrs/adr-007-quiet-install-contract.md`, `test/contract.test.ts`, every file outside `docs/adrs/` and `archived/` that claims ADR-007 | `inline` | [ ] Only after the Human confirms: the new ADR is `stable`, every ADR-007 claim points to the new ADR, `test/contract.test.ts` reads the new ADR, and ADR-007 is `deprecated` with `superseded_by` naming it; the contract cases pass. |
-| 15 | **Ship gate** | 14 | — | `inline` | [ ] `pnpm test`, `pnpm build && pnpm validate`, `pnpm lint`, `pnpm comments` and `pnpm docs:build` all exit 0 with no allowed failures; every spec acceptance box is ticked. The commit that lands the new `validate` errors carries a `BREAKING CHANGE:` footer naming them. |
+| 14 | Promote the new ADR, supersede the quiet-install contract ADR | 13 | the draft `worktree-wiring-contract` ADR, the quiet-install contract ADR, `test/contract.test.ts`, every file outside `docs/adrs/` and `archived/` that claims the quiet-install contract ADR | `inline` | [x] Only after the Human confirms: the new ADR is `stable`, every the quiet-install contract ADR claim points to the new ADR, `test/contract.test.ts` reads the new ADR, and the quiet-install contract ADR is `deprecated` with `superseded_by` naming it; the contract cases pass. |
+| 15 | **Ship gate** | 14 | — | `inline` | [x] `pnpm test`, `pnpm build && pnpm validate`, `pnpm lint`, `pnpm comments` and `pnpm docs:build` all exit 0 with no allowed failures; every spec acceptance box is ticked. The commit that lands the new `validate` errors carries a `BREAKING CHANGE:` footer naming them. |
 
 ### Unit 09 ownership extension
 
