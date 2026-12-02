@@ -7,6 +7,7 @@ export type DoctorCode =
   | 'doctor-entry'
   | 'doctor-rules'
   | 'doctor-rules-stale'
+  | 'doctor-hook-unguarded'
   | 'doctor-skills'
   | 'doctor-docs'
   | 'doctor-qmd'

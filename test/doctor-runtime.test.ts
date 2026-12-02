@@ -7,7 +7,7 @@ import type { DoctorContext } from '../src/doctor/index.js';
 import { type DoctorFinding, formatFinding } from '../src/doctor/report.js';
 import { runRuntimeChecks } from '../src/doctor/runtime-checks.js';
 import { readConfig } from '../src/setup/config.js';
-import { quietGeneratedFiles, runtimeRow } from '../src/setup/runtimes.js';
+import { claudeGuardCommand, quietGeneratedFiles, runtimeRow } from '../src/setup/runtimes.js';
 import { CORE_SKILLS } from '../src/setup/skill-sets.js';
 import type { Runtime } from '../src/setup/types.js';
 import { makeRepo, run } from './helpers/fixture.js';
@@ -467,6 +467,61 @@ test('proof-quiet-install-doctor-claude: individual links coexist with client sk
   assert.deepEqual(await runRuntimeChecks(await contextFor(dir)), []);
   await rm(path.join(dir, '.claude/rules/example.md'));
   assertFinding(await runRuntimeChecks(await contextFor(dir)), 'doctor-rules', 'claude');
+});
+
+test('proof-wtr-doctor-finding: each unguarded Claude hook has a repair even without a wiring record', async () => {
+  const claude = runtimeRow('claude');
+  const fullFile = claude.hookConfig.path;
+  const localFile = claude.quietInstall.hookConfigPath;
+  const home = '.custom-harness';
+  const fullScript = '.agents/hooks/secret-path-guard.mjs';
+  const localScript = `${home}/${fullScript}`;
+  const oldFull = `node "$CLAUDE_PROJECT_DIR/${fullScript}" || exit 2`;
+  const oldLocal = `node "$CLAUDE_PROJECT_DIR/${localScript}" || exit 2`;
+  const oldLocalRelative = `node ${localScript}`;
+  const guardedFull = claudeGuardCommand(fullScript);
+  const guardedLocal = claudeGuardCommand(localScript);
+  const settings = (...commands: string[]) =>
+    JSON.stringify({ hooks: { PreToolUse: [{ hooks: commands.map((command) => ({ type: 'command', command })) }] } });
+  const config = { version: 1, gitHost: 'gh', runtimes: [claude.id], layout: 'linked', harnessHome: home };
+  const cwd = await makeRepo({
+    '.wolven-harness.json': JSON.stringify(config),
+    [fullFile]: settings(oldFull),
+    [localFile]: settings(oldLocal, oldLocalRelative, 'echo client hook'),
+  });
+
+  const runDoctor = async () => {
+    const result = await run(['doctor'], { cwd });
+    const lines = result.stdout.split('\n');
+    return {
+      ...result,
+      reports: lines.flatMap((line, index) =>
+        line.includes('[doctor-hook-unguarded]') ? [line, lines[index + 1]] : [],
+      ),
+    };
+  };
+  const expected = (file: string, command: string, replacement: string) => [
+    `error [doctor-hook-unguarded] ${claude.name}: ${file} has unguarded command ${JSON.stringify(command)}`,
+    `fix: replace that command with ${JSON.stringify(replacement)}`,
+  ];
+  const unguarded = await runDoctor();
+  assert.equal(unguarded.code, 1, unguarded.stdout);
+  assert.deepEqual(unguarded.reports, [
+    ...expected(fullFile, oldFull, guardedFull),
+    ...expected(localFile, oldLocal, guardedLocal),
+    ...expected(localFile, oldLocalRelative, guardedLocal),
+  ]);
+
+  await writeFile(path.join(cwd, localFile), '{');
+  assert.deepEqual((await runDoctor()).reports, expected(fullFile, oldFull, guardedFull));
+
+  await writeFile(path.join(cwd, fullFile), settings(guardedFull));
+  await writeFile(path.join(cwd, localFile), settings(guardedLocal, 'echo client hook'));
+  assert.deepEqual((await runDoctor()).reports, []);
+
+  await writeFile(path.join(cwd, '.wolven-harness.json'), JSON.stringify({ ...config, runtimes: ['codex'] }));
+  await writeFile(path.join(cwd, fullFile), settings(oldFull));
+  assert.deepEqual((await runDoctor()).reports, []);
 });
 
 test('proof-quiet-install-doctor-record: kept paths warn, missing linked paths fail', async () => {

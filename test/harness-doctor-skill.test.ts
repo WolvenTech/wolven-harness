@@ -14,6 +14,7 @@ const DOCTOR_CODES = [
   'doctor-entry',
   'doctor-rules',
   'doctor-rules-stale',
+  'doctor-hook-unguarded',
   'doctor-skills',
   'doctor-docs',
   'doctor-qmd',
@@ -63,6 +64,27 @@ test('proof-install-experience-doctor-skill: the closing summary keeps every dec
   assert.match(flat, /\*\*Still failing\*\* — every finding that remains, declined fixes included/);
   assert.match(flat, /A declined check is still failing, not fixed/);
   assert.match(flat, /Reporting a declined check as fixed or "skipped"/);
+});
+
+test('proof-wtr-doctor-repair: the skill offers one guarded command replacement per finding', async () => {
+  const skill = await readSkill('harness-doctor');
+  const installed = await readFile(path.join(repoRoot, '.agents/skills/harness-doctor/SKILL.md'), 'utf8');
+  assert.equal(installed, await skill.read('SKILL.md'));
+  const flat = flatten(skill.body);
+  assert.match(flat, /\| `doctor-hook-unguarded` \| error \| Follow step 5/);
+  assert.match(
+    flat,
+    /For each `doctor-hook-unguarded` finding, use the settings file, current command and guarded replacement/,
+  );
+  assert.match(
+    flat,
+    /Show a diff for that one command\. Ask "Replace this hook command in <file> with the guarded form\?" Options are Yes and No/,
+  );
+  assert.match(
+    flat,
+    /On Yes, replace only that occurrence of the command string\. Preserve every other key, entry and value/,
+  );
+  assert.match(flat, /On No, leave the file byte-identical and keep that finding under \*\*Still failing\*\*/);
 });
 
 test('proof-install-experience-doctor-refresh: stale files are replaced one at a time after approval; edited files are shown and left alone', async () => {

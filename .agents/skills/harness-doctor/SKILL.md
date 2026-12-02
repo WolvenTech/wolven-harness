@@ -60,6 +60,7 @@ finding.
 | `doctor-entry` | error | A mention-only entry file goes through step 4 below. Any other broken chain: re-run `wolven-harness setup` to restore the runtime's import file, then `harness-init` when the harness section is still missing. |
 | `doctor-rules` | error | Re-run `wolven-harness setup` to restore the runtime's rules wiring (the `.claude/rules` link, generated rule files, or `opencode.json`). In a quiet install, `setup` does not write the generated root files, so use `harness-init` for those. For an inline rules block, use `harness-init` to rebuild the block between its markers. |
 | `doctor-rules-stale` | error | Review the diff and follow step 4 below to refresh the stale rule copy or inline block. In a quiet install, a stale generated root file is deleted and recreated through `harness-init`. |
+| `doctor-hook-unguarded` | error | Follow step 5 to replace the reported hook command with the guarded form after approval. |
 | `doctor-skills` | error | Re-run `wolven-harness setup` to restore the runtime's skills path and the missing skill folders. |
 | `doctor-docs` | error | Commit the repository, or re-include `docs/` with rules appended after the broad ignore — never by deleting its ignore lines. |
 | `doctor-qmd` | error | Install `qmd`, then run `qmd update` and `qmd embed`; or create the index where the finding says it is missing. |
@@ -118,7 +119,19 @@ After the fold lands, verify `<!-- wolven-harness:start -->` and
 `<!-- wolven-harness:end -->` are both in `AGENTS.md`, then rerun `doctor`. If
 the Human declines the fold, record the declined check in the closing summary.
 
-### 5. Close
+### 5. Unguarded hook commands
+
+For each `doctor-hook-unguarded` finding, use the settings file, current
+command and guarded replacement from the report. Show a diff for that one
+command. Ask "Replace this hook command in <file> with the guarded form?"
+Options are Yes and No.
+
+- On Yes, replace only that occurrence of the command string. Preserve every
+  other key, entry and value. Rerun `doctor` before offering the next repair.
+- On No, leave the file byte-identical and keep that finding under
+  **Still failing** in the closing summary.
+
+### 6. Close
 
 Rerun `doctor` one last time and keep its last line. Close with a short summary:
 

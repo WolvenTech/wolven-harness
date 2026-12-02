@@ -15,13 +15,24 @@ At a repository root, setup installs the quiet layout. It asks no layout questio
 | Quiet install | The harness lives in `.wolven-harness/`, and git sees only what you pick. |
 | Full install | The harness sits at the repo root, and git tracks all of it. Only for repos you own. Reached only by the route below. |
 
-A quiet install writes the harness into `.wolven-harness/`, plus `.wolven-harness.json` and one symlink in each coding agent's skills folder, such as `.claude/skills/harness-init`. Until you run the `harness-init` skill, `git status` shows all of these as untracked: those symlinks, `.wolven-harness.json`, and the part of `.wolven-harness/` git can track, which is the rules, hooks, decision records and `AGENTS.md`. `harness-init` connects the rest, shows each diff before writing, and lets you pick what git tracks. Hooks are always tracked, so `.worktreeinclude` lists the hooks folder. The tables below describe the full install, where every path sits at the repo root; in a quiet install the same paths sit inside `.wolven-harness/`.
+A quiet install writes the harness into `.wolven-harness/`, plus `.wolven-harness.json` and one symlink in each coding agent's skills folder, such as `.claude/skills/harness-init`. Until you run the `harness-init` skill, `git status` shows all of these as untracked: those symlinks, `.wolven-harness.json`, and the part of `.wolven-harness/` git can track, which is the rules, hooks, decision records and `AGENTS.md`. `harness-init` connects the rest, shows each diff before writing, and lets you pick what git tracks. Commit the hook scripts so Git delivers them to new worktrees. The tables below describe the full install, where every path sits at the repo root. In a quiet install the same harness paths sit inside `.wolven-harness/`.
+
+### Claude Code hooks in worktrees
+
+Claude Code and Orca copy the Git-ignored local entry points listed in
+`.worktreeinclude` when they create a worktree. Git supplies the committed
+hook scripts from the worktree's base commit. Copy later changes to local-only
+rules into any existing worktrees that need them.
+
+When a worktree has quiet Claude settings and is missing `.wolven-harness/`,
+the `SessionStart` hook displays one warning and exits 0. If the secret guard
+script is missing, Claude Code blocks the tool call with exit 2 and a reason
+on stderr. Restore `.wolven-harness/` for a quiet install or `.agents/hooks/`
+for a full install from your main checkout before retrying.
 
 ### Full install guide
 
 Want git to track the whole harness? Follow the [uninstall steps](./install#uninstall-a-quiet-install), but keep `.wolven-harness.json`. In that file, set `layout` to `home` and remove `harnessHome`, then run `wolven-harness setup`.
-
-Each worktree gets its copies of the local-only harness files when it is created. A rule you change later reaches only new worktrees, so copy the change into the others by hand.
 
 The table shows the main paths and how `wolven-harness validate` treats them.
 
@@ -31,7 +42,7 @@ The table shows the main paths and how `wolven-harness validate` treats them.
 | `WOLVEN.md` | Harness instructions for your agent to integrate into `AGENTS.md`. | Referenced rule files must exist. A pending integration is a warning. |
 | `.agents/skills/` | Eleven core skills plus optional `ship` and `discovery` skills. | Every skill folder needs a `SKILL.md` with non-empty `name` and `description` frontmatter. An unfinished marked stub is a warning. |
 | `.agents/rules/` | The rules your agent follows in every session: `comments`, `project-skill-precedence`, `qmd-first`, `secrets` and `yagni-strict`. | Rules cited from `WOLVEN.md` or `AGENTS.md` must exist. |
-| `.agents/hooks/` | Setup copies the hook scripts in both layouts. A full install's setup connects the secret-path guard, which stops your agent reading secret files, for Cursor and Claude Code; in a quiet install `harness-init` connects the hooks. | The path must not be hidden by a repository ignore rule. |
+| `.agents/hooks/` | Setup copies the hook scripts in both layouts. A full install's setup connects the secret-path guard for Cursor and Claude Code. In a quiet install `harness-init` connects the hooks. | Keep the folder visible to Git and commit the scripts for Claude Code worktrees. |
 | `docs/adrs/` | Decision records (ADRs) in one flat folder, named `adr-NNN-<slug>.md`. | Frontmatter, filename, status, and supersession rules apply. ADR references must resolve to a unique stable decision. |
 | `docs/prds/<slug>/` | A PRD named `<slug>-prd.md`. | Required main document, frontmatter, slug, and type are checked. |
 | `docs/specs/<slug>/` | A spec named `<slug>-spec.md`, optionally with `<slug>-plan.md` and `<slug>-iteration-<N>-{spec,plan}.md`. | Required main document, frontmatter, slug, and type are checked; iteration docs only warn. |

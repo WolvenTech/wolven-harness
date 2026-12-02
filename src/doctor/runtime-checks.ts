@@ -1,5 +1,6 @@
 import { readdir, readFile, realpath, stat } from 'node:fs/promises';
 import path from 'node:path';
+import { homeInsideRoot } from '../setup/config.js';
 import {
   quietEntryRequirements,
   quietGeneratedFiles,
@@ -12,10 +13,37 @@ import {
 } from '../setup/runtimes.js';
 import { skillFolders } from '../setup/skill-sets.js';
 import type { Runtime } from '../setup/types.js';
+import { readClaudeHookSettings } from '../validate/worktree.js';
 import { type DoctorContext, isQuietInstall } from './index.js';
 import type { DoctorCode, DoctorFinding } from './report.js';
 
 type WiringEntry = { path: string; outcome: string };
+
+const claude = runtimeRow('claude');
+
+async function claudeHookFindings(ctx: DoctorContext): Promise<DoctorFinding[]> {
+  const home = homeInsideRoot(ctx.root, ctx.harnessHome)?.split(path.sep).join('/');
+  const findings: DoctorFinding[] = [];
+  try {
+    for (const row of await readClaudeHookSettings(ctx.root, home)) {
+      if (row.kind !== 'command' || row.command === row.guarded) continue;
+      findings.push({
+        level: 'error',
+        code: 'doctor-hook-unguarded',
+        message: `${claude.name}: ${row.file} has unguarded command ${JSON.stringify(row.command)}`,
+        fix: `replace that command with ${JSON.stringify(row.guarded)}`,
+      });
+    }
+  } catch {
+    findings.push({
+      level: 'error',
+      code: 'doctor-rules',
+      message: `${claude.name}: the check could not read the hook settings`,
+      fix: 'make the hook settings readable and re-run "wolven-harness doctor"',
+    });
+  }
+  return findings;
+}
 
 export async function readWiringRecord(ctx: DoctorContext): Promise<WiringEntry[]> {
   if (!isQuietInstall(ctx)) return [];
@@ -40,7 +68,7 @@ function keptEntry(record: WiringEntry[], file: string): WiringEntry | undefined
 }
 
 async function quietClaudeFindings(ctx: DoctorContext, rules: Rule[]): Promise<DoctorFinding[]> {
-  const row = runtimeRow('claude');
+  const row = claude;
   const findings: DoctorFinding[] = [];
   const home = path.relative(ctx.root, ctx.harnessHome).split(path.sep).join('/');
   const record = await readWiringRecord(ctx);
@@ -527,22 +555,24 @@ export async function runRuntimeChecks(ctx: DoctorContext): Promise<DoctorFindin
   }
   const agents = await readText(path.join(ctx.root, 'AGENTS.md'));
 
-  const findings: DoctorFinding[] = [];
   const ids = [...new Set<Runtime>(ctx.config.runtimes)];
   const rows = ids.map(runtimeRow);
   const inline = rulesMode(ids) === 'inline' && !isQuietInstall(ctx);
+  const findings = ids.includes(claude.id) ? await claudeHookFindings(ctx) : [];
 
-  // why: wiring.json is written by harness-init, so its absence means nothing is connected yet and per-path errors would mislead.
+  // why: without wiring.json, paths wired by harness-init may be incomplete even when hook settings are present.
   if (isQuietInstall(ctx) && (await readText(path.join(ctx.harnessHome, 'wiring.json'))) === undefined)
-    return rows.map((row) => ({
-      level: 'warn',
-      code: 'doctor-entry',
-      message: `${row.name} isn't connected yet. Ask your agent to run the harness-init skill.`,
-    }));
+    return findings.concat(
+      rows.map((row) => ({
+        level: 'warn',
+        code: 'doctor-entry',
+        message: `${row.name} isn't connected yet. Ask your agent to run the harness-init skill.`,
+      })),
+    );
 
   const seen = new Set<string>();
   for (const row of rows) {
-    if (isQuietInstall(ctx) && row.id === 'claude') {
+    if (isQuietInstall(ctx) && row.id === claude.id) {
       findings.push(...(await quietClaudeFindings(ctx, rules)));
       continue;
     }

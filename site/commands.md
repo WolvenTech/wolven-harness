@@ -71,6 +71,7 @@ wolven-harness doctor [--dir <path>]
 | `doctor-entry` | error or warning | A runtime cannot reach its harness entry instructions. It is a warning when `harness-init` has not connected the runtime yet, or when it kept your own file in place. |
 | `doctor-rules` | error | A runtime's rules wiring is missing or incomplete. |
 | `doctor-rules-stale` | error | A copied or inline rules block differs from the current rules. |
+| `doctor-hook-unguarded` | error | A Claude Code hook command uses an unguarded form. The finding gives the settings file, current command, and guarded replacement. |
 | `doctor-skills` | error | A runtime cannot reach its installed skills. |
 | `doctor-docs` | error | The harness documentation is missing, uncommitted, or ignored. |
 | `doctor-qmd` | error | The local search tool or its reachable index is missing or invalid. |
@@ -180,12 +181,13 @@ In a script or CI, pass `--yes`. Without a terminal and without `--yes`, it canc
 wolven-harness validate [--verbose]
 ```
 
-Run validation from anywhere inside a Git repository. It scans tracked files, except paths excluded by valid `ignore` entries, and reports findings from four areas:
+Run validation from anywhere inside a Git repository. It applies valid `ignore` entries to the file scan and reports findings from five areas:
 
 1. **Document profile:** ADR naming and layout; required frontmatter; document type, slug folder, and status; required main documents; deprecated ADR successors.
 2. **ADR claims:** References such as `ADR-007` must resolve to one valid, stable ADR. A claim that points to a draft, deprecated, invalid, missing, duplicate, or slug-mismatched decision fails.
 3. **Legacy decisions:** ADRs outside `docs/adrs/` and decision folders the harness cannot interpret are reported as warnings so they can be migrated.
 4. **Harness structure:** Skill frontmatter, cited rules, the `AGENTS.md` harness section marker, and whether required harness paths are hidden by Git ignore rules.
+5. **Claude Code worktree wiring:** Tracked hook scripts, local paths listed in `.worktreeinclude`, guarded hook commands, and their script targets. Settings files absent in CI are skipped.
 
 Warnings do not fail validation. `--verbose` includes legacy claim locations that are summarized by default. An invalid `ignore` entry stops validation early because the scan scope cannot be trusted; only the `ignore-entry` finding(s) and summary line are printed, without the other profile findings.
 
@@ -201,6 +203,10 @@ Every finding line has the form `level [code] path:line: message`; the path and 
 | `profile-superseded-by` | Error | Deprecated ADR has no valid tracked successor. |
 | `profile-flat-layout`, `profile-missing-main-doc` | Error | A document folder uses a flat file or lacks its required main document. |
 | `skill-frontmatter`, `rule-missing`, `harness-ignored` | Error | A skill is malformed, a cited rule is absent, or a required harness path is ignored. |
+| `worktree-hooks-untracked` | Error | The hooks folder exists and Git tracks none of its scripts. Commit the scripts so new worktrees receive them. |
+| `worktreeinclude-drift` | Error | A listed path is not Git-ignored, or a local harness entry point is present and missing from the list. The finding names the path to add or remove. |
+| `hook-command-unguarded` | Error | A Claude Code hook command needs the guarded form shown in the finding, or the settings file contains invalid JSON. |
+| `hook-target-missing` | Error | A Claude Code hook command points to a missing script. Restore the script from the main checkout. |
 | `claim-missing`, `claim-duplicate`, `claim-invalid` | Error | ADR claim has no unique valid target. |
 | `claim-draft`, `claim-deprecated`, `claim-slug-mismatch` | Error | ADR claim points to a decision that is not a matching stable record. |
 | `harness-misplaced` | Warning | In a quiet install, a harness document such as an ADR or spec sits in one of the root `docs/` folders (`adrs`, `prds`, `specs`, `notes`, `deferrals`, `maps`) rather than under `.wolven-harness/docs/`, and is not validated; the message names where to move it. |
