@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtemp, readFile } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { quietGeneratedFiles, RUNTIME_REGISTRY, runtimeRow } from '../src/setup/runtimes.js';
+import { claudeGuardCommand, quietGeneratedFiles, RUNTIME_REGISTRY, runtimeRow } from '../src/setup/runtimes.js';
 import { flatten } from './helpers/prose.js';
 import { assertSkillBasics, readSkill } from './helpers/skill-contract.js';
 
@@ -14,6 +14,13 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 async function readLayout(): Promise<string> {
   const skill = await readSkill('harness-init');
   return skill.read('references/layout.md');
+}
+
+async function readClaudeHooks(): Promise<Record<string, { hooks: { command: string }[] }[]>> {
+  const text = await readLayout();
+  const json = /```json\n([\s\S]*?)```/.exec(text.slice(text.indexOf('### Claude Code hooks')))?.[1];
+  assert.ok(json);
+  return JSON.parse(json).hooks;
 }
 
 test('skill-harness-init-layout: passes the shared skill contract checks', async () => {
@@ -169,15 +176,53 @@ test('proof-quiet-install-hook-paths: hook commands run scripts under the home',
 
   assert.equal(
     settings.hooks.PreToolUse?.[0]?.hooks[0]?.command,
-    'node "$CLAUDE_PROJECT_DIR/.wolven-harness/.agents/hooks/secret-path-guard.mjs" || exit 2',
+    claudeGuardCommand('.wolven-harness/.agents/hooks/secret-path-guard.mjs'),
   );
   assert.equal(
     settings.hooks.SessionStart?.[0]?.hooks[0]?.command,
-    'node "$CLAUDE_PROJECT_DIR/.wolven-harness/.agents/hooks/worktree-parity.mjs"',
+    `f="$CLAUDE_PROJECT_DIR/.wolven-harness/.agents/hooks/worktree-parity.mjs"; if [ -f "$f" ]; then node "$f"; else echo '{"systemMessage":"This worktree is missing .wolven-harness/, so the harness hooks cannot run here. Next: copy .wolven-harness/ from your main checkout."}'; fi; exit 0`,
   );
 });
 
-test('layout: the installed copy matches the shipped template byte for byte', async () => {
+test('proof-wtr-parity-present: the parity script runs and is silent for a complete folder', async () => {
+  const command = (await readClaudeHooks()).SessionStart[0].hooks[0].command;
+  const dir = await mkdtemp(path.join(tmpdir(), 'parity-home-'));
+  const hooks = path.join(dir, '.wolven-harness/.agents/hooks');
+  await mkdir(hooks, { recursive: true });
+  await copyFile(
+    path.join(ROOT, 'templates/.agents/hooks/worktree-parity.mjs'),
+    path.join(hooks, 'worktree-parity.mjs'),
+  );
+  const run = () =>
+    spawnSync('sh', ['-c', command], { env: { ...process.env, CLAUDE_PROJECT_DIR: dir }, encoding: 'utf8' });
+  const incomplete = run();
+  assert.equal(incomplete.status, 0, incomplete.stderr);
+  assert.match(JSON.parse(incomplete.stdout).systemMessage, /CLAUDE\.local\.md, \.claude\/rules\//);
+
+  await mkdir(path.join(dir, '.claude/rules'), { recursive: true });
+  await writeFile(path.join(dir, 'CLAUDE.local.md'), '');
+  const complete = run();
+  assert.equal(complete.status, 0, complete.stderr);
+  assert.equal(complete.stdout, '');
+  assert.equal(complete.stderr, '');
+});
+
+test('proof-wtr-parity-missing: the command warns and exits 0 when the home is missing', async () => {
+  const command = (await readClaudeHooks()).SessionStart?.[0]?.hooks[0]?.command;
+  assert.ok(command);
+  const dir = await mkdtemp(path.join(tmpdir(), 'parity-home-'));
+  const result = spawnSync('sh', ['-c', command], {
+    env: { ...process.env, CLAUDE_PROJECT_DIR: dir },
+    encoding: 'utf8',
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stderr, '');
+  const warning = JSON.parse(result.stdout);
+  assert.deepEqual(Object.keys(warning), ['systemMessage']);
+  assert.match(warning.systemMessage, /missing \.wolven-harness\/.*copy \.wolven-harness\/ from your main checkout/);
+});
+
+test('proof-wtr-docs-in-step: layout copies match and the hooks README documents both missing-home behaviors', async () => {
   const template = await readFile(
     path.join(ROOT, 'templates', '.agents', 'skills', 'harness-init', 'references', 'layout.md'),
     'utf8',
@@ -188,6 +233,13 @@ test('layout: the installed copy matches the shipped template byte for byte', as
   );
 
   assert.equal(installed, template);
+  const hooks = flatten(await readFile(path.join(ROOT, 'templates/.agents/hooks/README.md'), 'utf8'));
+  assert.match(hooks, /If the script is missing, the command exits 2 and writes a reason to stderr/);
+  assert.match(
+    hooks,
+    /Restore `\.agents\/hooks\/` from the main checkout in a full install, or `\.wolven-harness\/` in a quiet install/,
+  );
+  assert.match(hooks, /without `\.wolven-harness\/` gets one `systemMessage` naming the missing home and exits 0/);
 });
 
 test('convention: step 2 proposes a convention at 80% of 30 subjects and writes only after a yes', async () => {
@@ -229,17 +281,34 @@ test('proof-iter1-cursor-guard: the Cursor hooks block equals what a quiet insta
   assert.deepEqual(JSON.parse(json), JSON.parse(rendered));
 });
 
-test('proof-sp-it1-quiet-install-hooks: the quiet Claude guard command blocks when node is missing', async () => {
-  const text = await readLayout();
-  const json = /```json\n([\s\S]*?)```/.exec(text.slice(text.indexOf('### Claude Code hooks')))?.[1];
-  assert.ok(json);
-  const command: string = JSON.parse(json).hooks.PreToolUse[0].hooks[0].command;
-  assert.match(command, /secret-path-guard\.mjs" \|\| exit 2$/);
+test('proof-wtr-guard-present: the quiet Claude guard allows, denies and fails closed when node is missing', async () => {
+  const command = (await readClaudeHooks()).PreToolUse[0].hooks[0].command;
+  assert.match(command, /node "\$f" \|\| exit 2$/);
+  const project = await mkdtemp(path.join(tmpdir(), 'quiet-guard-'));
+  const hooks = path.join(project, '.wolven-harness/.agents/hooks');
+  await mkdir(hooks, { recursive: true });
+  for (const script of ['secret-path-guard.mjs', 'secret-paths.mjs']) {
+    await copyFile(path.join(ROOT, 'templates/.agents/hooks', script), path.join(hooks, script));
+  }
+  const run = (filePath: string, PATH = path.dirname(process.execPath)) =>
+    spawnSync('/bin/sh', ['-c', command], {
+      env: { CLAUDE_PROJECT_DIR: project, PATH },
+      input: JSON.stringify({ tool_name: 'Read', tool_input: { file_path: filePath } }),
+      encoding: 'utf8',
+    });
+  assert.equal(run('README.md').status, 0);
+  assert.equal(run('certs/client.pem').status, 2);
+  assert.equal(run('README.md', project).status, 2);
+});
+
+test('proof-wtr-guard-missing: the quiet Claude guard blocks and names the missing home', async () => {
+  const command = (await readClaudeHooks()).PreToolUse[0].hooks[0].command;
   const project = await mkdtemp(path.join(tmpdir(), 'quiet-guard-'));
   const result = spawnSync('/bin/sh', ['-c', command], {
-    env: { CLAUDE_PROJECT_DIR: project, PATH: project },
+    env: { CLAUDE_PROJECT_DIR: project, PATH: path.dirname(process.execPath) },
     input: JSON.stringify({ tool_name: 'Read', tool_input: { file_path: 'README.md' } }),
     encoding: 'utf8',
   });
   assert.equal(result.status, 2);
+  assert.match(result.stderr, /^The secret guard is missing from \.wolven-harness\/\. Restore .*before retrying\.\n$/);
 });

@@ -69,14 +69,18 @@ function cursorHooks(script: string): string {
 
 const cursorHooksJson = cursorHooks(GUARD_SCRIPT);
 
+export function claudeGuardCommand(script: string): string {
+  const folder = script.endsWith(`/${GUARD_SCRIPT}`) ? script.slice(0, -GUARD_SCRIPT.length) : '.agents/hooks/';
+  return `f="$CLAUDE_PROJECT_DIR/${script}"; if [ ! -f "$f" ]; then printf '%s\\n' 'The secret guard is missing from ${folder}. Restore ${folder} from your main checkout before retrying.' >&2; exit 2; fi; node "$f" || exit 2`;
+}
+
 const claudeSettingsJson = jsonFile({
   hooks: {
     PreToolUse: [
       {
         matcher: 'Bash|Read|Grep|Glob',
         // why: Claude Code expands $CLAUDE_PROJECT_DIR, so the hook resolves from any working directory.
-        // why: only exit 2 blocks a call, so a missing node or script (127, 1) is forced to 2.
-        hooks: [{ type: 'command', command: `node "$CLAUDE_PROJECT_DIR/${GUARD_SCRIPT}" || exit 2` }],
+        hooks: [{ type: 'command', command: claudeGuardCommand(GUARD_SCRIPT) }],
       },
     ],
   },

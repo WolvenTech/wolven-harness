@@ -120,7 +120,7 @@ test('the wired guard command denies a secret read from the repo root', async ()
   assert.equal(guard.status, 2, guard.stderr);
 });
 
-test('proof-sp-it1-claude-unavailable-blocks: the wired claude command exits 2 without node or without the script', async () => {
+test('proof-wtr-guard-present and proof-wtr-guard-missing: full Claude wiring runs the guard and fails closed', async () => {
   const dir = await makeRepo({ 'README.md': '# demo\n' }, { git: true, layout: 'home' });
 
   const result = await setup(dir, 'claude');
@@ -129,21 +129,24 @@ test('proof-sp-it1-claude-unavailable-blocks: the wired claude command exits 2 w
   const config = await readJson(dir, '.claude/settings.json');
   const preToolUse = (config.hooks as Record<string, unknown>).PreToolUse as { hooks: { command: string }[] }[];
   const command = preToolUse[0].hooks[0].command;
-  const input = JSON.stringify({ tool_name: 'Read', tool_input: { file_path: 'README.md' } });
-  const runCommand = (PATH: string) =>
+  const nodeDir = path.dirname(process.execPath);
+  const runCommand = (filePath: string, PATH = nodeDir) =>
     spawnSync('/bin/sh', ['-c', command], {
       env: { CLAUDE_PROJECT_DIR: dir, PATH },
-      input,
+      input: JSON.stringify({ tool_name: 'Read', tool_input: { file_path: filePath } }),
       encoding: 'utf8',
       timeout: 10_000,
     });
 
-  const nodeDir = path.dirname(process.execPath);
-  assert.equal(runCommand(nodeDir).status, 0, 'an allowed read should still pass');
-  assert.equal(runCommand(path.join(dir, 'no-node-here')).status, 2, 'no node on PATH should block');
+  assert.match(command, /node "\$f" \|\| exit 2$/);
+  assert.equal(runCommand('README.md').status, 0, 'an allowed read should still pass');
+  assert.equal(runCommand('certs/client.pem').status, 2, 'a secret read should block');
+  assert.equal(runCommand('README.md', path.join(dir, 'no-node-here')).status, 2, 'no node on PATH should block');
 
   await rm(path.join(dir, GUARD));
-  assert.equal(runCommand(nodeDir).status, 2, 'a missing guard script should block');
+  const missing = runCommand('README.md');
+  assert.equal(missing.status, 2, 'a missing guard script should block');
+  assert.match(missing.stderr, /^The secret guard is missing from \.agents\/hooks\/\. Restore .*before retrying\.\n$/);
 });
 
 test('proof-sp-it1-readme-parity: README snippets are byte-equal to the full-install hook config', async () => {

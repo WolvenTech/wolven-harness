@@ -290,7 +290,7 @@ directory. `.claude/settings.local.json` holds:
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/.wolven-harness/.agents/hooks/secret-path-guard.mjs\" || exit 2"
+            "command": "f=\"$CLAUDE_PROJECT_DIR/.wolven-harness/.agents/hooks/secret-path-guard.mjs\"; if [ ! -f \"$f\" ]; then printf '%s\\n' 'The secret guard is missing from .wolven-harness/. Restore .wolven-harness/ from your main checkout before retrying.' >&2; exit 2; fi; node \"$f\" || exit 2"
           }
         ]
       }
@@ -300,7 +300,7 @@ directory. `.claude/settings.local.json` holds:
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/.wolven-harness/.agents/hooks/worktree-parity.mjs\""
+            "command": "f=\"$CLAUDE_PROJECT_DIR/.wolven-harness/.agents/hooks/worktree-parity.mjs\"; if [ -f \"$f\" ]; then node \"$f\"; else echo '{\"systemMessage\":\"This worktree is missing .wolven-harness/, so the harness hooks cannot run here. Next: copy .wolven-harness/ from your main checkout.\"}'; fi; exit 0"
           }
         ]
       }
@@ -311,7 +311,9 @@ directory. `.claude/settings.local.json` holds:
 
 The secret guard runs before reads and shell commands, and `|| exit 2` blocks
 the call when the guard cannot start. The parity check runs
-at session start and warns when a worktree lost its entry points.
+at session start and warns when a worktree lost its entry points; when the
+worktree lacks `.wolven-harness/` itself, the command prints that warning
+without node and still exits 0.
 
 ### Cursor hooks
 

@@ -48,7 +48,10 @@ when the guard fails to run:
 ### Claude Code — `.claude/settings.json`
 
 Add one entry to `hooks.PreToolUse`, keeping any settings already there.
-The `|| exit 2` makes a guard that fails to run block the call:
+The `|| exit 2` makes a guard that fails to run block the call.
+If the script is missing, the command exits 2 and writes a reason to stderr.
+Restore `.agents/hooks/` from the main checkout in a full install, or
+`.wolven-harness/` in a quiet install, before retrying:
 
 ```json
 {
@@ -59,7 +62,7 @@ The `|| exit 2` makes a guard that fails to run block the call:
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/.agents/hooks/secret-path-guard.mjs\" || exit 2"
+            "command": "f=\"$CLAUDE_PROJECT_DIR/.agents/hooks/secret-path-guard.mjs\"; if [ ! -f \"$f\" ]; then printf '%s\\n' 'The secret guard is missing from .agents/hooks/. Restore .agents/hooks/ from your main checkout before retrying.' >&2; exit 2; fi; node \"$f\" || exit 2"
           }
         ]
       }
@@ -86,4 +89,7 @@ the next step. It always exits 0, so it never blocks the session.
 
 `wolven-harness setup` copies it into every install but wires it nowhere.
 The `harness-init` skill adds it to `.claude/settings.local.json` under
-`SessionStart` when it sets up a quiet install.
+`SessionStart` when it sets up a quiet install. The command checks that the
+script exists first: a worktree tool that copies `.claude/settings.local.json`
+without `.wolven-harness/` gets one `systemMessage` naming the missing home
+and exits 0.
