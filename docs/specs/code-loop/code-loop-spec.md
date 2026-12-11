@@ -53,11 +53,11 @@ The shipped skill, its in-repo copy, the ship membership list, the repo and publ
 |---|---|
 | Validation | The build gates precede any push. The round proof uses the current head and closure requires a fresh read. |
 | Failure modes | Size growth, execute stops, unresolved review and missing prerequisites have explicit exits. |
-| Idempotency and retry | Amend the existing PR, detect a round summary by its round marker and re-read threads before repeating host writes. |
+| Idempotency and retry | Amend the existing PR, detect a round summary by its run ID and round number and re-read threads before repeating host writes. |
 | Authorization | The explicit loop invocation authorizes the listed lane operations for this run. Explicit PRD and size approval gate the build. Merge is outside the run. |
 | Concurrency and ordering | Reuse disjoint-path dispatch from orchestrate mode and the plan frontier. Review, triage, checks and closure follow in sequence. |
 | Data lifecycle | Planning artifacts follow existing closure. Small runs keep their step evidence on the PR. A review receives only the PR review brief and fresh evidence. |
-| External-dependency failure | Use existing host fallbacks and probe reviewer candidates in order. Unavailable host evidence blocks the merge-ready verdict. |
+| External-dependency failure | Use existing host fallbacks and probe reviewer candidates in order. Stop with the review pending if a fresh reviewer cannot run. Unavailable host evidence blocks the merge-ready verdict. |
 | State transitions | Ask, PRD approval, build, open or amend, review rounds, closure and terminal report. |
 | Observability | Commands and diffs prove build steps. Review threads, round summaries and current-head checks prove the PR state. |
 
@@ -67,6 +67,7 @@ The shipped skill, its in-repo copy, the ship membership list, the repo and publ
 |---|---|---|---|---|
 | U-size | Translate the sizing rubric into two choices. | code-spec | Approval | Use small for one clear change in at most three files and up to three obvious build steps, with no new architecture or cross-component dependency. Use large otherwise. Assess before approval and recheck during work. |
 | U-authorization | Start ask-only pieces without changing standalone invocation. | code-spec | Host work | Read each installed skill and apply its procedure inline under the explicit loop ask. The loop controls stage transitions and closure. Keep the standalone flags and gates. |
+| U-cadence | Publish with automatic build commits disabled. | code-spec | PR publication | Preserve uncommitted build work until all gates pass. The initial ask supplies authority for the publication commit required by the existing code-pr procedure. |
 | U-reviewer | Find and invoke a fresh alternate model. | code-spec | Review | Prefer a callable alternate-vendor agent, including `claude` or `codex` on PATH. Verify capability and model identity from the runtime. Fall back by the PRD order. Context is the pinned PR, cited refs and review brief only. |
 | U-companion | Use the companion contract while its implementation is in flight. | Human | Combined installation proof | Planning proceeded against the companion PRD as directed. With the implementation integrated from PR #120, use its orchestrate skill and ladder reference directly. |
 | U-intake | Get `create-prd` from a ship-only install. | code-spec | Intake | Resolve available skill copies first. Use the existing standalone install for a missing `create-prd` and the chosen runtime, and read the installed procedure. Keep discovery membership. A missing full lane after a standalone loop install is a prerequisite error. |

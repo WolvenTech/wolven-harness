@@ -67,6 +67,8 @@ test('code-loop: follows installed orchestrate or its documented runtime contrac
   assert.match(body, /installed peer skills' procedures inline under the original code-loop ask/);
   assert.match(body, /Do not independently invoke their ask-only entry gates/);
   assert.match(body, /Apply `code-execute` to the locked plan on a large run/);
+  assert.match(body, /With `autocommit: false`, leave changes uncommitted during the build/);
+  assert.match(body, /explicit loop ask authorizes the in-scope publication commit required by `code-pr`/);
   assert.match(body, /TRIED/);
   assert.match(body, /before opening or pushing a pull request/);
 });
@@ -80,6 +82,7 @@ test('code-loop: independent review rounds are fresh, anchored, retry-safe, and 
   assert.match(body, /different vendor, then a different model tier, then the builders' model/);
   assert.match(body, /claude` and `codex` on `PATH/);
   assert.match(body, /read-only context/);
+  assert.match(body, /If none can start a fresh reviewer, stop/);
   assert.match(body, /\.\.\/code-pr\/references\/host-operations\.md/);
   assert.match(body, /anchored \*\*Blocking\*\* or \*\*Nit\*\*/);
   assert.match(body, /ordinary PR conversation comment per completed round/);
@@ -88,7 +91,9 @@ test('code-loop: independent review rounds are fresh, anchored, retry-safe, and 
   assert.match(hostOperations, /Bitbucket Cloud findings:[\s\S]*`inline\.path`[\s\S]*`inline\.to`/);
   assert.match(hostOperations, /Round summaries:[\s\S]*`gh pr comment`/);
   assert.match(body, /fixed and declined finding counts, reviewer model, and check status/);
-  assert.match(body, /detect an existing round summary by its round marker/);
+  assert.match(body, /detect an existing round summary by its run ID and round number/);
+  assert.match(body, /Mark it with the run ID and round number/);
+  assert.match(body, /Say explicitly when no different model was available/);
   assert.match(body, /missing, unavailable, or not-configured checks as unavailable, never green/);
   assert.match(body, /If a third round has any Blocking findings/);
   assert.match(body, /Even if follow-up work fixes them, there is no fresh zero-Blocking review proof/);
@@ -99,7 +104,7 @@ test('code-loop: closure requires final batch and fresh current-head evidence, n
 
   assert.match(body, /pre-merge closure as the final batch/);
   assert.match(body, /freshly re-read check status against the current head/);
-  assert.match(body, /required checks are green on the current head/);
+  assert.match(body, /reported checks are green on the current head/);
   assert.match(body, /Never merge or enable auto-merge/);
 });
 
