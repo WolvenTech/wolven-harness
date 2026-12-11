@@ -43,6 +43,10 @@ The approved PRD becomes `code-spec`'s input. Approval locks the requirements; i
 
 If the PRD settles a decision that should outlive this one change — a durable choice about architecture, a dependency, or a convention — and the session skill list includes `adr`, offer to record it with the `adr` skill. When `adr` is absent from the session skill list, write no decision record and name `adr` in the reply. The PRD itself states requirements; it is not the decision record.
 
+### 6. Prototype offer
+
+If the PRD changes a user interface or a front-end design — what a screen, page, or component looks like — and the session skill list includes `prototype`, offer one `prototype` run on its UI branch before closing, aimed at the one look question the PRD leaves open. Run it only on the Human's yes; a decline ends the flow. When `prototype` is absent from the session skill list, build no prototype and name `prototype` in the reply. `prototype` records its own verdict on the PRD; the offer changes no requirement and does not reopen approval.
+
 ## Refuses
 
 - Scoring or classifying how complicated the problem is before drafting.
@@ -57,4 +61,5 @@ If the PRD settles a decision that should outlive this one change — a durable 
 - Reusing a borrowed term without checking it against local docs first.
 - Setting `status: stable` without the Human's explicit approval.
 - Treating an approved PRD as permission to start writing code.
+- Closing a PRD that changes a user interface without offering `prototype`, or building the prototype before the Human says yes.
 - Padding a user story with a persona-only acceptance line that never says Given/When/Then.
