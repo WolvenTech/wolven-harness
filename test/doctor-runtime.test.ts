@@ -8,7 +8,7 @@ import { type DoctorFinding, formatFinding } from '../src/doctor/report.js';
 import { runRuntimeChecks } from '../src/doctor/runtime-checks.js';
 import { readConfig } from '../src/setup/config.js';
 import { quietGeneratedFiles, runtimeRow } from '../src/setup/runtimes.js';
-import { CORE_SKILLS } from '../src/setup/skill-sets.js';
+import { CORE_SKILLS, skillFolders } from '../src/setup/skill-sets.js';
 import type { Runtime } from '../src/setup/types.js';
 import { makeRepo, run } from './helpers/fixture.js';
 
@@ -454,7 +454,7 @@ async function quietClaude(): Promise<string> {
   await mkdir(path.join(dir, '.claude/rules'), { recursive: true });
   await symlink('.wolven-harness/AGENTS.md', path.join(dir, 'CLAUDE.local.md'));
   await symlink('../../.wolven-harness/.agents/rules/example.md', path.join(dir, '.claude/rules/example.md'));
-  for (const skill of [...CORE_SKILLS, 'code-commit', 'code-pr', 'code-review', 'code-ci']) {
+  for (const skill of skillFolders(['ship'])) {
     await mkdir(path.join(dir, '.wolven-harness/.agents/skills', skill), { recursive: true });
     await writeFile(path.join(dir, '.wolven-harness/.agents/skills', skill, 'SKILL.md'), `# ${skill}\n`);
     await symlink(`../../.wolven-harness/.agents/skills/${skill}`, path.join(dir, '.claude/skills', skill));
