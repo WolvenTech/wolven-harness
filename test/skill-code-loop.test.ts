@@ -82,6 +82,8 @@ test('code-loop: independent review rounds are fresh, anchored, retry-safe, and 
   assert.match(body, /different vendor, then a different model tier, then the builders' model/);
   assert.match(body, /claude` and `codex` on `PATH/);
   assert.match(body, /read-only context/);
+  assert.match(body, /Rerun the build gates on each such batch before pushing it/);
+  assert.match(body, /fresh unresolved-thread read/);
   assert.match(body, /fresh no-conflicts read of the PR/);
   assert.match(body, /decline Nits with a reason and resolve their threads/);
   assert.match(body, /both check runs and commit statuses on the current head/);
