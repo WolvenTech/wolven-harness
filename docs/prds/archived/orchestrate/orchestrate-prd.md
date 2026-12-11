@@ -2,7 +2,7 @@
 type: prd
 title: Orchestrate mode
 description: Requires a ship-set skill that puts a session into orchestrate mode on the Human's explicit ask, so the session plans, briefs and checks while subagents one model tier below it do the hands-on work, and the Human stops retyping those instructions every session.
-status: stable
+status: deprecated
 ---
 
 # Orchestrate mode

@@ -2,7 +2,7 @@
 type: spec
 title: Orchestrate model selection review fix plan
 description: Orders the model selection corrections, updated proofs and review follow-through.
-status: stable
+status: deprecated
 ---
 
 # Orchestrate model selection review fix plan

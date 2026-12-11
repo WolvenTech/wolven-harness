@@ -2,7 +2,7 @@
 type: spec
 title: Orchestrate mode plan
 description: Orders the shipped skill implementation and the final repository checks.
-status: stable
+status: deprecated
 ---
 
 # Orchestrate mode plan

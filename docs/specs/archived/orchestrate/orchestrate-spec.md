@@ -2,22 +2,22 @@
 type: spec
 title: Orchestrate mode
 description: Freezes the ask-only session mode, model resolution, delegation rules, and setup selection.
-status: stable
+status: deprecated
 ---
 
 # Orchestrate mode
 
-The [approved PRD](../../prds/orchestrate/orchestrate-prd.md) governs this spec. The manual code loop locks it under the handoff's single approval.
+The [approved PRD](../../../prds/archived/orchestrate/orchestrate-prd.md) governs this spec. The manual code loop locks it under the handoff's single approval.
 
 ## Repository grounding
 
 | Surface | Role |
 | --- | --- |
 | `src/setup/skill-sets.ts` | Ship-set membership and standalone skill selection. |
-| `src/setup/runtimes.ts` and `src/setup/path-map.ts` | Existing load paths and quiet-install path mapping under [ADR-007](../../adrs/adr-007-quiet-install-contract.md). |
+| `src/setup/runtimes.ts` and `src/setup/path-map.ts` | Existing load paths and quiet-install path mapping under [ADR-007](../../../adrs/adr-007-quiet-install-contract.md). |
 | `test/ask-only.test.ts` and `test/helpers/skill-contract.ts` | Runtime invocation metadata and link checks. |
 | `code-plan` and `code-execute` | Define the Subagent column and builder brief. |
-| [Model research](../../notes/orchestrate-models/orchestrate-models-note.md) | Runtime selectors and available IDs. |
+| [Model research](../../../notes/orchestrate-models/orchestrate-models-note.md) | Runtime selectors and available IDs. |
 
 ## Surface walk
 

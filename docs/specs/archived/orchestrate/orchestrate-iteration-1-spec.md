@@ -2,7 +2,7 @@
 type: spec
 title: Orchestrate model selection review fixes
 description: Pins the override lookup anchor and the required notices before model fallback.
-status: stable
+status: deprecated
 ---
 
 # Orchestrate model selection review fixes
