@@ -48,9 +48,9 @@
     "yaml": "^2.6.1"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.9",
-    "@types/node": "^22.10.2",
-    "harness-score": "1.12.1",
+    "@biomejs/biome": "2.6.10",
+    "@types/node": "^22.20.7",
+    "harness-score": "1.12.3",
     "simple-git-hooks": "2.14.0",
     "tsx": "^4.19.2",
     "typescript": "^7.0.2",
