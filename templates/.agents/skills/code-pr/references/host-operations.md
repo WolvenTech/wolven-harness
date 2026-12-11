@@ -1,6 +1,6 @@
 # Host operations
 
-The nine operations below are the only git-host actions any ship skill performs.
+The nine operations below are the only git-host actions any ship skill performs, plus the top-level round-summary comments under Code-loop review payloads.
 Read `gitHost` from `.wolven-harness.json` (`gh` = GitHub, `bit` = Bitbucket
 Cloud) and use the matching half of the table. When `.wolven-harness.json`
 has no `gitHost`, the host action does not happen, the reply names `setup`,
@@ -28,3 +28,36 @@ Bitbucket: the MCP session, or the pair `BITBUCKET_EMAIL` and
 | post a review comment | `add_comment_to_pending_review`, then `pull_request_review_write` (`method: submit`) | `gh pr review --comment -b "..."` | https://cli.github.com/manual/ | `addPullRequestComment` | `POST /2.0/repositories/{workspace}/{repo_slug}/pullrequests/{pull_request_id}/comments` | https://support.atlassian.com/bitbucket-cloud/docs/interacting-with-bitbucket-via-mcp/ |
 | read check status | `pull_request_read` (`method: get_check_runs`) | `gh pr checks` | https://cli.github.com/manual/gh_pr_checks | `analyzePullRequestCommitStatusFailures` (surfaces failures, not a plain pass/fail read) | `GET /2.0/repositories/{workspace}/{repo_slug}/pullrequests/{pull_request_id}/statuses` | https://developer.atlassian.com/cloud/bitbucket/rest/api-group-commit-statuses/ |
 | read a failing log | `get_job_logs` (`failed_only: true`) | `gh run view --log-failed` | https://cli.github.com/manual/gh_run_view | none — `analyzePipelineStepFailure` diagnoses a failure but returns no raw log text | `GET /2.0/repositories/{workspace}/{repo_slug}/pipelines/{pipeline_uuid}/steps/{step_uuid}/log` | https://developer.atlassian.com/cloud/bitbucket/rest/api-group-pipelines/ |
+
+## Code-loop review payloads
+
+These instructions apply to the loop's review rounds. Use the same host
+selection, credentials and MCP-first fallback as the table. Re-read the
+head before posting, and re-read comments before retrying an uncertain
+write. Match the finding's path, line and body to avoid duplicate threads.
+
+- **GitHub findings:** post an inline review comment with the reviewed
+  head SHA, file path, line and side. If the connector cannot attach the
+  anchor, use `gh api` to send a POST to
+  `repos/{owner}/{repo}/pulls/{number}/comments` with `commit_id`, `path`,
+  `line`, `side` and `body`.
+  [Review comments](https://docs.github.com/en/rest/pulls/comments#create-a-review-comment-for-a-pull-request)
+- **Bitbucket Cloud findings:** send the comment to the same comment
+  operation in the table, with its anchor when the connector supports it.
+  Otherwise use the REST route with `content.raw` and `inline.path`, plus
+  `inline.to` for the new-file line or `inline.from` for the old-file line.
+  [Pull request comments](https://developer.atlassian.com/cloud/bitbucket/rest/api-group-pullrequests/#api-repositories-workspace-repo-slug-pullrequests-pull-request-id-comments-post)
+- **Round summaries:** use a top-level pull request comment. Read the
+  conversation for the run ID and round number before posting. On GitHub use the
+  issue-comment connector or `gh pr view --json comments` and
+  `gh pr comment`. On Bitbucket Cloud use the comments operations in the
+  table and omit the inline anchor and parent.
+- **Green-check proof (GitHub):** `get_check_runs` alone misses commit
+  statuses. Read both `get_check_runs` and `get_status` for the current head,
+  or use `gh pr checks`, which covers both. A combined status with zero
+  statuses means the commit has none, not a pending check, so the check runs
+  decide. If both reads are empty, report checks as unavailable.
+- **Unresolved threads at closure:** on Bitbucket Cloud, count only
+  non-deleted root comments (no `parent`) with no `resolution`, and leave out
+  the loop's round summaries, which carry the run ID. A top-level Human or bot
+  comment that is not a round summary counts until it is resolved.

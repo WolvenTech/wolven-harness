@@ -92,8 +92,9 @@ test('readme-install: install guide pages describe doctor and harness-doctor', a
     assert.match(page, /harness-doctor/);
   }
   const skillPage = await readDoc('site/skills.md');
-  assert.equal(skillPage.match(/^\| `[^`]+`(?: \(ask-only\))? \|/gm)?.length, 23);
+  assert.equal(skillPage.match(/^\| `[^`]+`(?: \(ask-only\))? \|/gm)?.length, 24);
   assert.match(skillPage, /^\| `orchestrate` \(ask-only\) \|/m);
+  assert.match(skillPage, /^\| `code-loop` \(ask-only\) \|/m);
   assert.match(skillPage, /eleven core skills/);
 });
 
