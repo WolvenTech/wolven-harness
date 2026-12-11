@@ -1,6 +1,6 @@
 # Host operations
 
-The nine operations below are the only git-host actions any ship skill performs.
+The nine operations below are the only git-host actions any ship skill performs, plus the top-level round-summary comments under Code-loop review payloads.
 Read `gitHost` from `.wolven-harness.json` (`gh` = GitHub, `bit` = Bitbucket
 Cloud) and use the matching half of the table. When `.wolven-harness.json`
 has no `gitHost`, the host action does not happen, the reply names `setup`,
@@ -48,7 +48,7 @@ write. Match the finding's path, line and body to avoid duplicate threads.
   `inline.to` for the new-file line or `inline.from` for the old-file line.
   [Pull request comments](https://developer.atlassian.com/cloud/bitbucket/rest/api-group-pullrequests/#api-repositories-workspace-repo-slug-pullrequests-pull-request-id-comments-post)
 - **Round summaries:** use a top-level pull request comment. Read the
-  conversation for the round marker before posting. On GitHub use the
+  conversation for the run ID and round number before posting. On GitHub use the
   issue-comment connector or `gh pr view --json comments` and
   `gh pr comment`. On Bitbucket Cloud use the comments operations in the
   table and omit the inline anchor and parent.

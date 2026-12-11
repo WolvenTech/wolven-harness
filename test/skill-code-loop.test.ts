@@ -82,6 +82,11 @@ test('code-loop: independent review rounds are fresh, anchored, retry-safe, and 
   assert.match(body, /different vendor, then a different model tier, then the builders' model/);
   assert.match(body, /claude` and `codex` on `PATH/);
   assert.match(body, /read-only context/);
+  assert.match(body, /one in-scope commit and push for each review-round fix and for closure/);
+  assert.match(body, /On a `Needs the Human` verdict, post the round record, stop/);
+  assert.match(body, /only when the head the reviewer saw is still the current head/);
+  assert.match(body, /prove green checks only with the REST `statuses` read/);
+  assert.match(body, /list each open Blocking finding with its thread link/);
   assert.match(body, /If none can start a fresh reviewer, stop/);
   assert.match(body, /\.\.\/code-pr\/references\/host-operations\.md/);
   assert.match(body, /anchored \*\*Blocking\*\* or \*\*Nit\*\*/);
