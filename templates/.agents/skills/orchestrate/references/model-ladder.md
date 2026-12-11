@@ -22,7 +22,7 @@ A runtime may expose new effort variants. Match a known family prefix only when 
 
 ## Consumer override
 
-Read `.agents/orchestrate/ladder.md` from the harness home when it exists. In a quiet install the harness home is `.wolven-harness/`, so its repo-relative mapped path is `.wolven-harness/.agents/orchestrate/ladder.md`. Consumers own this file; setup does not create, validate or rewrite it.
+Resolve the override relative to the repository root. For a quiet install (`layout: linked` and `harnessHome: .wolven-harness` in `.wolven-harness.json`), read `.wolven-harness/.agents/orchestrate/ladder.md`. Otherwise read `./.agents/orchestrate/ladder.md`. Use the same rule when installing the skill separately. The override is optional and consumer-owned.
 
 The override uses one Markdown table with `Runtime`, `Model`, and `One tier below` columns. Runtime IDs are lowercase. Compare each row against the current parent model in this order:
 
@@ -34,11 +34,11 @@ A more specific match wins. An unmatched override row leaves the shipped default
 
 A model named for a unit or one-off spawn takes precedence over the session choice. A session model choice takes precedence over both override and shipped rows and persists until changed or mode exit. A one-off choice applies to only that spawn.
 
-If no lower rung is known, use the exact parent model when the spawn control can select it. If the runtime confirms native inheritance, use its inherit option. Otherwise report that the model cannot be selected and ask for a usable model or permission to use the available default. Do not silently substitute a different model.
+If no lower rung is known, say in one line that no lower tier is known before falling back. Use the exact parent model when the spawn control can select it, and state that model in the notice. If the runtime confirms native inheritance, use its inherit option and say that the spawn will inherit the parent's model. Otherwise, the fallback is unavailable and the rule below applies.
 
 ## Spawn controls
 
-Select through a model field actually exposed by the current subagent tool or through an already configured named agent known to use the requested model. Never invent tool parameters, edit agent configuration, or claim a model was selected without an available control.
+Select through a model field actually exposed by the current subagent tool or through an already configured named agent known to use the selected model. Never invent tool parameters, edit agent configuration, or claim a model was selected without an available control. If any selected model is unavailable, including a one-off or session choice, an override result, or a shipped default, stop before dispatch, report which selection is unavailable, and wait for the Human to name a usable model or permit the available default. Do not substitute silently.
 
 - Claude Code provides the native `opus` and `sonnet` aliases in the Agent invocation model selector.
 - Codex accepts an explicit model choice through its exposed spawn model selector when available.

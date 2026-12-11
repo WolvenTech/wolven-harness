@@ -56,13 +56,18 @@ test('skill-orchestrate: selection precedence, evidence rules, routing and exit 
   const reference = await (await readSkill('orchestrate')).read('references/model-ladder.md');
   for (const phrase of [
     'A model named for a unit or one-off spawn takes precedence over the session choice.',
-    'Read `.agents/orchestrate/ladder.md` from the harness home when it exists.',
+    'Otherwise read `./.agents/orchestrate/ladder.md`. Use the same rule when installing the skill separately.',
     'A session model choice takes precedence over both override and shipped rows and persists until changed or mode exit.',
     'An unmatched override row leaves the shipped default in effect.',
     'If rows duplicate a match at the same specificity, or a row is malformed, report the issue and use the shipped ladder.',
     'Exact parent selector.',
     'Recognized canonical family alias',
     'do not assume those choices accept a Gemini model ID',
+    'say in one line that no lower tier is known before falling back.',
+    'state that model in the notice.',
+    "say that the spawn will inherit the parent's model.",
+    'If any selected model is unavailable, including a one-off or session choice, an override result, or a shipped default, stop before dispatch',
+    'wait for the Human to name a usable model or permit the available default.',
   ])
     assert.ok(reference.includes(phrase), `missing model resolution behavior: ${phrase}`);
 });
