@@ -97,6 +97,13 @@
       "70f9b1f0b45ed53e1888c4e832e9ea6670800cbf6554ab80b2ad3dbab79b7a94",
       "85bb1c40180222c310af33d3b631c70bf552b56128d35d896025ad149432c118"
     ],
+    ".agents/skills/code-loop/SKILL.md": [
+      "1daef2436351ba56e1f2774721b74a8465d4ed6d34a895834c64889fe77cf0b5",
+      "b861073c4a64fac68a7ea4ff92da19ead5d55a719250e7b5154e38dc1f508aac"
+    ],
+    ".agents/skills/code-loop/agents/openai.yaml": [
+      "834bba016a4d87138b86f07849dcc6ba08ecb913c55f8bf9dd9cfbb394032407"
+    ],
     ".agents/skills/code-plan/SKILL.md": [
       "172372450e7805c090dfcff4ae2ee91a46f5b93c39cb1c684442f6955ad52386",
       "172e4e720dbb2a9188b9aebfe72b9ca027f35264ee4d39ba248fa6487a5d70f3",
@@ -132,6 +139,7 @@
     ],
     ".agents/skills/code-pr/references/host-operations.md": [
       "0e590321c3f82a757ac8579a3858e8b32093642de8c9b641a145e8fafc4f521f",
+      "2b07b4b9341e5bb14393380dfbe2a0773266eee6235767f242709b251d1e2c3f",
       "db6e27f2122ac96a4fc5a8fa4b727cfa5ec05ae7fc0f9b80c8a9db26172662f7"
     ],
     ".agents/skills/code-pr/references/pr-body-template.md": [

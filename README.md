@@ -53,7 +53,7 @@ In an interactive terminal, `setup` asks for your Git host, runtimes, and option
 | Set | Installed | Skills |
 | --- | --- | --- |
 | `core` | Always | `harness-init`, `adr`, `grilling`, `pragmatic-guard`, `qmd`, `research`, `code-spec`, `code-plan`, `code-execute`, `harness-doctor`, `harness-remove` |
-| `ship` | Default (`--skills ship`) | `code-commit`, `code-pr`, `code-review`, `code-ci`, `orchestrate` |
+| `ship` | Default (`--skills ship`) | `code-commit`, `code-pr`, `code-review`, `code-ci`, `orchestrate`, `code-loop` |
 | `discovery` | Optional (`--skills discovery`) | `create-prd`, `prototype`, `journey-map`, `wayfinder`, `handoff`, `the-fool`, `the-jury` |
 
 Use `--skills ship,discovery` to pick sets, or `--skills none` for core only. Re-runs never remove an installed set.
@@ -73,6 +73,7 @@ Ask your agent to run `harness-init`. It first asks how much setup you want righ
 | 3. Execute | `code-execute` | Make the change and run the checks (go straight here for a one-file change). |
 | 4. Commit | `code-commit` | Commit the result when you are ready (manual by default). |
 | Ship (only when you ask) | `code-pr`, `code-review`, `code-ci` | Open or update a PR, review it, or resolve CI checks; none ever merges. |
+| Full loop (only when you ask) | `code-loop` | Approve a PRD and run size to carry a new ask through build and independent review to a merge-ready report. |
 | Discovery | `create-prd`, `prototype`, `journey-map`, `wayfinder`, `handoff`, `the-fool`, `the-jury` | Explore problems and decisions (`wolven-harness setup --skills discovery`; `handoff` runs only when you ask). |
 
 Every skill is listed on the [skills page](https://wolventech.github.io/wolven-harness/skills).

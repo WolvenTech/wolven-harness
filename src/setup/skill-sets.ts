@@ -25,7 +25,7 @@ export const CORE_SKILLS: readonly string[] = [
  * new skill without a set fails the build.
  */
 export const SET_SKILLS: Record<SkillSet, readonly string[]> = {
-  ship: ['code-commit', 'code-pr', 'code-review', 'code-ci', 'orchestrate'],
+  ship: ['code-commit', 'code-pr', 'code-review', 'code-ci', 'orchestrate', 'code-loop'],
   discovery: ['create-prd', 'prototype', 'handoff', 'the-fool', 'the-jury', 'journey-map', 'wayfinder'],
 };
 

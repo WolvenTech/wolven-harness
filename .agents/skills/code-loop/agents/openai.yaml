@@ -1,0 +1,5 @@
+interface:
+  display_name: "Code Loop"
+  short_description: "Run an explicit ask through the code lane"
+policy:
+  allow_implicit_invocation: false
