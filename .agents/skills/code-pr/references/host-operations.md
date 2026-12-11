@@ -57,3 +57,7 @@ write. Match the finding's path, line and body to avoid duplicate threads.
   or use `gh pr checks`, which covers both. A combined status with zero
   statuses means the commit has none, not a pending check, so the check runs
   decide. If both reads are empty, report checks as unavailable.
+- **Unresolved threads at closure:** on Bitbucket Cloud, count only
+  non-deleted root comments (no `parent`) with no `resolution`, and leave out
+  the loop's round summaries, which carry the run ID. A top-level Human or bot
+  comment that is not a round summary counts until it is resolved.
