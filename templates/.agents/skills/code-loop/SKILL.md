@@ -22,6 +22,8 @@ At entry, confirm the ask and check that `code-loop` is installed for the select
 wolven-harness skills --skills create-prd --runtimes <runtime> --scope project
 ```
 
+In a repo with `layout: linked`, this install lands in visible `.agents/skills/` paths. Tell the Human before installing and keep those files out of the run's commits.
+
 Then load and follow the installed `create-prd` procedure. If that installer is unavailable or fails, stop and report the exact missing prerequisite and command result. Do not invent a PRD or start at a later lane. Before asking the Human to approve the PRD, verify that the selected runtime can load every peer skill this run needs. A missing lane skill is a prerequisite error; do not change ship/discovery membership or try to substitute another procedure.
 
 ## Size and approval
@@ -37,7 +39,7 @@ Proceed only when the Human explicitly approves both the PRD and the proposed si
 
 After approval, inspect the branch. On the repository's default branch, create a branch named from the PRD slug; on any non-default branch, continue there. Follow the repo's `autocommit` and `autocommit-rule` values. When no opt is set, commit each passing step or unit through `code-commit`. With `autocommit: false`, leave changes uncommitted during the build. After all gates pass, the explicit loop ask authorizes the in-scope publication commit required by `code-pr` under its Commit when needed gate. Apply `code-commit` to those validated changes before pushing. The same ask authorizes one in-scope commit and push for each review-round fix and for closure, so each thread reply can name its fix commit. Never change the repo's `autocommit` setting.
 
-When the runtime exposes a spawn tool, use the installed `orchestrate` procedure under the authorization of this explicit code-loop ask. Give it the already-approved ask and the explicit named model or resolved default in the loop brief, so it does not ask the Human for the task or model a second time. For a locked plan, honor each unit's `Subagent` value exactly; `inline` units and gate units stay inline. Accept a builder's result only with its diff or command output.
+When the runtime exposes a spawn tool, use the installed `orchestrate` procedure under the authorization of this explicit code-loop ask. Give it the already-approved ask and the explicit named model or resolved default in the loop brief, so it does not ask the Human for the task or model a second time. For a locked plan, honor each unit's `Subagent` value exactly; `inline` units and gate units stay inline. Accept a builder's result only with its diff or command output. Every terminal outcome, merge-ready or **TRIED** / **NEED**, leaves orchestrate mode, clears the run's model choice and reports any subagent still running. If the Human had turned the mode on before the loop, keep it and its named model.
 
 Apply the installed peer skills' procedures inline under the original code-loop ask. Do not independently invoke their ask-only entry gates or change their standalone behavior. When the runtime has no spawn tool, announce inline execution and mark the run as not orchestrated in the pull request description. Collect diff or command evidence for every completed unit.
 
@@ -61,7 +63,7 @@ A round with zero Blocking findings and verified green checks on its current hea
 
 ## Closure
 
-After an eligible round, run `code-pr`'s pre-merge closure as the final batch, then freshly re-read check status against the current head. If closure or checks are unavailable, stale, not configured, or red, do not claim merge-ready. Report the missing evidence under **TRIED** / **NEED**.
+After an eligible round, run `code-pr`'s pre-merge closure as the final batch, then freshly re-read check status against the current head. Wait for pending checks on the post-closure head and stop with **TRIED** / **NEED** only if they cannot finish or be unblocked. If closure or checks are unavailable, stale, not configured, or red, do not claim merge-ready. Report the missing evidence under **TRIED** / **NEED**.
 
 Report **merge-ready** only when the final round has zero Blocking findings, the reported checks are green on the current head, closure passed, and the round summaries and check read are cited. Never merge or enable auto-merge.
 

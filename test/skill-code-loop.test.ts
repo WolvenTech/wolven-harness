@@ -82,6 +82,9 @@ test('code-loop: independent review rounds are fresh, anchored, retry-safe, and 
   assert.match(body, /different vendor, then a different model tier, then the builders' model/);
   assert.match(body, /claude` and `codex` on `PATH/);
   assert.match(body, /read-only context/);
+  assert.match(body, /leaves orchestrate mode, clears the run's model choice/);
+  assert.match(body, /Wait for pending checks on the post-closure head/);
+  assert.match(body, /`layout: linked`, this install lands in visible/);
   assert.match(body, /one in-scope commit and push for each review-round fix and for closure/);
   assert.match(body, /On a `Needs the Human` verdict, post the round record, stop/);
   assert.match(body, /only when the head the reviewer saw is still the current head/);
