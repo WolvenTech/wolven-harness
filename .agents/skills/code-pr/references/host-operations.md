@@ -52,3 +52,6 @@ write. Match the finding's path, line and body to avoid duplicate threads.
   issue-comment connector or `gh pr view --json comments` and
   `gh pr comment`. On Bitbucket Cloud use the comments operations in the
   table and omit the inline anchor and parent.
+- **Green-check proof (GitHub):** `get_check_runs` alone misses commit
+  statuses. Read both `get_check_runs` and `get_status` for the current head,
+  or use `gh pr checks`, which covers both.

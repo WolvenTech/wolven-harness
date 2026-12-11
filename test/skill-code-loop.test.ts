@@ -82,6 +82,8 @@ test('code-loop: independent review rounds are fresh, anchored, retry-safe, and 
   assert.match(body, /different vendor, then a different model tier, then the builders' model/);
   assert.match(body, /claude` and `codex` on `PATH/);
   assert.match(body, /read-only context/);
+  assert.match(body, /decline Nits with a reason and resolve their threads/);
+  assert.match(body, /both check runs and commit statuses on the current head/);
   assert.match(body, /no unresolved Blocking thread from any round/);
   assert.match(body, /counts as a Blocking finding of the current round/);
   assert.match(body, /leaves orchestrate mode, clears the run's model choice/);
