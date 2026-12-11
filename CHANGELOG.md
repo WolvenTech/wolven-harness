@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.4.1](https://github.com/WolvenTech/wolven-harness/compare/v0.4.0...v0.4.1) (2026-12-11)
+
+
+### Features
+
+* **skills:** add ask-only orchestrate mode ([#120](https://github.com/WolvenTech/wolven-harness/issues/120)) ([643bf70](https://github.com/WolvenTech/wolven-harness/commit/643bf70bf7eca787f8d3178a8de1c22370515d0b))
+* **skills:** offer a UI prototype at the end of create-prd ([#119](https://github.com/WolvenTech/wolven-harness/issues/119)) ([2706c06](https://github.com/WolvenTech/wolven-harness/commit/2706c06714c1d16b14af6e45060b1e6cb9a6a04e))
+
+
+### Bug Fixes
+
+* **hooks:** close secret-path guard bypass gaps (issue 103) ([#104](https://github.com/WolvenTech/wolven-harness/issues/104)) ([7a642cd](https://github.com/WolvenTech/wolven-harness/commit/7a642cdd78741876b129ecf2537b59b69eeedf7f))
+* **release:** remove stale 0.4.0 release-as pin ([#112](https://github.com/WolvenTech/wolven-harness/issues/112)) ([be200ca](https://github.com/WolvenTech/wolven-harness/commit/be200ca709d0355a0de92f31a88f27a83026e7ec))
+
 ## [0.4.0](https://github.com/WolvenTech/wolven-harness/compare/v0.3.2...v0.4.0) (2026-11-09)
 
 
