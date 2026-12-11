@@ -389,6 +389,16 @@
     ".agents/skills/journey-map/scripts/build-map.mjs": [
       "8ffc6c3b610c4d8b04ac38650fa9e927da440b4c92796c5a9fb8b7ac8de9e088"
     ],
+    ".agents/skills/orchestrate/SKILL.md": [
+      "c5d8d77db2371b7e5845ecbe89dc919f6e27eb0ab7fb6c8504e3f85a8c5b682e"
+    ],
+    ".agents/skills/orchestrate/agents/openai.yaml": [
+      "2bca701e3e9298e17d5301eb808223910acd039adbc0b1d54c4477681df06d5a"
+    ],
+    ".agents/skills/orchestrate/references/model-ladder.md": [
+      "05b52337a044c7ed4aa7e7ecdc66246fefb5c5be3f849791b8c668ab8b17462f",
+      "712a50251b3b0e7221b2065695327a2c5b93a07173a0e5e4e52f2575556619de"
+    ],
     ".agents/skills/pragmatic-guard/SKILL.md": [
       "04364ba1c33238ef775a2ebff9b9a05dbaccb987290ff9b3bd2adc79cdc79b3c",
       "6ce7d19c95c4a17048bb758b9615ccf67edc1056658081113602c6a8712fb5c3",

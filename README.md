@@ -53,7 +53,7 @@ In an interactive terminal, `setup` asks for your Git host, runtimes, and option
 | Set | Installed | Skills |
 | --- | --- | --- |
 | `core` | Always | `harness-init`, `adr`, `grilling`, `pragmatic-guard`, `qmd`, `research`, `code-spec`, `code-plan`, `code-execute`, `harness-doctor`, `harness-remove` |
-| `ship` | Default (`--skills ship`) | `code-commit`, `code-pr`, `code-review`, `code-ci` |
+| `ship` | Default (`--skills ship`) | `code-commit`, `code-pr`, `code-review`, `code-ci`, `orchestrate` |
 | `discovery` | Optional (`--skills discovery`) | `create-prd`, `prototype`, `journey-map`, `wayfinder`, `handoff`, `the-fool`, `the-jury` |
 
 Use `--skills ship,discovery` to pick sets, or `--skills none` for core only. Re-runs never remove an installed set.
