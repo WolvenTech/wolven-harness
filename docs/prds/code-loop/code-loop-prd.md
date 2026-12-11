@@ -11,10 +11,10 @@ status: stable
 
 - **Who:** A developer working in a repo with the harness installed who wants a change taken from an ask to a merge-ready pull request.
 - **Pain:** The developer drives every hand-off of the code lane by hand: `create-prd`, `code-spec`, `code-plan`, `code-execute`, `code-commit`, `code-pr`, `code-review` and `code-ci`. They retype the next step and its context each time. The harness has no skill that runs the lane from one ask to a merge-ready pull request. Its skills keep the hand-offs manual on purpose. `code-pr` and `code-ci` run only on an explicit ask, and `code-ci` refuses to auto-chain.
-- **Why now:** The Human asked for it on 2026-12-11, together with the [orchestrate PRD](../orchestrate/orchestrate-prd.md) it builds on.
+- **Why now:** The Human asked for it on 2026-12-11, together with the [orchestrate PRD](../archived/orchestrate/orchestrate-prd.md) it builds on.
 - **Evidence:** The Human's report. `code-ci`'s hard gate "never auto-chain into this loop" and the `disable-model-invocation` flag on `code-pr`, `code-review` and `code-ci` show the hand-offs are manual by design.
 
-This PRD uses the terms orchestrate mode, orchestrator and model ladder from the [orchestrate PRD](../orchestrate/orchestrate-prd.md). It also uses merge-ready, Blocking and Nit findings, TRIED / NEED, typed Unresolved rows, the commit-cadence opt and pre-merge closure as `code-ci`, `code-review`, `code-execute`, `code-spec` and `code-pr` define them. It adds:
+This PRD uses the terms orchestrate mode, orchestrator and model ladder from the [orchestrate PRD](../archived/orchestrate/orchestrate-prd.md). It also uses merge-ready, Blocking and Nit findings, TRIED / NEED, typed Unresolved rows, the commit-cadence opt and pre-merge closure as `code-ci`, `code-review`, `code-execute`, `code-spec` and `code-pr` define them. It adds:
 
 - **Run:** one pass of `code-loop` from the Human's ask to a merge-ready report or a stop.
 - **Run size:** `small` or `large`. A small run builds straight from the PRD and skips `code-spec` and `code-plan`. A large run writes a spec and a plan and locks them itself. The depth follows the scope, as in the `tlc-spec-driven` flow, while the full `code-spec` and `code-plan` path with the Human's sign-offs stays the normal route outside the loop.
@@ -233,7 +233,7 @@ Traces to goal: Consumers get it from setup.
 - How the run finds a model from another vendor it can call, for example the Codex CLI or an Orca worker, and how it hands that reviewer the pull request. — owner: `code-spec`, with a `research` note if a runtime's docs are needed
 - The rule that sizes a run `small` or `large`. `tlc-spec-driven`'s scope table is the starting point. — owner: `code-spec`
 - How the loop starts `code-pr`, `code-review` and `code-ci`, which carry `disable-model-invocation`, without changing how they behave by hand. — owner: `code-spec`
-- Depends on the [orchestrate PRD](../orchestrate/orchestrate-prd.md) being built first. — owner: the Human, when ordering the work
+- Depends on the [orchestrate PRD](../archived/orchestrate/orchestrate-prd.md) being built first. — owner: the Human, when ordering the work
 
 ## Handoff
 

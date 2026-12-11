@@ -7,7 +7,7 @@ status: stable
 
 # Code loop spec
 
-The approved [Code loop PRD](../../prds/code-loop/code-loop-prd.md) governs this run. This run began against the [Orchestrate mode PRD](../../prds/orchestrate/orchestrate-prd.md) at the Human’s direction. The integrated [Orchestrate mode spec](../orchestrate/orchestrate-spec.md) and its installed skill now supply the dispatch contract. This spec and the plan are locked under the handoff's single-approval instruction.
+The approved [Code loop PRD](../../prds/code-loop/code-loop-prd.md) governs this run. This run began against the [Orchestrate mode PRD](../../prds/archived/orchestrate/orchestrate-prd.md) at the Human’s direction. The integrated [Orchestrate mode spec](../archived/orchestrate/orchestrate-spec.md) and its installed skill now supply the dispatch contract. This spec and the plan are locked under the handoff's single-approval instruction.
 
 ## Repository grounding
 
