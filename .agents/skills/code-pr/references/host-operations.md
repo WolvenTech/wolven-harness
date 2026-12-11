@@ -54,4 +54,6 @@ write. Match the finding's path, line and body to avoid duplicate threads.
   table and omit the inline anchor and parent.
 - **Green-check proof (GitHub):** `get_check_runs` alone misses commit
   statuses. Read both `get_check_runs` and `get_status` for the current head,
-  or use `gh pr checks`, which covers both.
+  or use `gh pr checks`, which covers both. A combined status with zero
+  statuses means the commit has none, not a pending check, so the check runs
+  decide. If both reads are empty, report checks as unavailable.
