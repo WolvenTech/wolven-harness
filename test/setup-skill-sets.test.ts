@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { test } from 'node:test';
+import { pathExists } from '../src/path-exists.js';
 import { CORE_SKILLS, SET_SKILLS } from '../src/setup/skill-sets.js';
 import { makeRepo, run } from './helpers/fixture.js';
 
@@ -36,6 +37,7 @@ test('setup-skill-sets: --skills none installs core only', async () => {
   assert.equal(result.code, 0, result.stderr);
   assert.deepEqual(await installed(dir), [...CORE_SKILLS].sort());
   assert.ok(!(await installed(dir)).includes('code-commit'));
+  assert.ok(!(await installed(dir)).includes('orchestrate'));
   assert.deepEqual((await config(dir)).skillSets, []);
   assert.match(result.stdout, new RegExp(`✔ ${CORE_SKILLS.length} skills \\(core\\) and 5 rules`));
 });
@@ -48,6 +50,27 @@ test('setup-skill-sets: --skills ship,discovery installs every template skill', 
   assert.equal(result.code, 0, result.stderr);
   assert.equal((await installed(dir)).length, ALL_SKILLS);
   assert.deepEqual((await config(dir)).skillSets, ['ship', 'discovery']);
+});
+
+test('setup-skill-sets: discovery does not install orchestrate', async () => {
+  const dir = await makeRepo({}, { git: true, layout: 'home' });
+  const result = await run([...BASE, '--skills', 'discovery'], { cwd: dir });
+
+  assert.equal(result.code, 0, result.stderr);
+  assert.ok(!(await installed(dir)).includes('orchestrate'));
+});
+
+test('setup-skill-sets: quiet ship install maps the ladder reference and leaves override consumer-owned', async () => {
+  const dir = await makeRepo({}, { git: true });
+  const result = await run([...BASE, '--skills', 'ship'], { cwd: dir });
+  const reference = '.wolven-harness/.agents/skills/orchestrate/references/model-ladder.md';
+  const override = '.wolven-harness/.agents/orchestrate/ladder.md';
+
+  assert.equal(result.code, 0, result.stderr);
+  const installedReference = await readFile(path.join(dir, reference), 'utf8');
+  assert.match(installedReference, /\.wolven-harness\/\.agents\/orchestrate\/ladder\.md/);
+  assert.match(installedReference, /gemini-4-neon-medium \| gemini-4-hydrogen-medium/);
+  assert.equal(await pathExists(path.join(dir, override)), false);
 });
 
 test('setup-skill-sets: a flag beats saved config, and saved config beats the default', async () => {
