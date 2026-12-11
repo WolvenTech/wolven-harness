@@ -75,7 +75,7 @@ test('setup-skill-sets: discovery does not install orchestrate', async () => {
   assert.ok(!(await installed(dir)).includes('orchestrate'));
 });
 
-test('setup-skill-sets: quiet ship install maps the ladder reference and leaves override consumer-owned', async () => {
+test('setup-skill-sets: quiet ship and standalone installs use the same repo-relative override', async () => {
   const dir = await makeRepo({}, { git: true });
   const result = await run([...BASE, '--skills', 'ship'], { cwd: dir });
   const reference = '.wolven-harness/.agents/skills/orchestrate/references/model-ladder.md';
@@ -83,9 +83,23 @@ test('setup-skill-sets: quiet ship install maps the ladder reference and leaves 
 
   assert.equal(result.code, 0, result.stderr);
   const installedReference = await readFile(path.join(dir, reference), 'utf8');
-  assert.match(installedReference, /\.wolven-harness\/\.agents\/orchestrate\/ladder\.md/);
+  assert.match(
+    installedReference,
+    /Resolve the override relative to the repository root\. For a quiet install .* read `\.wolven-harness\/\.agents\/orchestrate\/ladder\.md`\./,
+  );
   assert.match(installedReference, /gemini-4-neon-medium \| gemini-4-hydrogen-medium/);
   assert.equal(await pathExists(path.join(dir, override)), false);
+
+  const standalone = await run(['skills', '--skills', 'orchestrate', '--runtimes', 'codex', '--scope', 'project'], {
+    cwd: dir,
+  });
+  assert.equal(standalone.code, 0, standalone.stderr);
+  const standaloneReference = await readFile(
+    path.join(dir, '.agents/skills/orchestrate/references/model-ladder.md'),
+    'utf8',
+  );
+  assert.equal(standaloneReference, installedReference);
+  assert.equal(await pathExists(path.join(dir, '.agents/orchestrate/ladder.md')), false);
 });
 
 test('setup-skill-sets: a flag beats saved config, and saved config beats the default', async () => {
