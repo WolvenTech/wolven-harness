@@ -9,15 +9,19 @@ import { makeRepo, run } from './helpers/fixture.js';
 const execFileAsync = promisify(execFile);
 const ARGS = ['setup', '--git-host', 'gh', '--runtimes', 'codex'];
 
-test('setup-qmd-ignore: a fresh init writes .qmd/.gitignore and git ignores the local index', async () => {
+test('setup-qmd-ignore: a fresh init writes .qmd/.gitignore and git ignores the local index and lock files', async () => {
   const dir = await makeRepo({}, { git: true, layout: 'home' });
 
   const result = await run(ARGS, { cwd: dir });
 
   assert.equal(result.code, 0, result.stderr);
-  assert.equal(await readFile(path.join(dir, '.qmd/.gitignore'), 'utf8'), 'index.sqlite*\n');
+  assert.equal(
+    await readFile(path.join(dir, '.qmd/.gitignore'), 'utf8'),
+    'index.sqlite*\nindex.yml.lock.sqlite*\n.qmd-embed.lock.sqlite*\n',
+  );
   assert.match(result.stdout, /✔ \.qmd\/index\.yml \(search index config\) and \.qmd\/\.gitignore/);
-  for (const name of ['index.sqlite', 'index.sqlite-wal', 'index.sqlite-shm']) {
+  const bases = ['index.sqlite', 'index.yml.lock.sqlite', '.qmd-embed.lock.sqlite'];
+  for (const name of bases.flatMap((base) => [base, `${base}-wal`, `${base}-shm`, `${base}-journal`])) {
     const check = await execFileAsync('git', ['check-ignore', `.qmd/${name}`], { cwd: dir });
     assert.equal(check.stdout.trim(), `.qmd/${name}`);
   }
