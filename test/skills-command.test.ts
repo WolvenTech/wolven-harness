@@ -11,6 +11,7 @@ import { makeRepo, run } from './helpers/fixture.js';
 
 const packageCreatePrd = fileURLToPath(new URL('../templates/.agents/skills/create-prd', import.meta.url));
 const packageOrchestrate = fileURLToPath(new URL('../templates/.agents/skills/orchestrate', import.meta.url));
+const packageCodeLoop = fileURLToPath(new URL('../templates/.agents/skills/code-loop', import.meta.url));
 
 async function filesUnder(dir: string): Promise<string[]> {
   const out: string[] = [];
@@ -311,6 +312,25 @@ test('proof-skills-command-orchestrate-standalone', async () => {
     assert.deepEqual(await filesUnder(dest), expected);
     for (const rel of expected)
       assert.deepEqual(await readFile(path.join(dest, rel)), await readFile(path.join(packageOrchestrate, rel)));
+  }
+});
+
+test('proof-skills-command-code-loop-standalone', async () => {
+  const dir = await makeRepo({});
+  const result = await run(['skills', '--skills', 'code-loop', '--runtimes', 'claude,codex', '--scope', 'project'], {
+    cwd: dir,
+  });
+
+  assert.equal(result.code, 0, result.stderr);
+  const expected = await filesUnder(packageCodeLoop);
+  for (const dest of [
+    path.join(dir, '.agents', 'skills', 'code-loop'),
+    path.join(dir, '.claude', 'skills', 'code-loop'),
+  ]) {
+    assert.deepEqual(await filesUnder(dest), expected);
+    for (const rel of expected) {
+      assert.deepEqual(await readFile(path.join(dest, rel)), await readFile(path.join(packageCodeLoop, rel)));
+    }
   }
 });
 
