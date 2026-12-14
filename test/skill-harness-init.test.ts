@@ -481,12 +481,12 @@ test('proof-install-undo-line-init-tracked-files: Step 6 part 1 lists every trac
   assert.match(step6, /Nothing starts without a yes/);
 });
 
-test('proof-install-undo-line-init-undo-lines / proof-install-undo-line-iter1-init-undo-lines: Step 6 ends the closing message with the quiet-install or full-install undo line', async () => {
+test('proof-install-undo-line-init-undo-lines / proof-install-undo-line-iter3-init-lines: Step 6 ends the closing message with the quiet-install or full-install undo line', async () => {
   const step6 = flatten((await readSkill('harness-init')).body.split(/^### 6\. /m)[1]?.split(/^## /m)[0] ?? '');
   const quietLine =
-    'To remove: run `wolven-harness uninstall` (check the manifest for global skills before confirming), or move any docs to keep out of `.wolven-harness/docs/` first and delete `.wolven-harness/`, `.wolven-harness.json`, the harness symlinks, and the lines listed above.';
+    'To remove: run `wolven-harness uninstall`, which lists what it will remove, global skills included, and asks first; copy any skill you edited before you confirm. To remove it by hand instead, follow https://wolventech.github.io/wolven-harness/install#remove-it-by-hand.';
   const fullLine =
-    'To remove: save any local docs you want to keep, revert the tracked files listed above, and delete the untracked harness files.';
+    'To remove: copy any docs, skills or rules you edited, revert the tracked files listed above, and delete the untracked harness files.';
 
   assert.match(step6, /end the closing message with one undo line on how to remove what was just installed/);
   assert.ok(step6.includes(quietLine), 'missing quiet-install undo line');

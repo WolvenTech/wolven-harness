@@ -220,12 +220,15 @@ export function buildSummary(
 
 export const QUIET_INSTALL_DESCRIPTION = 'The harness lives in .wolven-harness/, and git sees only what you pick.';
 
+/**
+ * Closes quiet setup by pointing at uninstall and the guide's hand-removal steps;
+ * it names no folder because the config may set another harness home.
+ */
+export const QUIET_UNDO_LINE =
+  'To remove: run wolven-harness uninstall, which lists what it will remove, global skills included, and asks first; copy any skill you edited before you confirm. To remove it by hand instead, follow https://wolventech.github.io/wolven-harness/install#remove-it-by-hand.';
+
 /** Reports the quiet scaffold and bootstrap links without implying runtime setup is complete. */
 export function quietSummary(apply: StepResult, bootstrap: BootstrapResult, runtimes: Runtime[]): Summary {
-  const undoLine =
-    bootstrap.created.length > 0
-      ? 'To remove: run wolven-harness uninstall (check the manifest for global skills before confirming), or save .wolven-harness/docs/ first and delete .wolven-harness/, .wolven-harness.json, the links listed above, and any harness links from earlier runs.'
-      : 'To remove: run wolven-harness uninstall (check the manifest for global skills before confirming), or save .wolven-harness/docs/ first and delete .wolven-harness/, .wolven-harness.json, and any harness links.';
   return {
     done: [
       'Quiet install',
@@ -234,7 +237,7 @@ export function quietSummary(apply: StepResult, bootstrap: BootstrapResult, runt
       ...bootstrap.created.map((file) => `harness-init symlink: ${file}`),
     ],
     kept: [...apply.skipped.map((file) => `.wolven-harness/${file}`), ...bootstrap.skipped],
-    notes: [undoLine],
+    notes: [QUIET_UNDO_LINE],
   };
 }
 

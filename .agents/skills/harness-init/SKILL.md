@@ -344,12 +344,13 @@ message with three parts:
 Ask what to work on next, and end the closing message with one undo line on
 how to remove what was just installed:
 
-- In a quiet install: "To remove: run `wolven-harness uninstall` (check the
-  manifest for global skills before confirming), or move any docs to keep out
-  of `.wolven-harness/docs/` first and delete `.wolven-harness/`,
-  `.wolven-harness.json`, the harness symlinks, and the lines listed above."
-- In a full install: "To remove: save any local docs you want to keep, revert
-  the tracked files listed above, and delete the untracked harness files."
+- In a quiet install: "To remove: run `wolven-harness uninstall`, which lists
+  what it will remove, global skills included, and asks first; copy any skill
+  you edited before you confirm. To remove it by hand instead, follow
+  https://wolventech.github.io/wolven-harness/install#remove-it-by-hand."
+- In a full install: "To remove: copy any docs, skills or rules you edited,
+  revert the tracked files listed above, and delete the untracked harness
+  files."
 
 When the Human names new work that needs a spec, the run ends and `code-spec`
 starts as separate work on its own branch. Nothing starts without a yes. See
