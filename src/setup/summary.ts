@@ -224,7 +224,7 @@ export const QUIET_INSTALL_DESCRIPTION = 'The harness lives in .wolven-harness/,
 export function quietSummary(apply: StepResult, bootstrap: BootstrapResult, runtimes: Runtime[]): Summary {
   const undoLine =
     bootstrap.created.length > 0
-      ? 'To remove: run wolven-harness uninstall (check the manifest for global skills before confirming), or save .wolven-harness/docs/ first and delete .wolven-harness/, .wolven-harness.json, and the links listed above.'
+      ? 'To remove: run wolven-harness uninstall (check the manifest for global skills before confirming), or save .wolven-harness/docs/ first and delete .wolven-harness/, .wolven-harness.json, the links listed above, and any harness links from earlier runs.'
       : 'To remove: run wolven-harness uninstall (check the manifest for global skills before confirming), or save .wolven-harness/docs/ first and delete .wolven-harness/, .wolven-harness.json, and any harness links.';
   return {
     done: [
@@ -238,15 +238,12 @@ export function quietSummary(apply: StepResult, bootstrap: BootstrapResult, runt
   };
 }
 
-/** Hands setup over to harness-init and names the removable footprint and any manual entry. */
+/** Hands setup over to harness-init and names any manual entry; the summary's undo note covers removal. */
 export function quietNextSteps(bootstrap: BootstrapResult): string[] {
   const steps = ['Open your coding agent and ask it to run the harness-init skill to connect the harness.'];
   if (bootstrap.created.length > 0) {
     steps.push(`git status shows ${bootstrap.created.join(', ')} as untracked until you do; that's expected.`);
   }
-  steps.push(
-    `To drop the harness instead, remove .wolven-harness/, .wolven-harness.json${bootstrap.created.length > 0 ? ' and those links' : ''}.`,
-  );
   if (bootstrap.manualRuntimes.length > 0) {
     steps.push(
       `For ${joinNames(bootstrap.manualRuntimes.map(runtimeName))}: ask your agent to read ${bootstrap.skillPath} and follow it.`,
