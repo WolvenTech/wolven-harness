@@ -222,6 +222,10 @@ export const QUIET_INSTALL_DESCRIPTION = 'The harness lives in .wolven-harness/,
 
 /** Reports the quiet scaffold and bootstrap links without implying runtime setup is complete. */
 export function quietSummary(apply: StepResult, bootstrap: BootstrapResult, runtimes: Runtime[]): Summary {
+  const undoLine =
+    bootstrap.created.length > 0
+      ? 'To remove: run wolven-harness uninstall, or delete .wolven-harness/, .wolven-harness.json, and the links listed above.'
+      : 'To remove: run wolven-harness uninstall, or delete .wolven-harness/ and .wolven-harness.json.';
   return {
     done: [
       'Quiet install',
@@ -230,7 +234,7 @@ export function quietSummary(apply: StepResult, bootstrap: BootstrapResult, runt
       ...bootstrap.created.map((file) => `harness-init symlink: ${file}`),
     ],
     kept: [...apply.skipped.map((file) => `.wolven-harness/${file}`), ...bootstrap.skipped],
-    notes: [],
+    notes: [undoLine],
   };
 }
 

@@ -10,7 +10,7 @@ import { readConfig } from '../src/setup/config.js';
 import { HARNESS_SCORE_VERSION } from '../src/setup/harness-score.js';
 import { runSetup } from '../src/setup/index.js';
 import { RUNTIME_REGISTRY, setSymlinkImpl, wireQuietBootstrap } from '../src/setup/runtimes.js';
-import { quietNextSteps } from '../src/setup/summary.js';
+import { quietNextSteps, quietSummary } from '../src/setup/summary.js';
 import { makeRepo, run } from './helpers/fixture.js';
 import { makeIo } from './helpers/io.js';
 
@@ -240,6 +240,7 @@ test('proof-quiet-install-setup-wording / proof-quiet-install-setup-scope: plain
       '✔ The harness lives in .wolven-harness/, and git sees only what you pick.',
       '✔ Harness files for Claude Code in .wolven-harness/',
       '✔ harness-init symlink: .claude/skills/harness-init',
+      '• To remove: run wolven-harness uninstall, or delete .wolven-harness/, .wolven-harness.json, and the links listed above.',
       '',
       'Next steps:',
       '  1. Open your coding agent and ask it to run the harness-init skill to connect the harness.',
@@ -280,4 +281,71 @@ test('quiet next steps provide manual entry for a runtime without a skills folde
     ),
   );
   assert.ok(steps.includes('To drop the harness instead, remove .wolven-harness/, .wolven-harness.json.'));
+});
+
+test('proof-install-undo-line-quiet-summary-with-links: quietSummary ends notes with the links-created undo line', () => {
+  const summary = quietSummary(
+    { created: ['AGENTS.md'], skipped: [] },
+    {
+      created: ['.claude/skills/harness-init'],
+      skipped: [],
+      manualRuntimes: [],
+      skillPath: '.wolven-harness/.agents/skills/harness-init/SKILL.md',
+    },
+    ['claude'],
+  );
+  assert.equal(
+    summary.notes.at(-1),
+    'To remove: run wolven-harness uninstall, or delete .wolven-harness/, .wolven-harness.json, and the links listed above.',
+  );
+  assert.deepEqual(summary.notes, [
+    'To remove: run wolven-harness uninstall, or delete .wolven-harness/, .wolven-harness.json, and the links listed above.',
+  ]);
+});
+
+test('proof-install-undo-line-quiet-summary-no-links: quietSummary ends notes with the no-links undo line when bootstrap.created is empty', () => {
+  const summary = quietSummary(
+    { created: [], skipped: ['AGENTS.md'] },
+    {
+      created: [],
+      skipped: ['.claude/skills/harness-init'],
+      manualRuntimes: [],
+      skillPath: '.wolven-harness/.agents/skills/harness-init/SKILL.md',
+    },
+    ['claude'],
+  );
+  assert.equal(
+    summary.notes.at(-1),
+    'To remove: run wolven-harness uninstall, or delete .wolven-harness/ and .wolven-harness.json.',
+  );
+  assert.deepEqual(summary.notes, [
+    'To remove: run wolven-harness uninstall, or delete .wolven-harness/ and .wolven-harness.json.',
+  ]);
+});
+
+test('proof-install-undo-line-quiet-summary-clean-copy: both quietSummary undo-line variants contain zero backticks and no linked/home jargon', () => {
+  const withLinks = quietSummary(
+    { created: ['AGENTS.md'], skipped: [] },
+    {
+      created: ['.claude/skills/harness-init'],
+      skipped: [],
+      manualRuntimes: [],
+      skillPath: '.wolven-harness/.agents/skills/harness-init/SKILL.md',
+    },
+    ['claude'],
+  );
+  const withoutLinks = quietSummary(
+    { created: [], skipped: [] },
+    {
+      created: [],
+      skipped: [],
+      manualRuntimes: ['codex'],
+      skillPath: '.wolven-harness/.agents/skills/harness-init/SKILL.md',
+    },
+    ['codex'],
+  );
+  for (const line of [...withLinks.notes, ...withoutLinks.notes]) {
+    assert.doesNotMatch(line, /`/);
+    assert.doesNotMatch(line, /\b(?:linked|home)\b/i);
+  }
 });

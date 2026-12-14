@@ -144,13 +144,13 @@ None.
 
 ### Wave 1
 
-- [ ] `quietSummary` appends the links-created undo line when `bootstrap.created.length > 0`, and the plain stdout snapshot in `test/setup-quiet-install.test.ts` matches (pairs with R1.1, `proof-install-undo-line-quiet-summary-with-links`)
-- [ ] `quietSummary` appends the no-links undo line when `bootstrap.created.length === 0`, covered by a unit test in `test/setup-quiet-install.test.ts` (pairs with R1.2, `proof-install-undo-line-quiet-summary-no-links`)
-- [ ] Both `quietSummary` undo-line variants contain zero backticks and neither `linked` nor `home` jargon (pairs with R1.3, `proof-install-undo-line-quiet-summary-clean-copy`)
-- [ ] `templates/.agents/skills/harness-init/SKILL.md` Step 6 part 1 requires listing every tracked file this run changed (or `"none"`), keeping pinned hand-back phrases intact, covered in `test/skill-harness-init.test.ts` (pairs with R2.1, `proof-install-undo-line-init-tracked-files`)
-- [ ] `templates/.agents/skills/harness-init/SKILL.md` Step 6 requires the closing message to end with the quiet-install or full-install undo line, with no banned terms in quoted questions, covered in `test/skill-harness-init.test.ts` (pairs with R2.2, `proof-install-undo-line-init-undo-lines`)
-- [ ] `.agents/skills/harness-init/SKILL.md` is byte-identical to `templates/.agents/skills/harness-init/SKILL.md` and `known-forms.json` is regenerated append-only via `pnpm gen:known-forms` (pairs with R2.3, `proof-install-undo-line-template-sync-and-forms`)
-- [ ] `pnpm build`, `pnpm test`, `pnpm lint`, `pnpm validate`, `pnpm comments`, and `pnpm score` all exit 0 (pairs with R3.1, `proof-install-undo-line-gates-pass`)
+- [x] `quietSummary` appends the links-created undo line when `bootstrap.created.length > 0`, and the plain stdout snapshot in `test/setup-quiet-install.test.ts` matches (pairs with R1.1, `proof-install-undo-line-quiet-summary-with-links`)
+- [x] `quietSummary` appends the no-links undo line when `bootstrap.created.length === 0`, covered by a unit test in `test/setup-quiet-install.test.ts` (pairs with R1.2, `proof-install-undo-line-quiet-summary-no-links`)
+- [x] Both `quietSummary` undo-line variants contain zero backticks and neither `linked` nor `home` jargon (pairs with R1.3, `proof-install-undo-line-quiet-summary-clean-copy`)
+- [x] `templates/.agents/skills/harness-init/SKILL.md` Step 6 part 1 requires listing every tracked file this run changed (or `"none"`), keeping pinned hand-back phrases intact, covered in `test/skill-harness-init.test.ts` (pairs with R2.1, `proof-install-undo-line-init-tracked-files`)
+- [x] `templates/.agents/skills/harness-init/SKILL.md` Step 6 requires the closing message to end with the quiet-install or full-install undo line, with no banned terms in quoted questions, covered in `test/skill-harness-init.test.ts` (pairs with R2.2, `proof-install-undo-line-init-undo-lines`)
+- [x] `.agents/skills/harness-init/SKILL.md` is byte-identical to `templates/.agents/skills/harness-init/SKILL.md` and `known-forms.json` is regenerated append-only via `pnpm gen:known-forms` (pairs with R2.3, `proof-install-undo-line-template-sync-and-forms`)
+- [x] `pnpm build`, `pnpm test`, `pnpm lint`, `pnpm validate`, `pnpm comments`, and `pnpm score` all exit 0 (pairs with R3.1, `proof-install-undo-line-gates-pass`)
 
 ## Eval / gates
 
