@@ -106,6 +106,20 @@ test('code-loop: independent review rounds are fresh, anchored, retry-safe, and 
   assert.match(hostOperations, /GitHub findings:[\s\S]*`commit_id`[\s\S]*`side`/);
   assert.match(hostOperations, /Bitbucket Cloud findings:[\s\S]*`inline\.path`[\s\S]*`inline\.to`/);
   assert.match(hostOperations, /Round summaries:[\s\S]*`gh pr comment`/);
+  assert.match(
+    hostOperations,
+    /Unresolved threads at closure:\*\* on Bitbucket Cloud, count only\s+non-deleted root comments \(no `parent`\) with no `resolution`/,
+  );
+  assert.match(hostOperations, /leave out\s+the loop's round summaries, which carry the run ID/);
+  assert.match(
+    hostOperations,
+    /A top-level Human or bot\s+comment that is not a round summary counts until it is resolved/,
+  );
+  assert.match(body, /Record the expected post-closure head/);
+  assert.match(body, /Only closure's own documentation commit may separate it from the reviewed head/);
+  assert.match(body, /confirm it still equals the expected post-closure head/);
+  assert.match(body, /If the head moved, the new commits have no review: do not claim merge-ready/);
+  assert.match(body, /the PR head still equals the expected post-closure head/);
   assert.match(body, /fixed and declined finding counts, reviewer model, and check status/);
   assert.match(body, /detect an existing round summary by its run ID and round number/);
   assert.match(body, /Mark it with the run ID and round number/);
@@ -119,8 +133,8 @@ test('code-loop: closure requires final batch and fresh current-head evidence, n
   const body = (await readSkill('code-loop')).body;
 
   assert.match(body, /pre-merge closure as the final batch/);
-  assert.match(body, /freshly re-read check status against the current head/);
-  assert.match(body, /reported checks are green on the current head/);
+  assert.match(body, /freshly re-read check status against that expected head/);
+  assert.match(body, /the reported checks are green on it/);
   assert.match(body, /Never merge or enable auto-merge/);
 });
 
