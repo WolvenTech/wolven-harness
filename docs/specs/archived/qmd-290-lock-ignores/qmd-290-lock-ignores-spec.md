@@ -2,7 +2,7 @@
 type: spec
 title: QMD 2.9.0 lock-file ignores
 description: Ignore the QMD 2.9.0 SQLite lock files in this repo and in what setup ships, and document 2.9.0 as the tested QMD CLI.
-status: stable
+status: deprecated
 ---
 
 # QMD 2.9.0 lock-file ignores
