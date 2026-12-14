@@ -7,7 +7,7 @@ test('skill-create-prd: passes the shared skill contract checks', async () => {
   await assertSkillBasics('create-prd');
 });
 
-test('skill-create-prd: has the five workflow steps in order', async () => {
+test('skill-create-prd: has the six workflow steps in order', async () => {
   const skill = await readSkill('create-prd');
 
   const stepHeadings = skill.headings.filter((h) => /^\d+\./.test(h));
@@ -17,6 +17,7 @@ test('skill-create-prd: has the five workflow steps in order', async () => {
     '3. Draft',
     '4. Approve',
     '5. ADR offer',
+    '6. Prototype offer',
   ]);
 });
 
@@ -56,6 +57,16 @@ test('skill-create-prd: offers the adr skill for a durable decision without trea
 
   assert.match(skill.body, /offer to record it with the `adr` skill/i);
   assert.match(skill.body, /is not the decision record/i);
+});
+
+test('skill-create-prd: offers a ui prototype for interface changes only on the human yes', async () => {
+  const skill = await readSkill('create-prd');
+  const flat = skill.body.replace(/\s+/g, ' ');
+
+  assert.match(flat, /changes a user interface or a front-end design/i);
+  assert.match(flat, /the session skill list includes `prototype`, offer one `prototype` run on its UI branch/i);
+  assert.match(flat, /Run it only on the Human's yes/);
+  assert.match(flat, /build no prototype and name `prototype` in the reply/i);
 });
 
 test('skill-create-prd: lists what it refuses', async () => {

@@ -17,6 +17,7 @@ const EXPECTED_SKILLS = [
   'code-plan',
   'code-pr',
   'code-review',
+  'orchestrate',
   'code-spec',
   'create-prd',
   'grilling',
@@ -34,7 +35,7 @@ const EXPECTED_SKILLS = [
   'wayfinder',
 ].sort();
 
-const ASK_ONLY_SKILLS = new Set(['code-pr', 'code-review', 'code-ci', 'handoff', 'harness-remove']);
+const ASK_ONLY_SKILLS = new Set(['code-pr', 'code-review', 'code-ci', 'handoff', 'harness-remove', 'orchestrate']);
 
 test('ask-only: the template skill set is exactly the expected folders', async () => {
   const entries = await readdir(skillsRoot, { withFileTypes: true });

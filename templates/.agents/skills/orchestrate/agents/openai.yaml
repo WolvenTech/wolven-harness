@@ -1,0 +1,5 @@
+interface:
+  display_name: "Orchestrate"
+  short_description: "Plan and verify work delegated to subagents"
+policy:
+  allow_implicit_invocation: false

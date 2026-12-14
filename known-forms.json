@@ -195,7 +195,9 @@
     ".agents/skills/create-prd/SKILL.md": [
       "03113971e6d49393970581a6554f3c5c027259d70c20c4463dfa90d6a2297456",
       "6b838027354029840c462e253c3664269adaaa32f60793845bda7d527b3bb08d",
+      "7470f7ac1a7d111007cbb436db06f73169cde7d2e3ff7de0faaa8c98679c2ade",
       "89823c07e748ca2ed6888d64bd0081a81ca569c9d3efe40d439ed97b9a78df4e",
+      "8a7bf582207edbcebb8d630fe0b51dd28968a9def164271b9d14f5e80a33da24",
       "dad54734417d61e5500a459241dd5decbaeda5442a8bf73a684442bd1f59811d",
       "ed49c74629e0c7ae638947b351fae69caa522fb2e7741d924976aacd4196cc7b"
     ],
@@ -388,6 +390,17 @@
     ],
     ".agents/skills/journey-map/scripts/build-map.mjs": [
       "8ffc6c3b610c4d8b04ac38650fa9e927da440b4c92796c5a9fb8b7ac8de9e088"
+    ],
+    ".agents/skills/orchestrate/SKILL.md": [
+      "c5d8d77db2371b7e5845ecbe89dc919f6e27eb0ab7fb6c8504e3f85a8c5b682e"
+    ],
+    ".agents/skills/orchestrate/agents/openai.yaml": [
+      "2bca701e3e9298e17d5301eb808223910acd039adbc0b1d54c4477681df06d5a"
+    ],
+    ".agents/skills/orchestrate/references/model-ladder.md": [
+      "05b52337a044c7ed4aa7e7ecdc66246fefb5c5be3f849791b8c668ab8b17462f",
+      "712a50251b3b0e7221b2065695327a2c5b93a07173a0e5e4e52f2575556619de",
+      "8d1bfccbb26d315bd46de1210e0a9c26e65355ec98ab6174afeb70175cc309e4"
     ],
     ".agents/skills/pragmatic-guard/SKILL.md": [
       "04364ba1c33238ef775a2ebff9b9a05dbaccb987290ff9b3bd2adc79cdc79b3c",
