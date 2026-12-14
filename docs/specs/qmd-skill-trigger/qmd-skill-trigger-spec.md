@@ -128,14 +128,14 @@ flowchart TD
 
 ### Wave 1
 
-- [ ] `proof-qmd-skill-trigger-description` PASS — `templates/.agents/skills/qmd/SKILL.md` has the exact proactive `description`, contains no `|`, and passes `assertSkillBasics('qmd')` (pairs with R1.1)
-- [ ] `proof-qmd-skill-trigger-skill-parity` PASS — `.agents/skills/qmd/SKILL.md` byte-matches the template and `AGENTS.md` Skills table `qmd` row matches the description (pairs with R1.2)
-- [ ] `proof-qmd-skill-trigger-rule-guidance` PASS — `templates/.agents/rules/qmd-first.md` replaces `Skill: \`qmd\`.` with the explicit first-search load directive and adds one worked structured `qmd query` example (`intent:`, `lex:`, `vec:`, `hyde:`) under `## Then`, item 1 (pairs with R2.1)
-- [ ] `proof-qmd-skill-trigger-rule-parity` PASS — `.agents/rules/qmd-first.md` byte-matches the template and `.cursor/rules/wolven-qmd-first.mdc` matches the rule body while keeping `alwaysApply: true` frontmatter (pairs with R2.2)
-- [ ] `proof-qmd-skill-trigger-rule-invariants` PASS — `test/quiet-install-qmd.test.ts`, `test/rules-frontmatter.test.ts`, `test/doctor-runtime.test.ts`, and `test/skill-qmd-empty-index.test.ts` all pass unchanged (pairs with R2.3)
-- [ ] `proof-qmd-skill-trigger-known-forms` PASS — `known-forms.json` regenerated append-only via `pnpm gen:known-forms`, preserving prior hashes and adding new full + quiet-mapped forms (pairs with R3.1)
-- [ ] `proof-qmd-skill-trigger-upgrade-drift` PASS — `test/doctor-drift.test.ts` proves prior forms of `qmd/SKILL.md` and `qmd-first.md` report `doctor-drift-stale` (not `doctor-drift-edited`), local edits report `doctor-drift-edited`, and refreshed copies report clean (pairs with R3.2)
-- [ ] `proof-qmd-skill-trigger-repo-gates` PASS — `pnpm build`, `pnpm test`, `pnpm lint`, `pnpm validate`, `pnpm comments`, and `pnpm score` all exit 0 (pairs with R4.1)
+- [x] `proof-qmd-skill-trigger-description` PASS — `templates/.agents/skills/qmd/SKILL.md` has the exact proactive `description`, contains no `|`, and passes `assertSkillBasics('qmd')` (pairs with R1.1)
+- [x] `proof-qmd-skill-trigger-skill-parity` PASS — `.agents/skills/qmd/SKILL.md` byte-matches the template and `AGENTS.md` Skills table `qmd` row matches the description (pairs with R1.2)
+- [x] `proof-qmd-skill-trigger-rule-guidance` PASS — `templates/.agents/rules/qmd-first.md` replaces `Skill: \`qmd\`.` with the explicit first-search load directive and adds one worked structured `qmd query` example (`intent:`, `lex:`, `vec:`, `hyde:`) under `## Then`, item 1 (pairs with R2.1)
+- [x] `proof-qmd-skill-trigger-rule-parity` PASS — `.agents/rules/qmd-first.md` byte-matches the template and `.cursor/rules/wolven-qmd-first.mdc` matches the rule body while keeping `alwaysApply: true` frontmatter (pairs with R2.2)
+- [x] `proof-qmd-skill-trigger-rule-invariants` PASS — `test/quiet-install-qmd.test.ts`, `test/rules-frontmatter.test.ts`, `test/doctor-runtime.test.ts`, and `test/skill-qmd-empty-index.test.ts` all pass unchanged (pairs with R2.3)
+- [x] `proof-qmd-skill-trigger-known-forms` PASS — `known-forms.json` regenerated append-only via `pnpm gen:known-forms`, preserving prior hashes and adding new full + quiet-mapped forms (pairs with R3.1)
+- [x] `proof-qmd-skill-trigger-upgrade-drift` PASS — `test/doctor-drift.test.ts` proves prior forms of `qmd/SKILL.md` and `qmd-first.md` report `doctor-drift-stale` (not `doctor-drift-edited`), local edits report `doctor-drift-edited`, and refreshed copies report clean (pairs with R3.2)
+- [x] `proof-qmd-skill-trigger-repo-gates` PASS — `pnpm build`, `pnpm test`, `pnpm lint`, `pnpm validate`, `pnpm comments`, and `pnpm score` all exit 0 (pairs with R4.1)
 
 ## Eval / gates
 
