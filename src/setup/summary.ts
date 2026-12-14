@@ -224,8 +224,8 @@ export const QUIET_INSTALL_DESCRIPTION = 'The harness lives in .wolven-harness/,
 export function quietSummary(apply: StepResult, bootstrap: BootstrapResult, runtimes: Runtime[]): Summary {
   const undoLine =
     bootstrap.created.length > 0
-      ? 'To remove: run wolven-harness uninstall, or delete .wolven-harness/, .wolven-harness.json, and the links listed above.'
-      : 'To remove: run wolven-harness uninstall, or delete .wolven-harness/ and .wolven-harness.json.';
+      ? 'To remove: run wolven-harness uninstall (check the manifest for global skills before confirming), or save .wolven-harness/docs/ first and delete .wolven-harness/, .wolven-harness.json, and the links listed above.'
+      : 'To remove: run wolven-harness uninstall (check the manifest for global skills before confirming), or save .wolven-harness/docs/ first and delete .wolven-harness/, .wolven-harness.json, and any harness links.';
   return {
     done: [
       'Quiet install',
