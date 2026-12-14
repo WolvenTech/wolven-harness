@@ -29,6 +29,21 @@ test('setup-skill-sets: default without a terminal installs core and ship', asyn
   assert.match(result.stdout, new RegExp(`✔ ${CORE_AND_SHIP} skills \\(core, ship\\) and 5 rules in \\.agents/`));
 });
 
+test('setup-skill-sets: ship installs code-loop beside orchestrate for every supported runtime', async () => {
+  const runtimes = ['claude', 'codex', 'cursor', 'antigravity'] as const;
+  const dir = await makeRepo({}, { git: true, layout: 'home' });
+
+  const result = await run(['setup', '--git-host', 'gh', '--runtimes', runtimes.join(','), '--skills', 'ship'], {
+    cwd: dir,
+  });
+
+  assert.equal(result.code, 0, result.stderr);
+  assert.deepEqual((await config(dir)).runtimes, runtimes);
+  const skills = await installed(dir);
+  assert.ok(skills.includes('code-loop'));
+  assert.ok(skills.includes('orchestrate'));
+});
+
 test('setup-skill-sets: --skills none installs core only', async () => {
   const dir = await makeRepo({}, { git: true, layout: 'home' });
 
