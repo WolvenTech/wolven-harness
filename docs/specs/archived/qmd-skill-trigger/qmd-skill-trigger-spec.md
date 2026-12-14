@@ -2,12 +2,12 @@
 type: spec
 title: QMD skill trigger and structured query guidance
 description: Freeze the proactive QMD skill description, the QMD-first skill-load directive and worked structured query example, append-only known-forms regeneration, and contract/drift tests for Issue #105.
-status: stable
+status: deprecated
 ---
 
 # QMD skill trigger and structured query guidance
 
-**Source:** `docs/prds/qmd-skill-trigger/qmd-skill-trigger-prd.md` (status `stable`)
+**Source:** `docs/prds/archived/qmd-skill-trigger/qmd-skill-trigger-prd.md` (status `deprecated`)
 **Next:** After the Human approves → `code-plan` → `code-execute`, wave **1**
 **Named proof (this spec's own structural gate):** `proof-qmd-skill-trigger-spec-obligations`
 

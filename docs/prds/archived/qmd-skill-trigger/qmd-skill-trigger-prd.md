@@ -2,7 +2,7 @@
 type: prd
 title: QMD skill trigger and structured query guidance
 description: Make the QMD skill description proactive and add an explicit skill-load callout and worked structured query example to the always-applied QMD-first rule so agents use QMD instead of falling back to shell grep.
-status: stable
+status: deprecated
 ---
 
 # QMD skill trigger and structured query guidance
