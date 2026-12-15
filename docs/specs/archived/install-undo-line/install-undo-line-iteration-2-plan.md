@@ -2,12 +2,12 @@
 type: spec
 title: Undo line in setup summary and harness-init closing — iteration 2 plan
 description: Single-wave review-fix plan for PR #124 finding F3, covering harness links from earlier runs in the quiet setup undo copy and proving the two-run path.
-status: stable
+status: deprecated
 ---
 
 # Undo line in setup summary and harness-init closing — iteration 2 plan
 
-**Spec:** `docs/specs/install-undo-line/install-undo-line-iteration-2-spec.md` (status `stable`)
+**Spec:** `docs/specs/archived/install-undo-line/install-undo-line-iteration-2-spec.md` (status `stable`)
 
 ## Structural gate
 
@@ -26,7 +26,7 @@ Source review: GitHub PR #124 `pullrequestreview-6338334667` at `ed92cf3`.
 | # | Unit | Depends | Owns | Subagent | Done when |
 |---|------|---------|------|----------|-----------|
 | 01 | Cover earlier-run links in the undo copy, drop the duplicate removal step, and prove the two-run path (`F3`) | — | `src/setup/summary.ts`, `test/setup-quiet-install.test.ts` | `inline` | [x] `quietSummary` links-created branch returns the iteration 2 undo line; `quietNextSteps` has no `To drop the harness instead` step; the snapshot, unit tests, and the new `claude` then `claude,codex` CLI test pass (`proof-install-undo-line-iter2-links-created-copy`, `proof-install-undo-line-iter2-single-removal-step`, `proof-install-undo-line-iter2-two-run-cli`) |
-| 02 | **Wave 1 / ship gate and finding closeout** | 01 | `docs/specs/install-undo-line/install-undo-line-iteration-2-spec.md`, `docs/specs/install-undo-line/install-undo-line-iteration-2-plan.md` | `inline` | [x] `pnpm build && pnpm test && pnpm lint && pnpm validate && pnpm comments && pnpm score` all exit 0; spec acceptance boxes ticked; `F3` set to `fixed`; the wave committed atomically (`proof-install-undo-line-iter2-gates-pass`) |
+| 02 | **Wave 1 / ship gate and finding closeout** | 01 | `docs/specs/archived/install-undo-line/install-undo-line-iteration-2-spec.md`, `docs/specs/archived/install-undo-line/install-undo-line-iteration-2-plan.md` | `inline` | [x] `pnpm build && pnpm test && pnpm lint && pnpm validate && pnpm comments && pnpm score` all exit 0; spec acceptance boxes ticked; `F3` set to `fixed`; the wave committed atomically (`proof-install-undo-line-iter2-gates-pass`) |
 
 ## Wave stops
 

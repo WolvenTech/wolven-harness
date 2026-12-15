@@ -2,7 +2,7 @@
 type: prd
 title: Undo line in setup summary and harness-init closing
 description: Add a plain one-line undo notice to quiet setup's closing summary and require harness-init's closing hand-back to list tracked files changed and end with an undo line.
-status: stable
+status: deprecated
 ---
 
 # Undo line in setup summary and harness-init closing
@@ -90,6 +90,16 @@ Traces to goal: `harness-init`'s closing hand-back always surfaces tracked files
 - Quiet setup's numbered next steps.
 - Changes to `wolven-harness uninstall` behavior or flags.
 - Changes to the documentation site install guide.
+
+## Changed during review
+
+PR #124 went through six review iterations. The shipped result differs from this PRD in three ways:
+
+- **Install guide:** listed as out of scope, but changed. The undo lines link to its hand-removal steps, which had to handle a custom or shared harness folder and edited rules.
+- **Next steps:** listed as out of scope, but quiet setup's `To drop the harness instead` step was removed, because it repeated the undo line and left earlier links dangling.
+- **Undo line text (AC-1.1, AC-1.2, AC-2.1):** one line for every quiet install. It names `wolven-harness uninstall`, sends a shared harness folder to an agent-led plan with the `grilling` skill, and links to the guide instead of listing paths to delete.
+
+The `uninstall` behavior behind the shared-folder warning is tracked in [#125](https://github.com/WolvenTech/wolven-harness/issues/125).
 
 ## Open questions
 

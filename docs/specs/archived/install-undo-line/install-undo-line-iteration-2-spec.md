@@ -2,20 +2,20 @@
 type: spec
 title: Undo line in setup summary and harness-init closing — iteration 2
 description: Review-fix delta for PR #124 making the quiet setup undo copy cover harness links from earlier runs, dropping the conflicting next-step removal line, and proving the two-run path through the CLI.
-status: stable
+status: deprecated
 ---
 
 # Undo line in setup summary and harness-init closing — iteration 2
 
-**Source:** GitHub PR #124 review `pullrequestreview-6338334667` (commit `ed92cf3`), a delta against `docs/specs/install-undo-line/install-undo-line-iteration-1-spec.md` (status `stable`)
-**Next:** `code-plan` (`docs/specs/install-undo-line/install-undo-line-iteration-2-plan.md`), then `code-execute` (single wave)
+**Source:** GitHub PR #124 review `pullrequestreview-6338334667` (commit `ed92cf3`), a delta against `docs/specs/archived/install-undo-line/install-undo-line-iteration-1-spec.md` (status `stable`)
+**Next:** `code-plan` (`docs/specs/archived/install-undo-line/install-undo-line-iteration-2-plan.md`), then `code-execute` (single wave)
 **Named proof (this spec's own structural gate):** `proof-install-undo-line-iter2-spec-obligations`
 
 ## Repository grounding
 
 | Surface | Present today | Role for this initiative |
 |---------|----------------|--------------------------|
-| `docs/specs/install-undo-line/install-undo-line-iteration-1-spec.md` | yes (`status: stable`) | Iteration 1 delta; stays unchanged. This iteration freezes only the follow-up fix. |
+| `docs/specs/archived/install-undo-line/install-undo-line-iteration-1-spec.md` | yes (`status: stable`) | Iteration 1 delta; stays unchanged. This iteration freezes only the follow-up fix. |
 | `src/setup/runtimes.ts` | yes | `wireQuietBootstrap()` (lines 430–460) leaves a link that already points into `.wolven-harness/` out of both `created` and `skipped`, so a rerun that adds a runtime reports only the new link. Unchanged. |
 | `src/setup/summary.ts` | yes | `quietSummary()` (lines 224–239) holds the undo line. Its links-created branch says only `the links listed above`. `quietNextSteps()` (lines 242–257) adds a second removal step, `To drop the harness instead, remove .wolven-harness/, .wolven-harness.json and those links.`, with the same gap, and in the no-links branch it names no links at all. |
 | `src/setup/index.ts` | yes | Prints `quietSummary()` and then `quietNextSteps()` in one quiet setup run. Unchanged. |

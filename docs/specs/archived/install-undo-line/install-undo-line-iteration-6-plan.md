@@ -2,12 +2,12 @@
 type: spec
 title: Undo line in setup summary and harness-init closing — iteration 6 plan
 description: Single-wave review-fix plan for PR #124 finding F9, sending a shared harness folder to an agent-led removal plan in both undo lines and the install guide.
-status: stable
+status: deprecated
 ---
 
 # Undo line in setup summary and harness-init closing — iteration 6 plan
 
-**Spec:** `docs/specs/install-undo-line/install-undo-line-iteration-6-spec.md` (status `stable`)
+**Spec:** `docs/specs/archived/install-undo-line/install-undo-line-iteration-6-spec.md` (status `stable`)
 
 ## Structural gate
 

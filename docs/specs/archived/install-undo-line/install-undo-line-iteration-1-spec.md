@@ -2,20 +2,20 @@
 type: spec
 title: Undo line in setup summary and harness-init closing — iteration 1
 description: Review-fix delta for PR #124 updating quietSummary and harness-init Step 6 undo lines to warn about checking the uninstall manifest for global skills, preserving local docs, and cleaning up existing harness links on reruns.
-status: stable
+status: deprecated
 ---
 
 # Undo line in setup summary and harness-init closing — iteration 1
 
-**Source:** GitHub PR #124 review `pullrequestreview-6338198187` (commit `d80ce43`), delta against `docs/specs/install-undo-line/install-undo-line-spec.md` (status `stable`)
-**Next:** `code-plan` (`docs/specs/install-undo-line/install-undo-line-iteration-1-plan.md`) → `code-execute` (single wave)
+**Source:** GitHub PR #124 review `pullrequestreview-6338198187` (commit `d80ce43`), delta against `docs/specs/archived/install-undo-line/install-undo-line-spec.md` (status `stable`)
+**Next:** `code-plan` (`docs/specs/archived/install-undo-line/install-undo-line-iteration-1-plan.md`) → `code-execute` (single wave)
 **Named proof (this spec's own structural gate):** `proof-install-undo-line-iter1-spec-obligations`
 
 ## Repository grounding
 
 | Surface | Present today | Role for this initiative |
 |---------|----------------|--------------------------|
-| `docs/specs/install-undo-line/install-undo-line-spec.md` | yes (`status: stable`) | Base spec implemented in PR #124; remains unchanged. This iteration freezes only the review-fix delta. |
+| `docs/specs/archived/install-undo-line/install-undo-line-spec.md` | yes (`status: stable`) | Base spec implemented in PR #124; remains unchanged. This iteration freezes only the review-fix delta. |
 | `src/setup/summary.ts` | yes | `quietSummary()` (lines 224–239) returns `notes: [undoLine]`; updated in both `bootstrap.created` branches to address `F1` and `F2`. `buildSummary()` and `quietNextSteps()` stay unchanged. |
 | `src/setup/ui.ts` | yes | `plainUi` and `clackUi` render `summary.notes` as `• <line>` at the bottom of the closing summary; unchanged. |
 | `src/setup/index.ts` | yes | Calls `quietSummary()` and defines `outsideSummary()`; unchanged. |
@@ -40,7 +40,7 @@ status: stable
   - `known-forms.json` (regenerated append-only via `pnpm gen:known-forms`)
   - `test/skill-harness-init.test.ts` (updated Step 6 undo-line assertions)
 - **Out of mutate scope (unchanged):**
-  - `docs/specs/install-undo-line/install-undo-line-spec.md` and `docs/specs/install-undo-line/install-undo-line-plan.md`
+  - `docs/specs/archived/install-undo-line/install-undo-line-spec.md` and `docs/specs/archived/install-undo-line/install-undo-line-plan.md`
   - `src/setup/summary.ts` functions `buildSummary` and `quietNextSteps`
   - `src/setup/index.ts` (`outsideSummary`, `nextSteps`, `outsideNextSteps`, `runSetup`)
   - `src/setup/ui.ts` (`plainUi`, `clackUi`)
@@ -139,7 +139,7 @@ None.
 - Modifying `buildSummary`, `outsideSummary`, or `quietNextSteps` in `src/setup/summary.ts` / `src/setup/index.ts`.
 - Modifying `site/install.md` or other VitePress docs under `site/`.
 - Modifying `templates/.agents/skills/harness-init/references/**`.
-- Editing the locked base spec or plan (`docs/specs/install-undo-line/install-undo-line-spec.md`, `docs/specs/install-undo-line/install-undo-line-plan.md`).
+- Editing the locked base spec or plan (`docs/specs/archived/install-undo-line/install-undo-line-spec.md`, `docs/specs/archived/install-undo-line/install-undo-line-plan.md`).
 
 ## Pragmatic-guard refuses
 

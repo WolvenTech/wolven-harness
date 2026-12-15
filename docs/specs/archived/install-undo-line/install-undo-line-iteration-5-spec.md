@@ -2,14 +2,14 @@
 type: spec
 title: Undo line in setup summary and harness-init closing — iteration 5
 description: Review-fix delta for PR #124 warning, in both undo lines and the install guide, that a harness folder shared with project files must not be removed whole.
-status: stable
+status: deprecated
 ---
 
 # Undo line in setup summary and harness-init closing — iteration 5
 
-**Source:** GitHub PR #124 review at commit `1b74996` (verdict Needs the Human), a delta against `docs/specs/install-undo-line/install-undo-line-iteration-4-spec.md` (status `stable`)
+**Source:** GitHub PR #124 review at commit `1b74996` (verdict Needs the Human), a delta against `docs/specs/archived/install-undo-line/install-undo-line-iteration-4-spec.md` (status `stable`)
 **Human decision (2026-12-15):** make this small copy fix, and track the root cause in [#125](https://github.com/WolvenTech/wolven-harness/issues/125).
-**Next:** `code-plan` (`docs/specs/install-undo-line/install-undo-line-iteration-5-plan.md`), then `code-execute` (single wave)
+**Next:** `code-plan` (`docs/specs/archived/install-undo-line/install-undo-line-iteration-5-plan.md`), then `code-execute` (single wave)
 **Named proof (this spec's own structural gate):** `proof-install-undo-line-iter5-spec-obligations`
 
 ## Repository grounding

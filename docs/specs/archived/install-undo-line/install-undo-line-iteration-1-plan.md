@@ -2,12 +2,12 @@
 type: spec
 title: Undo line in setup summary and harness-init closing — iteration 1 plan
 description: Single-wave review-fix execution plan for PR #124 findings F1 and F2 updating quietSummary, harness-init Step 6, known-forms.json, and tests.
-status: stable
+status: deprecated
 ---
 
 # Undo line in setup summary and harness-init closing — iteration 1 plan
 
-**Spec:** `docs/specs/install-undo-line/install-undo-line-iteration-1-spec.md` (status `stable`)
+**Spec:** `docs/specs/archived/install-undo-line/install-undo-line-iteration-1-spec.md` (status `stable`)
 
 ## Structural gate
 
@@ -28,7 +28,7 @@ Source review: GitHub PR #124 `pullrequestreview-6338198187` at `d80ce43`.
 |---|------|---------|------|----------|-----------|
 | 01 | Update `quietSummary` undo lines and quiet-install tests (`F1`, `F2`) | — | `src/setup/summary.ts`, `test/setup-quiet-install.test.ts` | `spawn` | [x] `quietSummary` returns `To remove: run wolven-harness uninstall (check the manifest for global skills before confirming), or save .wolven-harness/docs/ first and delete .wolven-harness/, .wolven-harness.json, and the links listed above.` when `bootstrap.created.length > 0` and `To remove: run wolven-harness uninstall (check the manifest for global skills before confirming), or save .wolven-harness/docs/ first and delete .wolven-harness/, .wolven-harness.json, and any harness links.` when `bootstrap.created.length === 0`, as the sole and final entry of `notes` with zero backticks and zero `linked`/`home` jargon; plain stdout snapshot and unit tests for both branches (including a rerun case with an existing bootstrap link in `bootstrap.skipped` and empty `bootstrap.created`) pass in `test/setup-quiet-install.test.ts` alongside unchanged `test/setup-quiet-output.test.ts` (`proof-install-undo-line-iter1-quiet-summary-with-links`, `proof-install-undo-line-iter1-quiet-summary-rerun-no-links`) |
 | 02 | Update `harness-init` Step 6 undo lines, sync mirror, regenerate `known-forms.json`, and update skill tests (`F1`, `F2`) | — | `templates/.agents/skills/harness-init/SKILL.md`, `.agents/skills/harness-init/SKILL.md`, `known-forms.json`, `test/skill-harness-init.test.ts` | `spawn` | [x] Step 6 in `templates/.agents/skills/harness-init/SKILL.md` ends with ``To remove: run `wolven-harness uninstall` (check the manifest for global skills before confirming), or move any docs to keep out of `.wolven-harness/docs/` first and delete `.wolven-harness/`, `.wolven-harness.json`, the harness symlinks, and the lines listed above.`` for a quiet install and `To remove: save any local docs you want to keep, revert the tracked files listed above, and delete the untracked harness files.` for a full install, preserving Step 6 part 1 tracked-files reporting, pinned three-part hand-back phrases, `Nothing starts without a yes`, zero banned terms in double-quoted questions, and zero `lean` wording in Workflow; `.agents/skills/harness-init/SKILL.md` is byte-identical to the template; `pnpm gen:known-forms` updates `known-forms.json` append-only; `test/skill-harness-init.test.ts`, `test/quiet-install-copy.test.ts`, `test/skill-copies.test.ts`, and `test/known-forms.test.ts` pass (`proof-install-undo-line-iter1-init-undo-lines`, `proof-install-undo-line-iter1-template-sync-and-forms`) |
-| 03 | **Wave 1 / ship gate & finding closeout** | 01, 02 | `docs/specs/install-undo-line/install-undo-line-iteration-1-spec.md`, `docs/specs/install-undo-line/install-undo-line-iteration-1-plan.md` | `inline` | [x] `pnpm build && pnpm test && pnpm lint && pnpm validate && pnpm comments && pnpm score` all exit 0; all Wave 1 acceptance checkboxes in `docs/specs/install-undo-line/install-undo-line-iteration-1-spec.md` are ticked; Execution / resume section below is populated; every finding (`F1`, `F2`) in the Finding → Unit map is re-reported as `fixed`; wave is committed atomically (`proof-install-undo-line-iter1-gates-pass`) |
+| 03 | **Wave 1 / ship gate & finding closeout** | 01, 02 | `docs/specs/archived/install-undo-line/install-undo-line-iteration-1-spec.md`, `docs/specs/archived/install-undo-line/install-undo-line-iteration-1-plan.md` | `inline` | [x] `pnpm build && pnpm test && pnpm lint && pnpm validate && pnpm comments && pnpm score` all exit 0; all Wave 1 acceptance checkboxes in `docs/specs/archived/install-undo-line/install-undo-line-iteration-1-spec.md` are ticked; Execution / resume section below is populated; every finding (`F1`, `F2`) in the Finding → Unit map is re-reported as `fixed`; wave is committed atomically (`proof-install-undo-line-iter1-gates-pass`) |
 
 ## Wave stops
 
@@ -56,7 +56,7 @@ Units `01` and `02` are parallel-safe because their `Owns` sets are strictly dis
 | Field | Value |
 |-------|-------|
 | Unit identifier | 01 — Update `quietSummary` undo lines and quiet-install tests (Iteration 1 Wave 1, parallel with 02) |
-| Spec/plan paths | `docs/specs/install-undo-line/install-undo-line-iteration-1-spec.md` / `docs/specs/install-undo-line/install-undo-line-iteration-1-plan.md` |
+| Spec/plan paths | `docs/specs/archived/install-undo-line/install-undo-line-iteration-1-spec.md` / `docs/specs/archived/install-undo-line/install-undo-line-iteration-1-plan.md` |
 | Obligation / proof status | I1-R1.1, I1-R1.2 — done (32/32 targeted tests, `biome check`, `comments: ok`, `validate: ok`) |
 | `HEAD` commit | `8520b2f` |
 | `git status` summary | dirty — Unit 01 Owns modified, pending wave commit |
@@ -68,7 +68,7 @@ Units `01` and `02` are parallel-safe because their `Owns` sets are strictly dis
 | Field | Value |
 |-------|-------|
 | Unit identifier | 02 — Update `harness-init` Step 6 undo lines, sync mirror, regenerate `known-forms.json`, and update skill tests (Iteration 1 Wave 1, parallel with 01) |
-| Spec/plan paths | `docs/specs/install-undo-line/install-undo-line-iteration-1-spec.md` / `docs/specs/install-undo-line/install-undo-line-iteration-1-plan.md` |
+| Spec/plan paths | `docs/specs/archived/install-undo-line/install-undo-line-iteration-1-spec.md` / `docs/specs/archived/install-undo-line/install-undo-line-iteration-1-plan.md` |
 | Obligation / proof status | I1-R2.1, I1-R2.2 — done (49/49 targeted tests, `pnpm gen:known-forms`, `biome check`, `comments: ok`, `validate: ok`) |
 | `HEAD` commit | `8520b2f` |
 | `git status` summary | dirty — Unit 02 Owns modified, pending wave commit |
@@ -80,9 +80,9 @@ Units `01` and `02` are parallel-safe because their `Owns` sets are strictly dis
 | Field | Value |
 |-------|-------|
 | Unit identifier | 03 — Wave 1 / ship gate & finding closeout (Iteration 1 Wave 1 complete) |
-| Spec/plan paths | `docs/specs/install-undo-line/install-undo-line-iteration-1-spec.md` / `docs/specs/install-undo-line/install-undo-line-iteration-1-plan.md` |
+| Spec/plan paths | `docs/specs/archived/install-undo-line/install-undo-line-iteration-1-spec.md` / `docs/specs/archived/install-undo-line/install-undo-line-iteration-1-plan.md` |
 | Obligation / proof status | I1-R1.1–I1-R3.1 — done (`pnpm build`, `pnpm test` 1,211/1,211, `pnpm lint`, `pnpm validate` 64 claims, `pnpm comments`, `pnpm score` L3 100%; `F1`: fixed, `F2`: fixed) |
 | `HEAD` commit | `8520b2f` |
 | `git status` summary | dirty — Iteration 1 Wave 1 Owns + spec acceptance ticks + plan completion marks ready for atomic commit |
-| Intended diff scope | `src/setup/summary.ts`, `test/setup-quiet-install.test.ts`, `templates/.agents/skills/harness-init/SKILL.md`, `.agents/skills/harness-init/SKILL.md`, `known-forms.json`, `test/skill-harness-init.test.ts`, `docs/specs/install-undo-line/install-undo-line-iteration-1-spec.md`, `docs/specs/install-undo-line/install-undo-line-iteration-1-plan.md` |
+| Intended diff scope | `src/setup/summary.ts`, `test/setup-quiet-install.test.ts`, `templates/.agents/skills/harness-init/SKILL.md`, `.agents/skills/harness-init/SKILL.md`, `known-forms.json`, `test/skill-harness-init.test.ts`, `docs/specs/archived/install-undo-line/install-undo-line-iteration-1-spec.md`, `docs/specs/archived/install-undo-line/install-undo-line-iteration-1-plan.md` |
 | Decision on every discrepancy | none |

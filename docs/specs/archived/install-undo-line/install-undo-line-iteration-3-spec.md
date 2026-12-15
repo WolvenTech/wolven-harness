@@ -2,14 +2,14 @@
 type: spec
 title: Undo line in setup summary and harness-init closing — iteration 3
 description: Review-fix delta for PR #124 replacing the inline manual-removal recipe with the uninstall command and a link to the install guide's hand-removal steps, so the undo copy names no fixed path and loses no edited file.
-status: stable
+status: deprecated
 ---
 
 # Undo line in setup summary and harness-init closing — iteration 3
 
-**Source:** GitHub PR #124 review at commit `00b8a3c` (verdict Needs the Human), a delta against `docs/specs/install-undo-line/install-undo-line-iteration-2-spec.md` (status `stable`)
+**Source:** GitHub PR #124 review at commit `00b8a3c` (verdict Needs the Human), a delta against `docs/specs/archived/install-undo-line/install-undo-line-iteration-2-spec.md` (status `stable`)
 **Human decision (2026-12-14):** end both closings with the uninstall command and a link to the guide's "Remove it by hand" steps, not an inline file list.
-**Next:** `code-plan` (`docs/specs/install-undo-line/install-undo-line-iteration-3-plan.md`), then `code-execute` (single wave)
+**Next:** `code-plan` (`docs/specs/archived/install-undo-line/install-undo-line-iteration-3-plan.md`), then `code-execute` (single wave)
 **Named proof (this spec's own structural gate):** `proof-install-undo-line-iter3-spec-obligations`
 
 ## Repository grounding

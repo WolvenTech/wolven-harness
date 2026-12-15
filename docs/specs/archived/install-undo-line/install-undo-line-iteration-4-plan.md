@@ -2,12 +2,12 @@
 type: spec
 title: Undo line in setup summary and harness-init closing — iteration 4 plan
 description: Single-wave review-fix plan for PR #124 findings F6 and F7, fixing the install guide's removal steps for a custom harness folder and naming edited rules in both undo lines.
-status: stable
+status: deprecated
 ---
 
 # Undo line in setup summary and harness-init closing — iteration 4 plan
 
-**Spec:** `docs/specs/install-undo-line/install-undo-line-iteration-4-spec.md` (status `stable`)
+**Spec:** `docs/specs/archived/install-undo-line/install-undo-line-iteration-4-spec.md` (status `stable`)
 
 ## Structural gate
 

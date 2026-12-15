@@ -2,12 +2,12 @@
 type: spec
 title: Undo line in setup summary and harness-init closing — iteration 5 plan
 description: Single-wave review-fix plan for PR #124 finding F8, warning about project files in a shared harness folder in both undo lines and the install guide.
-status: stable
+status: deprecated
 ---
 
 # Undo line in setup summary and harness-init closing — iteration 5 plan
 
-**Spec:** `docs/specs/install-undo-line/install-undo-line-iteration-5-spec.md` (status `stable`)
+**Spec:** `docs/specs/archived/install-undo-line/install-undo-line-iteration-5-spec.md` (status `stable`)
 
 ## Structural gate
 

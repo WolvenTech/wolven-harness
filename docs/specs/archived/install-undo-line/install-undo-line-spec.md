@@ -2,12 +2,12 @@
 type: spec
 title: Undo line in setup summary and harness-init closing
 description: Add a plain one-line undo notice to quietSummary notes and require harness-init's Step 6 hand-back to list tracked files changed and end with an undo line.
-status: stable
+status: deprecated
 ---
 
 # Undo line in setup summary and harness-init closing
 
-**Source:** `docs/prds/install-undo-line/install-undo-line-prd.md` (status `stable`)
+**Source:** `docs/prds/archived/install-undo-line/install-undo-line-prd.md` (status `stable`)
 **Next:** `code-plan` → `code-execute` (single wave)
 **Named proof (this spec's own structural gate):** `proof-install-undo-line-spec-obligations`
 

@@ -2,14 +2,14 @@
 type: spec
 title: Undo line in setup summary and harness-init closing — iteration 4
 description: Review-fix delta for PR #124 making the install guide's removal steps read the configured harness folder, and warning in both undo lines and the guide to copy edited rules as well as skills before uninstall.
-status: stable
+status: deprecated
 ---
 
 # Undo line in setup summary and harness-init closing — iteration 4
 
-**Source:** GitHub PR #124 review at commit `8c2dd13` (verdict Needs the Human), a delta against `docs/specs/install-undo-line/install-undo-line-iteration-3-spec.md` (status `stable`)
+**Source:** GitHub PR #124 review at commit `8c2dd13` (verdict Needs the Human), a delta against `docs/specs/archived/install-undo-line/install-undo-line-iteration-3-spec.md` (status `stable`)
 **Human decision kept (2026-12-14):** the undo line names `wolven-harness uninstall` and links the guide's "Remove it by hand" steps. The reviewer asked to keep the link and fix the guide.
-**Next:** `code-plan` (`docs/specs/install-undo-line/install-undo-line-iteration-4-plan.md`), then `code-execute` (single wave)
+**Next:** `code-plan` (`docs/specs/archived/install-undo-line/install-undo-line-iteration-4-plan.md`), then `code-execute` (single wave)
 **Named proof (this spec's own structural gate):** `proof-install-undo-line-iter4-spec-obligations`
 
 ## Repository grounding

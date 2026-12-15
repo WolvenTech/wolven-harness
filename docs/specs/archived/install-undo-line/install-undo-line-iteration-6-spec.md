@@ -2,14 +2,14 @@
 type: spec
 title: Undo line in setup summary and harness-init closing — iteration 6
 description: Review-fix delta for PR #124 sending a harness folder shared with project files to an agent-led removal plan that uses the grilling skill, instead of uninstall or whole-folder deletion.
-status: stable
+status: deprecated
 ---
 
 # Undo line in setup summary and harness-init closing — iteration 6
 
-**Source:** GitHub PR #124 review at commit `98ec0f4` (verdict Needs the Human), a delta against `docs/specs/install-undo-line/install-undo-line-iteration-5-spec.md` (status `stable`)
+**Source:** GitHub PR #124 review at commit `98ec0f4` (verdict Needs the Human), a delta against `docs/specs/archived/install-undo-line/install-undo-line-iteration-5-spec.md` (status `stable`)
 **Human decision (2026-12-15):** when the project shares the harness folder, suggest a `grilling` session so an agent can learn the surface and settle a safe uninstall with the person. Further shared-folder edge cases go to [#125](https://github.com/WolvenTech/wolven-harness/issues/125), not to another round here.
-**Next:** `code-plan` (`docs/specs/install-undo-line/install-undo-line-iteration-6-plan.md`), then `code-execute` (single wave)
+**Next:** `code-plan` (`docs/specs/archived/install-undo-line/install-undo-line-iteration-6-plan.md`), then `code-execute` (single wave)
 **Named proof (this spec's own structural gate):** `proof-install-undo-line-iter6-spec-obligations`
 
 ## Repository grounding
