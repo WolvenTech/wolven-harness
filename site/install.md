@@ -56,24 +56,41 @@ Migration is complete when validation exits 0 with no legacy warnings left and n
 
 ## Uninstall a quiet install
 
-Run the command from the repository root:
+If your project keeps its own files in the harness folder, don't run this command: the list can name only the folder around them, such as `.agents/`. See [If your project shares the harness folder](#if-your-project-shares-the-harness-folder) instead.
+
+Otherwise, run it from the repository root:
 
 ```sh
 wolven-harness uninstall
 ```
 
-It lists what it will remove and asks before removing anything. The list can include skills in your home folder, such as under `~/.claude/skills/`. A skill counts as the harness's when its `name` and `description` match the shipped skill, and its whole folder goes, even if you edited the rest of it. Skills with another name or description stay. In the harness folder, everything except `docs/` goes, including skills and rules you edited. Copy any skill or rule you changed before you confirm. If the list names your project's own files, cancel and remove the harness by hand. It keeps the harness folder's `docs/`, where your decision records (ADRs), specs and notes live. It never edits files you share with the harness, such as `AGENTS.md`, so in a terminal it then offers to install the `harness-remove` skill. Ask your agent to run that skill to clean up what is left. See [`uninstall`](./commands#uninstall) for the options.
+It lists what it will remove and asks before removing anything. The list can include skills in your home folder, such as under `~/.claude/skills/`. A skill counts as the harness's when its `name` and `description` match the shipped skill, and its whole folder goes, even if you edited the rest of it. Skills with another name or description stay. In the harness folder, everything except `docs/` goes, including skills and rules you added or edited. Copy any skill or rule you added or changed before you confirm. It keeps the harness folder's `docs/`, where your decision records (ADRs), specs and notes live. It never edits files you share with the harness, such as `AGENTS.md`, so in a terminal it then offers to install the `harness-remove` skill. Ask your agent to run that skill to clean up what is left. See [`uninstall`](./commands#uninstall) for the options.
 
 ### Remove it by hand
 
-Use these steps to check each file yourself, or to switch to a full install. Work in this order, so nothing you edited is lost.
+Use these steps to check each file yourself, or to switch to a full install. Work in this order, so nothing you edited is lost. They delete the whole harness folder, so if your project keeps its own files there, see [If your project shares the harness folder](#if-your-project-shares-the-harness-folder) instead.
 
 1. Find the harness folder: open `.wolven-harness.json` and read `harnessHome`. It names the folder that holds the harness, `.wolven-harness/` by default. If it names another folder, read that folder wherever the steps below say `.wolven-harness/`.
 2. List what setup and `harness-init` created: `.wolven-harness/`, `.wolven-harness.json`, and the symlinks that point into `.wolven-harness/`, such as `CLAUDE.local.md`, `.claude/skills/<name>`, `.claude/rules/<name>`, `.qmd` and `harness-init` in your coding agents' skills folders. `.wolven-harness/wiring.json` lists each one. Also look for the ignore lines `harness-init` added to `.gitignore` or `.git/info/exclude`, the `.claude/settings.local.json` and `.worktreeinclude` entries, a `.wolven-harness/` line in `.dockerignore`, and the harness block in `AGENTS.md` or `CLAUDE.md`.
-3. Keep a copy of any skill or rule you edited, such as a skill folder under `.wolven-harness/.agents/skills/` or a file under `.wolven-harness/.agents/rules/`.
+3. Keep a copy of any skill or rule you added or edited, such as a skill folder under `.wolven-harness/.agents/skills/` or a file under `.wolven-harness/.agents/rules/`.
 4. Move the harness docs you want to keep out of `.wolven-harness/docs/`, such as decision records (ADRs), specs and notes. Folders you left unticked in `harness-init` exist only on this machine, so nothing else holds a copy.
-5. Remove the rest: the symlinks, `.wolven-harness/`, `.wolven-harness.json`, the ignore lines and the harness block. If the harness folder also holds your project's own files, don't delete the folder: remove only what the harness added to it, such as `.agents/`, `.qmd/`, `.harness-score.json` and `wiring.json`, and check `AGENTS.md`, `.gitignore` and `docs/` before you remove them, because setup keeps any that were already there. To switch to a full install, keep `.wolven-harness.json` instead; the next section says how.
+5. Remove the rest: the symlinks, `.wolven-harness/`, `.wolven-harness.json`, the ignore lines and the harness block. To switch to a full install, keep `.wolven-harness.json` instead; [Full install](#full-install) says how.
 6. To go back to a quiet harness, run `wolven-harness setup` at the repository root again.
+
+### If your project shares the harness folder
+
+This is the case when `harnessHome` names a folder your project already used, or when your project keeps its own files in the harness folder, even deep inside `.agents/`. Running `wolven-harness uninstall` or deleting the folder would remove those files too.
+
+Plan the removal with your coding agent instead. The harness ships a `grilling` skill that asks you one question at a time until nothing is left to guess. Paste this:
+
+```text
+Use the grilling skill to plan a safe removal of the Wolven harness with me. Don't run wolven-harness uninstall, and don't delete anything until I confirm the plan.
+
+1. Read harnessHome in .wolven-harness.json to find the harness folder. The skill is in that folder, at .agents/skills/grilling/SKILL.md.
+2. Look at every file in that folder, including inside .agents/, and at the links and ignore lines that point to it. Sort them into harness files, harness files I edited, docs I may want to keep, and my project's own files.
+3. Ask me about anything you can't place.
+4. Show me the exact list of files, links and lines to remove, and what stays. Remove only what is on that list, after I say yes.
+```
 
 ## Full install
 
