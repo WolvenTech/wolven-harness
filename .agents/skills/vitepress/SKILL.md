@@ -46,7 +46,8 @@ publishes it.
 - Guide pages are markdown files under `site/`, beside `site/index.md`, and each has a `description` frontmatter field. Static files live in `site/public/`.
 - `site/.vitepress/config.ts` is the config: `base` is `/wolven-harness/`, and the sidebar is the explicit `themeConfig.sidebar` list. `site/.vitepress/theme/index.ts` extends `vitepress/theme-without-fonts` and loads `site/.vitepress/theme/custom.css`; the fonts come from the Google Fonts link in the config `head`.
 - `vitepress` `^1.6.4` is a devDependency. `pnpm docs:dev` is `vitepress dev site`, `pnpm docs:build` is `vitepress build site`, and `pnpm docs:preview` is `vitepress preview site`.
-- `pnpm docs:build` writes `site/.vitepress/dist`. `.github/workflows/pages.yml` builds and uploads that directory on a push to `main`, or by hand through `workflow_dispatch`. The repository Pages source is GitHub Actions.
+- `pnpm docs:build` writes `site/.vitepress/dist`. `.github/workflows/pages.yml` builds that directory from the latest GitHub Release's tag and deploys it after a manual `Release` run succeeds, or by hand through `workflow_dispatch`. A push to `main` publishes nothing, so the guide matches the version on npm.
+- The deploy stays out of `release.yml`: npm trusts that workflow's OIDC identity, and the site build installs dependencies. `build` and `deploy` are separate jobs, and only `deploy` has `id-token: write`. The repository Pages source is GitHub Actions.
 
 Done when: every bullet is a decision for this repo, and a reader can
 point at `site/`, `package.json`, `.github/workflows/pages.yml`, or the
@@ -62,9 +63,9 @@ repository Pages settings for each one.
 
    Done when: `package.json` still contains `"docs:build": "vitepress build site"` and `"vitepress": "^1.6.4"`.
 
-3. When the publish path is what changes, edit `.github/workflows/pages.yml` so the build step stays `pnpm docs:build` and the artifact path stays `site/.vitepress/dist`. Keep the `push` to `main` and `workflow_dispatch` triggers.
+3. When the publish path is what changes, edit `.github/workflows/pages.yml` so the build step stays `pnpm docs:build` and the artifact path stays `site/.vitepress/dist`. Keep the `workflow_run` (on `Release`) and `workflow_dispatch` triggers, and do not add `push`.
 
-   Done when: `.github/workflows/pages.yml` contains `run: pnpm docs:build`, `path: site/.vitepress/dist`, `branches: [main]`, and `workflow_dispatch`.
+   Done when: `.github/workflows/pages.yml` contains `run: pnpm docs:build`, `path: site/.vitepress/dist`, `workflows: [Release]`, and `workflow_dispatch`, and has no `push` trigger.
 
 Done when: every step above ends with a `Done when:` line whose result a
 later run can observe in a file's contents or a diff.
@@ -75,9 +76,10 @@ later run can observe in a file's contents or a diff.
 pnpm docs:build
 ```
 
-Done when: `pnpm docs:build` exits 0. CI does not build the site and a PR
-branch does not deploy, so this local build is the only check before
-merge.
+Done when: `pnpm docs:build` exits 0. The `Lint` job in
+`.github/workflows/ci.yml` runs the same build on every PR, and a PR branch
+does not deploy. The deploy builds the release's tag, so a broken page that
+reaches a tag needs another release to fix.
 
 ## Length
 

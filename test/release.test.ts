@@ -196,3 +196,27 @@ test('release-workflow: every job sets explicit timeout-minutes to prevent stale
     assert.ok(job['timeout-minutes'] <= 15, `${id} timeout is at most 15 minutes`);
   }
 });
+
+test('pages-deploy: the guide publishes from the latest release, never from a push to main', async () => {
+  const pages = parseYaml(await readFile(path.join(repoRoot, '.github/workflows/pages.yml'), 'utf8'));
+  const release = await readWorkflow();
+
+  assert.deepEqual(Object.keys(pages.on).sort(), ['workflow_dispatch', 'workflow_run']);
+  assert.deepEqual(pages.on.workflow_run, { workflows: [release.name], types: ['completed'], branches: ['main'] });
+
+  const { build, deploy } = pages.jobs;
+  // why: a push also completes a Release run, so the build must tell the two apart.
+  assert.match(String(build.if), /workflow_run\.event == 'workflow_dispatch'/);
+  assert.match(String(build.if), /workflow_run\.conclusion == 'success'/);
+  const find = build.steps.find((s: Record<string, any>) => s.id === 'release');
+  assert.match(String(find?.run), /gh release view --json tagName/);
+  const checkout = build.steps.find((s: Record<string, any>) => String(s.uses ?? '').startsWith('actions/checkout@'));
+  assert.equal(checkout?.with?.ref, 'refs/tags/${{ steps.release.outputs.tag }}');
+
+  // invariant: the job that installs dependencies can never mint an OIDC token.
+  assert.deepEqual(pages.permissions, { contents: 'read' });
+  assert.equal(build.permissions, undefined);
+  assert.equal(deploy.needs, 'build');
+  assert.deepEqual(deploy.permissions, { pages: 'write', 'id-token': 'write' });
+  assert.ok(!deploy.steps.some((s: Record<string, any>) => s.run), 'the deploy job runs no project code');
+});

@@ -1,32 +1,42 @@
 # Deploy the VitePress site to GitHub Pages.
-# why: a push to main is the only automatic publish. The github-pages
-# environment stays limited to the default branch, so a PR branch does not deploy.
+# why: the guide describes the version people can install, so it is published
+# from the latest GitHub Release, never from unreleased work on main.
 name: Deploy GitHub Pages
 
 on:
-  push:
+  # why: the Release workflow creates its Release with GITHUB_TOKEN, which never
+  # triggers `on: release`, and a job inside release.yml would give the site
+  # build's workflow the identity npm trusts to publish.
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
     branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: false
 
 jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  build:
+    # why: a push to main also runs Release, but only to refresh the release PR.
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.event == 'workflow_dispatch' && github.event.workflow_run.conclusion == 'success') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
+      - name: Find the latest release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag=$(gh release view --json tagName --jq .tagName)
+          test -n "$tag"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ steps.release.outputs.tag }}
 
       - uses: pnpm/action-setup@v6
         with:
@@ -44,13 +54,29 @@ jobs:
       - name: Build the site
         run: pnpm docs:build
 
-      - name: Setup Pages
-        uses: actions/configure-pages@v6
-
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
         with:
           path: site/.vitepress/dist
+
+  # hazard: deploy-pages fails at once when the artifact list lags behind the
+  # upload, which happened when both ran back to back in one job.
+  deploy:
+    needs: build
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - name: Setup Pages
+        uses: actions/configure-pages@v6
 
       - name: Deploy to GitHub Pages
         id: deployment
