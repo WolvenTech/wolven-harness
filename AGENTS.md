@@ -23,7 +23,7 @@ pnpm score      # harness-score --min-level 3, with drops in .harness-score.json
 - `test/` — `node:test` suites, run in-process against `src/` via `tsx` (no build required).
 - `CONTRIBUTING.md` — contributor entry point: requirements, the local gate, and the PR rules.
 - `assets/` — the Wolven marks the `README.md` header embeds; outside `"files"`, so they do not ship.
-- `site/` — the VitePress source for the GitHub Pages guide; `pnpm docs:build` builds it, and `.github/workflows/pages.yml` deploys it on push to `main`, so the repo's Pages source must be set to GitHub Actions.
+- `site/` — the VitePress source for the GitHub Pages guide; `pnpm docs:build` builds it, and `.github/workflows/pages.yml` deploys it from the latest release's tag after a manual `Release` run succeeds, never from unreleased `main`, so the repo's Pages source must be set to GitHub Actions.
 
 ## Rules
 

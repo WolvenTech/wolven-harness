@@ -46,6 +46,7 @@ test('pr-gate: the lint job builds, validates the harness, checks comments on fu
     'pnpm validate',
     'pnpm comments',
     'pnpm score',
+    'pnpm docs:build',
   ]);
 
   const checkout = job.steps.find((s: Record<string, any>) => String(s.uses ?? '').startsWith('actions/checkout@'));

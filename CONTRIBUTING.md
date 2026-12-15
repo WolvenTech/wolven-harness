@@ -92,8 +92,8 @@ Every pull request runs the same gate you just ran locally, on Linux, as
 parallel jobs:
 
 - Title checks the PR title.
-- Lint runs `pnpm lint`, `pnpm validate`, `pnpm comments` and `pnpm score` on
-  Node 22.
+- Lint runs `pnpm lint`, `pnpm validate`, `pnpm comments`, `pnpm score` and
+  `pnpm docs:build` on Node 22.
 - Test runs `pnpm test` on Node 22 and 24.
 - Package packs the tarball, installs it into an empty repo, and runs `setup`,
   `validate` and `harness:score` there.

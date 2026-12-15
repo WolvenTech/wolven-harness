@@ -10,12 +10,12 @@ Maintainer notes for getting a change from a merged PR to a published version of
 
 1. **PRs land on `main`.** CI runs build, test, validate, and comments. PRs squash-merge, so the PR title becomes the commit on `main`.
 2. **release-please keeps a release PR open.** On every push to `main`, it updates that PR with the next version and the changelog. The release branch is regenerated from the head of `main` and force-pushed even when the changelog does not change, because `main` will not merge an out-of-date branch.
-3. **A maintainer merges the release PR**, then **runs the `release` workflow by hand**. That run creates the tag and the GitHub Release, and publishes to npm.
+3. **A maintainer merges the release PR**, then **runs the `release` workflow by hand**. That run creates the tag and the GitHub Release, and publishes to npm. When it succeeds, the **Deploy GitHub Pages** workflow publishes this guide from the new tag.
 
 **Stability.** From 0.3.0 the public contract is stable: commands, flags, exit codes, finding codes, and the `.wolven-harness.json` schema (see the [CLI reference](./commands)). Breaking changes require a minor version bump while below 1.0.
 
 ::: warning Nothing publishes on its own
-A push to `main` does not create the GitHub Release and does not publish. Merging the release PR doesn't either. Only the manual `release` run creates the tag and the GitHub Release, and publishes.
+A push to `main` does not create the GitHub Release and does not publish. Merging the release PR doesn't either. Only the manual `release` run creates the tag and the GitHub Release, and publishes. This guide follows the same rule, so it always describes the latest release.
 :::
 
 ## PR titles and version bumps
@@ -43,11 +43,14 @@ PR titles must be [Conventional Commits](https://www.conventionalcommits.org/). 
    npm view @wolven-tech/harness version
    ```
 
+   Also check that the **Deploy GitHub Pages** run passed.
+
 ## If publishing fails
 
 | Situation | What to do |
 | --- | --- |
 | The GitHub Release exists but the publish job failed | Set **tag** to that release's tag, for example `v0.2.0`, and run the `release` workflow by hand again. The run checks that the release is published, not a draft, before it publishes. |
+| npm has the new version but the guide is still the old one | Actions → **Deploy GitHub Pages** → **Run workflow**, on `main`. It publishes the guide from the latest release, and fails if npm does not have that version yet. |
 | The version is already on npm | You can't republish a version. Merge the fix and release the next patch. |
 
 ## One-time npm setup
