@@ -1,6 +1,6 @@
 # Deploy the VitePress site to GitHub Pages.
 # why: the guide describes the version people can install, so it is published
-# from the latest GitHub Release, never from unreleased work on main.
+# from the latest GitHub Release once npm has it, never from unreleased work on main.
 name: Deploy GitHub Pages
 
 on:
@@ -16,6 +16,13 @@ on:
 permissions:
   contents: read
 
+# invariant: one run at a time from picking the release to deploying it, so a
+# slow run can never put an older guide over a newer one. A run that publishes
+# nothing gets its own group, or it would cancel a deploy waiting in the queue.
+concurrency:
+  group: ${{ (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.event == 'workflow_dispatch' && github.event.workflow_run.conclusion == 'success')) && 'pages' || format('pages-skipped-{0}', github.run_id) }}
+  cancel-in-progress: false
+
 jobs:
   build:
     # why: a push to main also runs Release, but only to refresh the release PR.
@@ -23,7 +30,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - name: Find the latest release
+      # why: a Release whose npm publish failed is not installable yet. A fresh
+      # publish can take a moment to show up in the registry, so this waits.
+      - name: Find the latest release and wait for it on npm
         id: release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -31,7 +40,17 @@ jobs:
         run: |
           tag=$(gh release view --json tagName --jq .tagName)
           test -n "$tag"
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          for attempt in $(seq 1 12); do
+            published=$(npm view @wolven-tech/harness dist-tags.latest --prefer-online || true)
+            if [ "v$published" = "$tag" ]; then
+              echo "tag=$tag" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "Attempt $attempt: npm has ${published:-nothing}, the latest release is $tag"
+            sleep 15
+          done
+          echo "::error::$tag is not the latest version on npm, so the guide was not published"
+          exit 1
 
       - name: Checkout
         uses: actions/checkout@v7
@@ -71,9 +90,6 @@ jobs:
     permissions:
       pages: write
       id-token: write
-    concurrency:
-      group: pages
-      cancel-in-progress: false
     steps:
       - name: Setup Pages
         uses: actions/configure-pages@v6

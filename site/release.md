@@ -50,7 +50,7 @@ PR titles must be [Conventional Commits](https://www.conventionalcommits.org/). 
 | Situation | What to do |
 | --- | --- |
 | The GitHub Release exists but the publish job failed | Set **tag** to that release's tag, for example `v0.2.0`, and run the `release` workflow by hand again. The run checks that the release is published, not a draft, before it publishes. |
-| npm has the new version but the guide is still the old one | Actions → **Deploy GitHub Pages** → **Run workflow**, on `main`. It publishes the guide from the latest release. |
+| npm has the new version but the guide is still the old one | Actions → **Deploy GitHub Pages** → **Run workflow**, on `main`. It publishes the guide from the latest release, and fails if npm does not have that version yet. |
 | The version is already on npm | You can't republish a version. Merge the fix and release the next patch. |
 
 ## One-time npm setup

@@ -210,6 +210,17 @@ test('pages-deploy: the guide publishes from the latest release, never from a pu
   assert.match(String(build.if), /workflow_run\.conclusion == 'success'/);
   const find = build.steps.find((s: Record<string, any>) => s.id === 'release');
   assert.match(String(find?.run), /gh release view --json tagName/);
+  // invariant: a Release that npm does not serve yet never reaches the guide, by either trigger.
+  assert.match(String(find?.run), /npm view @wolven-tech\/harness dist-tags\.latest/);
+  assert.equal(find?.if, undefined);
+
+  // invariant: the lock covers picking the release, and only runs that publish share it.
+  assert.equal(pages.concurrency['cancel-in-progress'], false);
+  const publishes = String(build.if).replace(/^\$\{\{ | \}\}$/g, '');
+  assert.equal(
+    pages.concurrency.group,
+    `\${{ (${publishes}) && 'pages' || format('pages-skipped-{0}', github.run_id) }}`,
+  );
   const checkout = build.steps.find((s: Record<string, any>) => String(s.uses ?? '').startsWith('actions/checkout@'));
   assert.equal(checkout?.with?.ref, 'refs/tags/${{ steps.release.outputs.tag }}');
 
