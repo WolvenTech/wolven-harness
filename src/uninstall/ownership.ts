@@ -62,14 +62,19 @@ function recordedLinks(text: string): string[] | undefined {
 }
 
 /**
- * True when the text is a wiring record and one link it names really leads into the harness home.
- * why: a project's file can have the same shape, so only a link on disk proves `harness-init` wrote it.
+ * True when the text is a wiring record and one link it names really leads to something the harness shipped.
+ * why: a project's file can have the same shape, and its own links can lead into a shared
+ * home, so only a link to recognised harness content proves `harness-init` wrote the record.
  */
-async function isWiringRecord({ home, root }: Place, text: string): Promise<boolean> {
+async function isWiringRecord(place: Place, text: string): Promise<boolean> {
+  const { home, root } = place;
   for (const link of recordedLinks(text) ?? []) {
     const at = path.resolve(root, link);
     try {
-      if (homeInsideRoot(home, path.resolve(path.dirname(at), await readlink(at))) !== undefined) return true;
+      const target = homeInsideRoot(home, path.resolve(path.dirname(at), await readlink(at)));
+      if (target === undefined || target === WIRING) continue;
+      const { owned, kept } = await sortPath(place, target.split(path.sep).join('/'));
+      if (owned.length > 0 && kept.length === 0) return true;
     } catch {
       // why: a path that is missing or not a symlink proves nothing, so the next one is tried.
     }

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { appendFile, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { test } from 'node:test';
 import { pathExists } from '../src/path-exists.js';
@@ -142,11 +142,13 @@ test('proof-uninstall-shared-home-linked: project rules and hooks in a harness h
   }
 });
 
-test('proof-uninstall-shared-home-wiring: a record is removed only when a link it names leads into the harness', async () => {
+test('proof-uninstall-shared-home-wiring: a record is removed only when a link it names leads to harness content', async () => {
   const entry = { path: '.claude/skills/harness-init', outcome: 'linked' };
   const cases: Array<[unknown, boolean]> = [
     [{ entries: [entry, { path: 'CLAUDE.md', outcome: 'unwired' }] }, false],
     [{ entries: [{ path: 'src/worker.ts', outcome: 'linked' }] }, true],
+    [{ entries: [{ path: 'worker.conf', outcome: 'linked' }] }, true],
+    [{ entries: [{ path: 'self.json', outcome: 'linked' }] }, true],
     [{ entries: [{ path: 'src/worker.ts', outcome: 'built' }, entry] }, true],
     [{ entries: [{ ...entry, outcome: 'skipped' }] }, true],
     [{ entries: [entry], version: 1 }, true],
@@ -154,8 +156,10 @@ test('proof-uninstall-shared-home-wiring: a record is removed only when a link i
     [{ entries: [] }, true],
   ];
   for (const home of ['.wolven-harness', '.config', '.configs/.wolven-harness']) {
-    const root = await setUp(home, { 'src/worker.ts': 'export {};\n' });
+    const root = await setUp(home, { 'src/worker.ts': 'export {};\n', [`${home}/worker.conf`]: 'mine\n' });
     try {
+      await symlink(path.join(home, 'worker.conf'), path.join(root, 'worker.conf'));
+      await symlink(path.join(home, 'wiring.json'), path.join(root, 'self.json'));
       const file = path.join(root, home, 'wiring.json');
       for (const [record, kept] of cases) {
         await writeFile(file, JSON.stringify(record));
