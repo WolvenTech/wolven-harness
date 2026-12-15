@@ -154,7 +154,7 @@ export async function removeHarnessInstall(
   // was edited or replaced meanwhile must be judged by what it holds now.
   const checked = new Set(install.checkedFiles ?? []);
   const rels = [...checked].map((file) => path.relative(install.harnessHome, file).split(path.sep).join('/'));
-  const now = await sortHarnessFiles(install.harnessHome, rels);
+  const now = await sortHarnessFiles(install.harnessHome, install.root, rels);
   const stillOwned = new Set(now.owned);
 
   for (const artifact of artifacts) {
@@ -168,8 +168,13 @@ export async function removeHarnessInstall(
 
     try {
       const stat = await lstat(resolvedArtifact);
-      // invariant: a file recognised by content is never removed as a folder.
-      if (stat.isDirectory() && !checked.has(artifact)) {
+      // invariant: only a standalone skill is removed as a folder. Every artifact of an
+      // install is a file or a link, so a folder found at its path is the project's.
+      if (stat.isDirectory() && install.kind !== 'standalone') {
+        now.kept.push(resolvedArtifact);
+        continue;
+      }
+      if (stat.isDirectory()) {
         await rm(resolvedArtifact, { recursive: true, force: false });
       } else {
         await rm(resolvedArtifact, { force: false });

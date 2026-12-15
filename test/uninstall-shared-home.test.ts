@@ -75,7 +75,7 @@ test('proof-uninstall-shared-home-clean: an untouched install is removed whole a
     const home = path.join(root, '.wolven-harness');
     await writeFile(
       path.join(home, 'wiring.json'),
-      JSON.stringify({ entries: [{ path: 'CLAUDE.local.md', outcome: 'linked' }] }),
+      JSON.stringify({ entries: [{ path: '.claude/skills/harness-init', outcome: 'linked' }] }),
     );
     await appendFile(path.join(home, '.qmd/index.yml'), 'models:\n  embed: some-model\n');
     await writeFile(path.join(home, '.qmd/index.sqlite'), 'db');
@@ -142,28 +142,46 @@ test('proof-uninstall-shared-home-linked: project rules and hooks in a harness h
   }
 });
 
-test('proof-uninstall-shared-home-wiring: only the exact record harness-init writes is removed', async () => {
-  const entry = { path: 'CLAUDE.local.md', outcome: 'linked' };
+test('proof-uninstall-shared-home-wiring: a record is removed only when a link it names leads into the harness', async () => {
+  const entry = { path: '.claude/skills/harness-init', outcome: 'linked' };
   const cases: Array<[unknown, boolean]> = [
     [{ entries: [entry, { path: 'CLAUDE.md', outcome: 'unwired' }] }, false],
-    [{ entries: [{ path: 'src/worker.ts', outcome: 'built' }], version: 1 }, true],
-    [{ entries: [{ path: 'src/worker.ts', outcome: 'built' }] }, true],
+    [{ entries: [{ path: 'src/worker.ts', outcome: 'linked' }] }, true],
+    [{ entries: [{ path: 'src/worker.ts', outcome: 'built' }, entry] }, true],
+    [{ entries: [{ ...entry, outcome: 'skipped' }] }, true],
     [{ entries: [entry], version: 1 }, true],
     [{ entries: [{ ...entry, note: 'mine' }] }, true],
     [{ entries: [] }, true],
   ];
-  // invariant: harness-init writes the record only under .wolven-harness, so elsewhere it is the project's.
-  for (const home of ['.wolven-harness', '.config']) {
-    const root = await setUp(home);
+  for (const home of ['.wolven-harness', '.config', '.configs/.wolven-harness']) {
+    const root = await setUp(home, { 'src/worker.ts': 'export {};\n' });
     try {
       const file = path.join(root, home, 'wiring.json');
-      for (const [record, differs] of cases) {
-        const kept = differs || home === '.config';
+      for (const [record, kept] of cases) {
         await writeFile(file, JSON.stringify(record));
         const [install] = await discoverLandscape(root);
         assert.equal(install?.keptFiles.includes(file), kept, `${home} ${JSON.stringify(record)}`);
         assert.equal(install?.artifacts.includes(file), !kept, `${home} ${JSON.stringify(record)}`);
       }
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  }
+});
+
+test("proof-uninstall-shared-home-runtime: a project's files in a runtime folder used as the home survive", async () => {
+  for (const [home, file] of [
+    ['.claude', '.claude/skills/harness-init/SKILL.md'],
+    ['.cursor', '.cursor/rules/wolven-style.mdc'],
+    ['.config', '.claude/skills/harness-init/SKILL.md'],
+  ] as const) {
+    const root = await setUp(home, { [file]: '# mine\n' });
+    try {
+      const result = await run(['uninstall', '--yes'], { cwd: root });
+      assert.equal(result.code, 0, result.stderr);
+      assert.equal(await readFile(path.join(root, file), 'utf8'), '# mine\n', `${home} ${file}`);
+      const deletions = result.stdout.split('Artifacts slated for deletion:')[1]?.split('\nPreserved')[0] ?? '';
+      assert.ok(!deletions.includes(`- ${path.dirname(path.join(root, file))}\n`), `${home} ${file}`);
     } finally {
       await rm(root, { recursive: true, force: true });
     }

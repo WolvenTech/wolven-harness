@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { readdir, readFile, readlink } from 'node:fs/promises';
+import { lstat, readdir, readFile, readlink } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pathExists } from '../path-exists.js';
@@ -220,10 +220,14 @@ async function inspectDirectory(
   const hasAgentsDir = await pathExists(agentsDir);
 
   const bootstrapSymlinks: string[] = [];
+  const configuredHome = path.resolve(resolvedDir, config?.harnessHome ?? '.wolven-harness');
+  const initSource = path.join(configuredHome, '.agents', 'skills', 'harness-init');
   for (const row of RUNTIME_REGISTRY) {
     const skillsRel = row.quietInstall.skillsPath;
     const initPath = path.join(resolvedDir, skillsRel, 'harness-init');
-    if (await pathExists(initPath)) {
+    const initTarget = await safeReadlink(initPath);
+    // hazard: a project can have its own folder at this path, so only a link to the harness's copy counts.
+    if (initTarget !== undefined && path.resolve(path.dirname(initPath), initTarget) === initSource) {
       bootstrapSymlinks.push(initPath);
     }
     const skillsFull = path.join(resolvedDir, skillsRel);
@@ -312,7 +316,7 @@ async function inspectDirectory(
     try {
       // invariant: docs/ is strictly preserved and must never be slated for deletion.
       const homeEntries = (await readdir(harnessHome)).filter((name) => name !== 'docs' && name !== '.DS_Store');
-      homeFiles = await sortHarnessFiles(harnessHome, homeEntries);
+      homeFiles = await sortHarnessFiles(harnessHome, resolvedDir, homeEntries);
     } catch {
       // why: a missing or unreadable harness home has nothing to list.
     }
@@ -323,7 +327,7 @@ async function inspectDirectory(
     } catch {
       // why: an install without a skills folder has no skills to list.
     }
-    homeFiles = await sortHarnessFiles(resolvedDir, [
+    homeFiles = await sortHarnessFiles(resolvedDir, resolvedDir, [
       'WOLVEN.md',
       '.qmd',
       '.agents/rules',
@@ -381,7 +385,13 @@ async function inspectDirectory(
     }
   }
 
-  artifacts.push(...homeFiles.owned);
+  // invariant: a file sorted as kept is never deleted because another rule listed it by name.
+  const keptHere = new Set(homeFiles.kept);
+  const removable: string[] = [];
+  for (const artifact of artifacts) {
+    if (!keptHere.has(artifact) || (await lstat(artifact)).isSymbolicLink()) removable.push(artifact);
+  }
+  removable.push(...homeFiles.owned);
 
   const preservedDocs: string[] = [];
   const rootDocs = path.join(resolvedDir, 'docs');
@@ -450,10 +460,10 @@ async function inspectDirectory(
     harnessHome,
     ...(hasConfigFile ? { configPath } : {}),
     ...(config ? { config } : {}),
-    artifacts: [...new Set(artifacts)].sort(),
+    artifacts: [...new Set(removable)].sort(),
     checkedFiles: homeFiles.owned,
     wholeFolders: homeFiles.wholeFolders.sort(),
-    keptFiles: homeFiles.kept.filter((file) => !artifacts.includes(file)).sort(),
+    keptFiles: homeFiles.kept.filter((file) => !removable.includes(file)).sort(),
     preservedDocs: [...new Set(preservedDocs)].sort(),
     intertwinedFiles: [...new Set(intertwinedFiles)].sort(),
   };
