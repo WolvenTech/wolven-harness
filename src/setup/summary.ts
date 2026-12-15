@@ -225,7 +225,7 @@ export const QUIET_INSTALL_DESCRIPTION = 'The harness lives in .wolven-harness/,
  * it names no folder because the config may set another harness home.
  */
 export const QUIET_UNDO_LINE =
-  'To remove: run wolven-harness uninstall, which lists what it will remove, global skills included, and asks first; copy any skill or rule you edited before you confirm. To remove it by hand instead, follow https://wolventech.github.io/wolven-harness/install#remove-it-by-hand.';
+  'To remove: run wolven-harness uninstall, which lists what it will remove, global skills included, and asks first; copy any skill or rule you edited before you confirm, and cancel if the list names project files. To remove it by hand instead, follow https://wolventech.github.io/wolven-harness/install#remove-it-by-hand.';
 
 /** Reports the quiet scaffold and bootstrap links without implying runtime setup is complete. */
 export function quietSummary(apply: StepResult, bootstrap: BootstrapResult, runtimes: Runtime[]): Summary {

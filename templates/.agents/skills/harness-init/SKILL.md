@@ -346,7 +346,8 @@ how to remove what was just installed:
 
 - In a quiet install: "To remove: run `wolven-harness uninstall`, which lists
   what it will remove, global skills included, and asks first; copy any skill
-  or rule you edited before you confirm. To remove it by hand instead, follow
+  or rule you edited before you confirm, and cancel if the list names project
+  files. To remove it by hand instead, follow
   https://wolventech.github.io/wolven-harness/install#remove-it-by-hand."
 - In a full install: "To remove: copy any docs, skills or rules you edited,
   revert the tracked files listed above, and delete the untracked harness

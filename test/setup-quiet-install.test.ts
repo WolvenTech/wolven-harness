@@ -208,7 +208,7 @@ test('proof-install-undo-line-iter2-two-run-cli / proof-install-undo-line-iter2-
   const summary = result.stdout.split('\nNext steps:')[0].trimEnd().split('\n');
   assert.equal(
     summary.at(-1),
-    '• To remove: run wolven-harness uninstall, which lists what it will remove, global skills included, and asks first; copy any skill or rule you edited before you confirm. To remove it by hand instead, follow https://wolventech.github.io/wolven-harness/install#remove-it-by-hand.',
+    '• To remove: run wolven-harness uninstall, which lists what it will remove, global skills included, and asks first; copy any skill or rule you edited before you confirm, and cancel if the list names project files. To remove it by hand instead, follow https://wolventech.github.io/wolven-harness/install#remove-it-by-hand.',
   );
   assert.equal(result.stdout.includes('To drop the harness instead'), false);
 });
@@ -247,6 +247,15 @@ test('proof-install-undo-line-iter4-guide: the linked guide reads harnessHome fi
   assert.ok(homeStep >= 0, 'missing the harnessHome step');
   assert.ok(homeStep < byHand.indexOf('List what setup'), 'harnessHome step comes before the list of files');
   assert.match(byHand, /^1\. Find the harness folder/m);
+});
+
+test('proof-install-undo-line-iter5-shared-folder-guide: the guide keeps project files in a shared harness folder', async () => {
+  const guide = await readFile(path.join(repoRoot, 'site/install.md'), 'utf8');
+  const uninstall = guide.split('## Uninstall a quiet install')[1]?.split('### Remove it by hand')[0] ?? '';
+  const removeStep = guide.split('\n').find((line) => line.startsWith('5. Remove the rest:')) ?? '';
+  assert.match(uninstall, /If the list names your project's own files, cancel/);
+  assert.match(removeStep, /also holds your project's own files, don't delete the folder/);
+  assert.match(removeStep, /remove only what the harness added/);
 });
 
 test('proof-quiet-install-setup-rerun: fresh clone restores mapped skills with no drift', async () => {
@@ -296,7 +305,7 @@ test('proof-quiet-install-setup-wording / proof-quiet-install-setup-scope: plain
       '✔ The harness lives in .wolven-harness/, and git sees only what you pick.',
       '✔ Harness files for Claude Code in .wolven-harness/',
       '✔ harness-init symlink: .claude/skills/harness-init',
-      '• To remove: run wolven-harness uninstall, which lists what it will remove, global skills included, and asks first; copy any skill or rule you edited before you confirm. To remove it by hand instead, follow https://wolventech.github.io/wolven-harness/install#remove-it-by-hand.',
+      '• To remove: run wolven-harness uninstall, which lists what it will remove, global skills included, and asks first; copy any skill or rule you edited before you confirm, and cancel if the list names project files. To remove it by hand instead, follow https://wolventech.github.io/wolven-harness/install#remove-it-by-hand.',
       '',
       'Next steps:',
       '  1. Open your coding agent and ask it to run the harness-init skill to connect the harness.',
@@ -343,7 +352,7 @@ test('quiet next steps provide manual entry for a runtime without a skills folde
 
 test('proof-install-undo-line-quiet-summary-with-links / proof-install-undo-line-iter3-setup-line: quietSummary ends notes with the undo line when links were created', () => {
   const expected =
-    'To remove: run wolven-harness uninstall, which lists what it will remove, global skills included, and asks first; copy any skill or rule you edited before you confirm. To remove it by hand instead, follow https://wolventech.github.io/wolven-harness/install#remove-it-by-hand.';
+    'To remove: run wolven-harness uninstall, which lists what it will remove, global skills included, and asks first; copy any skill or rule you edited before you confirm, and cancel if the list names project files. To remove it by hand instead, follow https://wolventech.github.io/wolven-harness/install#remove-it-by-hand.';
   const summary = quietSummary(
     { created: ['AGENTS.md'], skipped: [] },
     {
@@ -362,7 +371,7 @@ test('proof-install-undo-line-quiet-summary-with-links / proof-install-undo-line
 
 test('proof-install-undo-line-quiet-summary-no-links / proof-install-undo-line-iter3-setup-line: quietSummary ends notes with the same undo line when bootstrap.created is empty', () => {
   const expected =
-    'To remove: run wolven-harness uninstall, which lists what it will remove, global skills included, and asks first; copy any skill or rule you edited before you confirm. To remove it by hand instead, follow https://wolventech.github.io/wolven-harness/install#remove-it-by-hand.';
+    'To remove: run wolven-harness uninstall, which lists what it will remove, global skills included, and asks first; copy any skill or rule you edited before you confirm, and cancel if the list names project files. To remove it by hand instead, follow https://wolventech.github.io/wolven-harness/install#remove-it-by-hand.';
   const rerun = quietSummary(
     { created: [], skipped: ['AGENTS.md'] },
     {
