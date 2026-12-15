@@ -29,6 +29,8 @@ jobs:
     if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.event == 'workflow_dispatch' && github.event.workflow_run.conclusion == 'success') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
     steps:
       # why: a Release whose npm publish failed is not installable yet. A fresh
       # publish can take a moment to show up in the registry, so this waits.
@@ -91,6 +93,18 @@ jobs:
       pages: write
       id-token: write
     steps:
+      # hazard: "Re-run failed jobs" skips the build and reuses its old artifact,
+      # so only this job can notice that a newer version went out in between.
+      - name: Check the built release is still the latest on npm
+        env:
+          TAG: ${{ needs.build.outputs.tag }}
+        run: |
+          published=$(npm view @wolven-tech/harness dist-tags.latest --prefer-online)
+          if [ "v$published" != "$TAG" ]; then
+            echo "::error::This run built $TAG, but npm now has $published. Start a new run instead."
+            exit 1
+          fi
+
       - name: Setup Pages
         uses: actions/configure-pages@v6
 

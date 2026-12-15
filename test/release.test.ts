@@ -229,5 +229,12 @@ test('pages-deploy: the guide publishes from the latest release, never from a pu
   assert.equal(build.permissions, undefined);
   assert.equal(deploy.needs, 'build');
   assert.deepEqual(deploy.permissions, { pages: 'write', 'id-token': 'write' });
-  assert.ok(!deploy.steps.some((s: Record<string, any>) => s.run), 'the deploy job runs no project code');
+  assert.ok(!deploy.steps.some((s: Record<string, any>) => String(s.uses).startsWith('actions/checkout@')));
+
+  // invariant: a retried deploy reuses the old artifact, so its version is checked again first.
+  assert.equal(build.outputs.tag, '${{ steps.release.outputs.tag }}');
+  const [check, ...others] = deploy.steps as Array<Record<string, any>>;
+  assert.equal(check?.env?.TAG, '${{ needs.build.outputs.tag }}');
+  assert.match(String(check?.run), /npm view @wolven-tech\/harness dist-tags\.latest/);
+  assert.ok(!others.some((s) => s.run), 'the deploy job runs no project code');
 });
