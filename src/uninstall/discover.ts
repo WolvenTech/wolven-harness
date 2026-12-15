@@ -281,7 +281,7 @@ async function inspectDirectory(
   }
 
   const artifacts: string[] = [];
-  let homeFiles: SortedFiles = { owned: [], kept: [] };
+  let homeFiles: SortedFiles = { owned: [], wholeFolders: [], kept: [] };
 
   if (hasConfigFile) {
     artifacts.push(configPath);
@@ -317,8 +317,6 @@ async function inspectDirectory(
       // why: a missing or unreadable harness home has nothing to list.
     }
   } else if (kind === 'full' || (kind === 'linked' && harnessHome === resolvedDir)) {
-    if (hasWolvenMd) artifacts.push(wolvenMd);
-
     let skillNames: string[] = [];
     try {
       skillNames = (await readdir(path.join(resolvedDir, '.agents', 'skills'))).filter(isKnownHarnessSkill);
@@ -326,6 +324,7 @@ async function inspectDirectory(
       // why: an install without a skills folder has no skills to list.
     }
     homeFiles = await sortHarnessFiles(resolvedDir, [
+      'WOLVEN.md',
       '.qmd',
       '.agents/rules',
       '.agents/hooks',
@@ -452,6 +451,7 @@ async function inspectDirectory(
     ...(hasConfigFile ? { configPath } : {}),
     ...(config ? { config } : {}),
     artifacts: [...new Set(artifacts)].sort(),
+    wholeFolders: homeFiles.wholeFolders.sort(),
     keptFiles: homeFiles.kept.filter((file) => !artifacts.includes(file)).sort(),
     preservedDocs: [...new Set(preservedDocs)].sort(),
     intertwinedFiles: [...new Set(intertwinedFiles)].sort(),
@@ -519,6 +519,7 @@ export async function discoverLandscape(
         root: resolvedRoot,
         harnessHome: resolvedRoot,
         artifacts: [...new Set(localStandalone)].sort(),
+        wholeFolders: [],
         keptFiles: [],
         preservedDocs: [],
         intertwinedFiles: [],
@@ -610,6 +611,7 @@ export async function discoverLandscape(
         root: home,
         harnessHome: home,
         artifacts: [...new Set(globalArtifacts)].sort(),
+        wholeFolders: [],
         keptFiles: [],
         preservedDocs: [],
         intertwinedFiles: [],

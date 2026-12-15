@@ -5,11 +5,14 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isQuietMapped } from '../src/setup/apply.ts';
 import { mapQuietInstallPaths } from '../src/setup/path-map.ts';
-import { renderQmdIndex } from '../src/setup/render-wolven.ts';
-import { SKILL_SETS } from '../src/setup/skill-sets.ts';
+import { parseSkillFrontmatter, renderQmdIndex, renderRouter } from '../src/setup/render-wolven.ts';
+import { SKILL_SETS, skillFolders } from '../src/setup/skill-sets.ts';
 
 /** Release tags whose templates `setup` once copied into consumer repos. */
-export const TAGS = ['v0.1.0', 'v0.1.1', 'v0.2.0', 'v0.3.0', 'v0.3.1', 'v0.3.2'];
+export const TAGS = ['v0.1.0', 'v0.1.1', 'v0.2.0', 'v0.3.0', 'v0.3.1', 'v0.3.2', 'v0.4.0'];
+
+/** The release tags whose `setup` could write a quiet install. */
+const QUIET_TAGS = new Set(['v0.4.0']);
 
 /** Where the table lives; it ships through `"files"` in `package.json`. */
 export const TABLE_PATH = 'known-forms.json';
@@ -24,8 +27,8 @@ const INSTALLED_AS = {
 /** The one template whose installed bytes depend on the skill-set choice. */
 const QMD_INDEX = '.qmd/index.yml';
 
-/** Never classified: `setup` renders it per install and `harness-init` deletes it after the fold. */
-const UNCLASSIFIED = new Set(['WOLVEN.md', 'AGENTS.md']);
+/** The router template, whose installed bytes depend on the skill-set choice and the layout. */
+const ROUTER = 'WOLVEN.md';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const defaultRoot = path.resolve(here, '..');
@@ -42,22 +45,49 @@ function setChoices() {
 
 /**
  * Adds the installed-path forms of one template file to `forms`.
- * why: only the working tree's templates (`current`) get the quiet forms and the
- * per-set `.qmd/index.yml` renders; no quiet install ever shipped from a release tag.
+ * why: only templates a quiet install could come from (`quiet`) get the quiet
+ * forms and the per-set `.qmd/index.yml` renders.
  */
-function addTemplate(forms, template, bytes, current = false) {
+function addTemplate(forms, template, bytes, quiet) {
   const installed = INSTALLED_AS[template] ?? template;
-  if (UNCLASSIFIED.has(installed)) return;
+  if (installed === ROUTER) return;
   const text = bytes.toString('utf8');
   let variants = [bytes];
-  if (installed === QMD_INDEX && current) {
+  if (installed === QMD_INDEX && quiet) {
     variants = setChoices().flatMap((sets) => [renderQmdIndex(text, sets), renderQmdIndex(text, sets, true)]);
-  } else if (installed !== QMD_INDEX && current && isQuietMapped(installed)) {
+  } else if (installed !== QMD_INDEX && quiet && isQuietMapped(installed)) {
     variants = [bytes, mapQuietInstallPaths(text)];
   }
-  for (const variant of variants) {
-    if (!forms.has(installed)) forms.set(installed, new Set());
-    forms.get(installed).add(sha256(typeof variant === 'string' ? Buffer.from(variant, 'utf8') : variant));
+  for (const variant of variants) addForm(forms, installed, variant);
+}
+
+/** Adds one installed form, given as bytes or text. */
+function addForm(forms, installed, content) {
+  if (!forms.has(installed)) forms.set(installed, new Set());
+  forms.get(installed).add(sha256(typeof content === 'string' ? Buffer.from(content, 'utf8') : content));
+}
+
+/**
+ * Adds every form of a whole template tree, given as `[template path, bytes]` pairs.
+ * The router becomes `WOLVEN.md` in a full install and `AGENTS.md` in a quiet one.
+ */
+function addTemplates(forms, files, quiet) {
+  const skills = [];
+  for (const [template, bytes] of files) {
+    addTemplate(forms, template, bytes, quiet);
+    const folder = /^\.agents\/skills\/([^/]+)\/SKILL\.md$/.exec(template)?.[1];
+    const skill = folder === undefined ? undefined : parseSkillFrontmatter(bytes.toString('utf8'));
+    if (skill !== undefined) skills.push({ folder, ...skill });
+  }
+  const router = files.find(([template]) => template === ROUTER)?.[1].toString('utf8');
+  if (router === undefined) return;
+  for (const sets of setChoices()) {
+    const chosen = skills.filter(({ folder }) => skillFolders(sets).includes(folder));
+    const full = renderRouter(router, chosen, sets);
+    addForm(forms, ROUTER, full);
+    // why: releases before the quiet install could head the skills table this way.
+    if (!quiet) addForm(forms, ROUTER, full.replace('| Skill | Description |', '| Skill | Use when |'));
+    if (quiet) addForm(forms, 'AGENTS.md', renderRouter(router, chosen, sets, true));
   }
 }
 
@@ -91,9 +121,12 @@ function walk(dir) {
 /** The forms the working tree's `templates/` writes now, as `{ installed path: [sha-256] }`. */
 export function currentForms(root = defaultRoot) {
   const forms = new Map();
-  for (const template of walk(path.join(root, 'templates'))) {
-    addTemplate(forms, template, readFileSync(path.join(root, 'templates', template)), true);
-  }
+  const dir = path.join(root, 'templates');
+  addTemplates(
+    forms,
+    walk(dir).map((template) => [template, readFileSync(path.join(dir, template))]),
+    true,
+  );
   return toTable(forms);
 }
 
@@ -127,10 +160,11 @@ export function build(root = defaultRoot) {
   for (const tag of TAGS) {
     if (!hasTag(root, tag)) continue;
     const tagForms = new Map();
-    for (const file of tagTemplates(root, tag)) {
-      const bytes = execFileSync('git', ['show', `${tag}:${file}`], { cwd: root, maxBuffer: 64 * 1024 * 1024 });
-      addTemplate(tagForms, file.slice('templates/'.length), bytes);
-    }
+    const files = tagTemplates(root, tag).map((file) => [
+      file.slice('templates/'.length),
+      execFileSync('git', ['show', `${tag}:${file}`], { cwd: root, maxBuffer: 64 * 1024 * 1024 }),
+    ]);
+    addTemplates(tagForms, files, QUIET_TAGS.has(tag));
     add(toTable(tagForms));
   }
   return toTable(forms);

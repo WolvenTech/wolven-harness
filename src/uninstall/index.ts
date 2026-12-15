@@ -83,6 +83,20 @@ function printKeptFiles(installs: DiscoveredInstall[], io: Io): void {
   }
 }
 
+/** The deletion list, with the files of a wholly harness-owned folder counted on one line. */
+function deletionLines(installs: DiscoveredInstall[]): string[] {
+  const folders = [...new Set(installs.flatMap((i) => i.wholeFolders))];
+  const counts = new Map<string, number>();
+  const lines: string[] = [];
+  for (const artifact of new Set(installs.flatMap((i) => i.artifacts))) {
+    const folder = folders.find((dir) => artifact.startsWith(dir + path.sep));
+    if (folder === undefined) lines.push(artifact);
+    else counts.set(folder, (counts.get(folder) ?? 0) + 1);
+  }
+  for (const [folder, count] of counts) lines.push(`${folder}${path.sep} (${count} file${count === 1 ? '' : 's'})`);
+  return lines.sort();
+}
+
 /** Prints the dry-run manifest of discovered installations and paths to stdout. */
 function printManifest(installs: DiscoveredInstall[], io: Io): void {
   io.stdout.write('Discovered harness installations:\n');
@@ -90,7 +104,7 @@ function printManifest(installs: DiscoveredInstall[], io: Io): void {
     io.stdout.write(`  • ${install.root} (${install.kind} layout)\n`);
   }
 
-  const artifacts = [...new Set(installs.flatMap((i) => i.artifacts))].sort();
+  const artifacts = deletionLines(installs);
   io.stdout.write('\nArtifacts slated for deletion:\n');
   if (artifacts.length === 0) {
     io.stdout.write('  (none)\n');

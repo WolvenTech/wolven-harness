@@ -5,8 +5,9 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { build, currentForms, readTable, serialize, sha256, TABLE_PATH, TAGS } from '../scripts/known-forms.mjs';
-import { applySetMarkers } from '../src/setup/render-wolven.js';
-import { SKILL_SETS } from '../src/setup/skill-sets.js';
+import { applySetMarkers, renderWolven } from '../src/setup/render-wolven.js';
+import { SKILL_SETS, type SkillSet, skillFolders } from '../src/setup/skill-sets.js';
+import type { Context } from '../src/setup/types.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -98,8 +99,13 @@ test('proof-install-experience-known-forms: every form a release tag wrote is in
   }
 });
 
-test('proof-install-experience-known-forms: the table leaves WOLVEN.md and AGENTS.md out', () => {
+test('proof-uninstall-router-forms: the table holds both routers setup renders for every skill-set choice', async () => {
   const committed = readTable(root) as Table;
-  assert.equal(committed.forms['WOLVEN.md'], undefined);
-  assert.equal(committed.forms['AGENTS.md'], undefined);
+  const ctx = { templatesDir: path.join(root, 'templates') } as Context;
+  for (const sets of [[], ['ship'], ['discovery'], ['ship', 'discovery']] as SkillSet[][]) {
+    const full = await renderWolven(ctx, skillFolders(sets), sets);
+    const quiet = await renderWolven(ctx, skillFolders(sets), sets, true);
+    assert.ok(committed.forms['WOLVEN.md']?.includes(sha256(Buffer.from(full))), `WOLVEN.md for [${sets}]`);
+    assert.ok(committed.forms['AGENTS.md']?.includes(sha256(Buffer.from(quiet))), `AGENTS.md for [${sets}]`);
+  }
 });

@@ -5,7 +5,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { discoverLandscape, isKnownHarnessSkill } from '../src/uninstall/discover.js';
-import { QUIET_ROUTER, SHIPPED_QMD_INDEX, shipped } from './helpers/shipped.js';
+import { QUIET_ROUTER, SHIPPED_QMD_INDEX, SHIPPED_WOLVEN, shipped } from './helpers/shipped.js';
 
 /**
  * Creates a temporary fixture directory populated with the given relative file mapping.
@@ -72,8 +72,8 @@ test('proof-uninstall-discover-new-landscape: quiet install with .wolven-harness
     assert.ok(install.artifacts.includes(path.join(root, '.wolven-harness.json')));
     assert.ok(install.artifacts.includes(path.join(root, '.claude/skills/harness-init')));
     assert.ok(install.artifacts.includes(path.join(root, '.cursor/rules/wolven-agents.mdc')));
-    assert.ok(install.artifacts.includes(path.join(root, '.wolven-harness/.agents')));
-    assert.ok(install.artifacts.includes(path.join(root, '.wolven-harness/.qmd')));
+    assert.ok(install.wholeFolders.includes(path.join(root, '.wolven-harness/.agents')));
+    assert.ok(install.wholeFolders.includes(path.join(root, '.wolven-harness/.qmd')));
     assert.ok(install.artifacts.includes(path.join(root, '.wolven-harness/.gitignore')));
     assert.ok(install.artifacts.includes(path.join(root, '.wolven-harness/AGENTS.md')));
 
@@ -105,7 +105,7 @@ test('proof-uninstall-discover-old-landscape: full install with root .agents, .q
       null,
       2,
     ),
-    'WOLVEN.md': '# Wolven index\n',
+    'WOLVEN.md': SHIPPED_WOLVEN,
     '.qmd/index.yml': SHIPPED_QMD_INDEX,
     '.agents/rules/comments.md': shipped('.agents/rules/comments.md'),
     '.agents/hooks/secret-paths.mjs': shipped('.agents/hooks/secret-paths.mjs'),
@@ -139,11 +139,11 @@ test('proof-uninstall-discover-old-landscape: full install with root .agents, .q
 
     assert.ok(install.artifacts.includes(path.join(root, '.wolven-harness.json')));
     assert.ok(install.artifacts.includes(path.join(root, 'WOLVEN.md')));
-    assert.ok(install.artifacts.includes(path.join(root, '.qmd')));
-    assert.ok(install.artifacts.includes(path.join(root, '.agents/rules')));
-    assert.ok(install.artifacts.includes(path.join(root, '.agents/hooks')));
-    assert.ok(install.artifacts.includes(path.join(root, '.agents/skills/adr')));
-    assert.ok(install.artifacts.includes(path.join(root, '.agents/skills/code-review')));
+    assert.ok(install.wholeFolders.includes(path.join(root, '.qmd')));
+    assert.ok(install.wholeFolders.includes(path.join(root, '.agents/rules')));
+    assert.ok(install.wholeFolders.includes(path.join(root, '.agents/hooks')));
+    assert.ok(install.wholeFolders.includes(path.join(root, '.agents/skills/adr')));
+    assert.ok(install.wholeFolders.includes(path.join(root, '.agents/skills/code-review')));
     assert.ok(install.artifacts.includes(path.join(root, '.harness-score.json')));
     assert.ok(install.artifacts.includes(path.join(root, 'CLAUDE.md')));
     assert.ok(install.artifacts.includes(path.join(root, '.claude/skills')));

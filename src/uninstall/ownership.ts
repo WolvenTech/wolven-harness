@@ -4,8 +4,10 @@ import path from 'node:path';
 import { type KnownForms, readKnownForms, sha256, withoutQmdModels } from '../known-forms.js';
 
 const QMD_INDEX = '.qmd/index.yml';
-const BLOCK_START = '<!-- wolven-harness:start -->';
-const BLOCK_END = '<!-- wolven-harness:end -->';
+const WIRING = 'wiring.json';
+
+/** Every outcome `harness-init` records in `wiring.json`. */
+const WIRING_OUTCOMES = new Set(['linked', 'merged', 'prefixed', 'skipped', 'unwired']);
 
 /** The databases QMD writes beside its index, as the shipped `.qmd/.gitignore` lists them. */
 const QMD_DATABASE = /^\.qmd\/(?:index\.sqlite|index\.yml\.lock\.sqlite|\.qmd-embed\.lock\.sqlite)[^/]*$/;
@@ -15,32 +17,38 @@ const OPAQUE_FOLDERS = new Set(['.git', 'node_modules']);
 
 /** Absolute paths in a harness folder, split by whether the harness wrote them. */
 export interface SortedFiles {
-  /** Harness files, or a folder when everything in it is the harness's. */
+  /** Harness files, one by one. */
   owned: string[];
+  /** The outermost folders that hold harness files and nothing else. */
+  wholeFolders: string[];
   /** Every other file, named one by one. */
   kept: string[];
 }
 
-/** True when the quiet router file is the harness block and nothing else. */
-function isQuietRouter(text: string): boolean {
-  const body = text.trim();
-  return (
-    body.startsWith(BLOCK_START) &&
-    body.endsWith(BLOCK_END) &&
-    body.indexOf(BLOCK_START, 1) === -1 &&
-    body.indexOf(BLOCK_END) === body.length - BLOCK_END.length
-  );
+/** True when `value` is an object with exactly the given keys. */
+function hasExactKeys(value: unknown, keys: readonly string[]): value is Record<string, unknown> {
+  if (typeof value !== 'object' || value === null) return false;
+  const actual = Object.keys(value);
+  return actual.length === keys.length && keys.every((key) => actual.includes(key));
 }
 
-/** True when the text has the shape of the record `harness-init` writes after wiring. */
+/**
+ * True when the text is exactly the record `harness-init` writes after wiring.
+ * why: the record has no fixed bytes, so any extra field, unknown outcome or empty list keeps the file.
+ */
 function isWiringRecord(text: string): boolean {
   try {
-    const record = JSON.parse(text) as { entries?: unknown } | null;
+    const record: unknown = JSON.parse(text);
     return (
-      Array.isArray(record?.entries) &&
+      hasExactKeys(record, ['entries']) &&
+      Array.isArray(record.entries) &&
+      record.entries.length > 0 &&
       record.entries.every(
-        (entry: { path?: unknown; outcome?: unknown } | null) =>
-          typeof entry?.path === 'string' && typeof entry.outcome === 'string',
+        (entry: unknown) =>
+          hasExactKeys(entry, ['path', 'outcome']) &&
+          typeof entry.path === 'string' &&
+          typeof entry.outcome === 'string' &&
+          WIRING_OUTCOMES.has(entry.outcome),
       )
     );
   } catch {
@@ -54,7 +62,7 @@ async function isHarnessFile(home: string, rel: string, known: KnownForms): Prom
   if (QMD_DATABASE.test(rel)) return isHarnessFile(home, QMD_INDEX, known);
 
   const forms = Object.hasOwn(known.forms, rel) ? known.forms[rel] : undefined;
-  if (forms === undefined && rel !== 'AGENTS.md' && rel !== 'wiring.json') return false;
+  if (forms === undefined && rel !== WIRING) return false;
 
   let bytes: Buffer;
   try {
@@ -62,39 +70,49 @@ async function isHarnessFile(home: string, rel: string, known: KnownForms): Prom
   } catch {
     return false;
   }
-  if (rel === 'AGENTS.md') return isQuietRouter(bytes.toString('utf8'));
-  if (rel === 'wiring.json') return isWiringRecord(bytes.toString('utf8'));
+  if (rel === WIRING) return isWiringRecord(bytes.toString('utf8'));
   if (forms?.includes(sha256(bytes))) return true;
 
   const bare = rel === QMD_INDEX ? withoutQmdModels(bytes) : undefined;
   return bare !== undefined && (forms?.includes(sha256(bare)) ?? false);
 }
 
-/** Sorts one path under `home`, folding a folder into one entry when all of it is the harness's. */
+/** A `SortedFiles` with empty lists for whatever `part` leaves out. */
+function sorted(part: Partial<SortedFiles> = {}): SortedFiles {
+  return { owned: [], wholeFolders: [], kept: [], ...part };
+}
+
+/** Sorts each path under `home` and joins the results. */
+async function sortPaths(home: string, rels: readonly string[], known: KnownForms): Promise<SortedFiles> {
+  const all = sorted();
+  for (const rel of rels) {
+    const one = await sortPath(home, rel, known);
+    all.owned.push(...one.owned);
+    all.wholeFolders.push(...one.wholeFolders);
+    all.kept.push(...one.kept);
+  }
+  return all;
+}
+
+/** Sorts one path under `home`, noting a folder when all of it is the harness's. */
 async function sortPath(home: string, rel: string, known: KnownForms): Promise<SortedFiles> {
   const full = path.join(home, ...rel.split('/'));
   let entries: Dirent[];
   try {
     const stat = await lstat(full);
     if (stat.isFile()) {
-      return (await isHarnessFile(home, rel, known)) ? { owned: [full], kept: [] } : { owned: [], kept: [full] };
+      return (await isHarnessFile(home, rel, known)) ? sorted({ owned: [full] }) : sorted({ kept: [full] });
     }
-    if (!stat.isDirectory() || OPAQUE_FOLDERS.has(path.basename(full))) return { owned: [], kept: [full] };
+    if (!stat.isDirectory() || OPAQUE_FOLDERS.has(path.basename(full))) return sorted({ kept: [full] });
     entries = await readdir(full, { withFileTypes: true });
   } catch (error: unknown) {
     const missing = (error as NodeJS.ErrnoException).code === 'ENOENT';
-    return { owned: [], kept: missing ? [] : [full] };
+    return sorted({ kept: missing ? [] : [full] });
   }
 
-  const sorted: SortedFiles = { owned: [], kept: [] };
-  for (const entry of entries) {
-    if (entry.name === '.DS_Store') continue;
-    const child = await sortPath(home, `${rel}/${entry.name}`, known);
-    sorted.owned.push(...child.owned);
-    sorted.kept.push(...child.kept);
-  }
-  // invariant: a folder is listed for deletion only when nothing inside it is kept.
-  return sorted.owned.length > 0 && sorted.kept.length === 0 ? { owned: [full], kept: [] } : sorted;
+  const children = entries.filter((entry) => entry.name !== '.DS_Store').map((entry) => `${rel}/${entry.name}`);
+  const folder = await sortPaths(home, children, known);
+  return folder.owned.length > 0 && folder.kept.length === 0 ? { ...folder, wholeFolders: [full] } : folder;
 }
 
 /**
@@ -103,12 +121,5 @@ async function sortPath(home: string, rel: string, known: KnownForms): Promise<S
  * the harness does not recognise, edited harness files included, is kept.
  */
 export async function sortHarnessFiles(home: string, rels: readonly string[]): Promise<SortedFiles> {
-  const known = await readKnownForms();
-  const sorted: SortedFiles = { owned: [], kept: [] };
-  for (const rel of rels) {
-    const { owned, kept } = await sortPath(home, rel, known);
-    sorted.owned.push(...owned);
-    sorted.kept.push(...kept);
-  }
-  return sorted;
+  return sortPaths(home, rels, await readKnownForms());
 }

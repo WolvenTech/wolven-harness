@@ -20,13 +20,15 @@ interface SkillFrontmatter {
  * throwing — a malformed skill folder is skipped, not fatal.
  */
 async function readSkillFrontmatter(skillMdPath: string): Promise<SkillFrontmatter | undefined> {
-  let raw: string;
   try {
-    raw = await readFile(skillMdPath, 'utf8');
+    return parseSkillFrontmatter(await readFile(skillMdPath, 'utf8'));
   } catch {
     return undefined;
   }
+}
 
+/** The `name` and `description` a `SKILL.md` text declares, when both are non-empty strings. */
+export function parseSkillFrontmatter(raw: string): SkillFrontmatter | undefined {
   const classified = classifyFrontmatter(raw);
   if (classified.kind !== 'ok') return undefined;
   const { name, description } = skillIdentity(classified.value);
@@ -67,7 +69,7 @@ export function renderQmdIndex(template: string, sets?: readonly SkillSet[], qui
 
 /**
  * Walks `templatesDir/.agents/skills/*` for each skill folder's
- * `SKILL.md`, and returns every skill's frontmatter, sorted by name. A new
+ * `SKILL.md`, and returns every skill's frontmatter. A new
  * skill folder is picked up automatically — no code change needed here.
  */
 async function collectSkills(templatesDir: string, only?: readonly string[]): Promise<SkillFrontmatter[]> {
@@ -88,14 +90,32 @@ async function collectSkills(templatesDir: string, only?: readonly string[]): Pr
     if (fm) skills.push(fm);
   }
 
-  skills.sort((a, b) => a.name.localeCompare(b.name));
   return skills;
 }
 
-function renderSkillsTable(skills: SkillFrontmatter[]): string {
+function renderSkillsTable(unsorted: readonly SkillFrontmatter[]): string {
+  const skills = [...unsorted].sort((a, b) => a.name.localeCompare(b.name));
   const header = '| Skill | Description |\n| --- | --- |';
   const rows = skills.map((s) => `| ${s.name} | ${s.description} |`);
   return [header, ...rows].join('\n');
+}
+
+/**
+ * Renders the `WOLVEN.md` template text with the given skills, for setup and known forms.
+ * A quiet install gets only the marked block, with its paths under `.wolven-harness/`.
+ */
+export function renderRouter(
+  template: string,
+  skills: readonly SkillFrontmatter[],
+  sets?: readonly SkillSet[],
+  quiet = false,
+): string {
+  const rendered = applySetMarkers(template.split(SKILLS_TABLE_PLACEHOLDER).join(renderSkillsTable(skills)), sets);
+  if (!quiet) return rendered;
+  return mapQuietInstallPaths(rendered.slice(rendered.indexOf('<!-- wolven-harness:start -->'))).replaceAll(
+    '`.harness-score.json`',
+    '`.wolven-harness/.harness-score.json`',
+  );
 }
 
 /**
@@ -114,13 +134,5 @@ export async function renderWolven(
   const templatePath = path.join(ctx.templatesDir, 'WOLVEN.md');
   const template = await readFile(templatePath, 'utf8');
 
-  const skills = await collectSkills(ctx.templatesDir, only);
-  const table = renderSkillsTable(skills);
-
-  const rendered = applySetMarkers(template.split(SKILLS_TABLE_PLACEHOLDER).join(table), sets);
-  if (!quiet) return rendered;
-  return mapQuietInstallPaths(rendered.slice(rendered.indexOf('<!-- wolven-harness:start -->'))).replaceAll(
-    '`.harness-score.json`',
-    '`.wolven-harness/.harness-score.json`',
-  );
+  return renderRouter(template, await collectSkills(ctx.templatesDir, only), sets, quiet);
 }

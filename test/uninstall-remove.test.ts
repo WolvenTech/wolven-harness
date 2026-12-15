@@ -9,7 +9,7 @@ import { pathExists } from '../src/path-exists.js';
 import { removeHarnessInstall, removeLandscapes } from '../src/uninstall/remove.js';
 import type { DiscoveredInstall } from '../src/uninstall/types.js';
 import { run } from './helpers/fixture.js';
-import { QUIET_ROUTER, SHIPPED_QMD_INDEX, shipped } from './helpers/shipped.js';
+import { QUIET_ROUTER, SHIPPED_QMD_INDEX, SHIPPED_WOLVEN, shipped } from './helpers/shipped.js';
 
 /**
  * Creates a temporary fixture directory populated with the given relative file mapping.
@@ -375,7 +375,7 @@ test('proof-uninstall-remove-old-landscape: confirmed removal removes full insta
       runtimes: ['claude'],
       layout: 'home',
     }),
-    'WOLVEN.md': '# Central Wolven Index\n',
+    'WOLVEN.md': SHIPPED_WOLVEN,
     '.qmd/index.yml': SHIPPED_QMD_INDEX,
     '.agents/rules/comments.md': shipped('.agents/rules/comments.md'),
     '.agents/hooks/secret-paths.mjs': shipped('.agents/hooks/secret-paths.mjs'),
@@ -429,7 +429,7 @@ test('proof-uninstall-preserve-root-docs: preserves root docs/ byte-identical', 
       runtimes: ['claude'],
       layout: 'home',
     }),
-    'WOLVEN.md': '# Wolven Index\n',
+    'WOLVEN.md': SHIPPED_WOLVEN,
     '.agents/skills/adr/SKILL.md': shipped('.agents/skills/adr/SKILL.md'),
     'docs/adrs/adr-000-init.md': '# ADR 000\nFoundation architecture choice.\n',
     'docs/prds/alpha/alpha-prd.md': '# Alpha PRD\nProduct definition.\n',
@@ -664,6 +664,7 @@ test('removeLandscapes: executes removal across multiple discovered installs and
         root: rootA,
         harnessHome: rootA,
         artifacts: [path.join(rootA, 'artifactA.txt')],
+        wholeFolders: [],
         preservedDocs: [],
         intertwinedFiles: [],
       },
@@ -672,6 +673,7 @@ test('removeLandscapes: executes removal across multiple discovered installs and
         root: rootB,
         harnessHome: rootB,
         artifacts: [path.join(rootB, 'artifactB.txt'), path.join(rootB, 'non-existent.txt')],
+        wholeFolders: [],
         preservedDocs: [],
         intertwinedFiles: [],
       },
@@ -702,7 +704,7 @@ test('cli debug and verbose options output detailed traces to streams', async ()
       gitHost: 'gh',
       runtimes: ['claude'],
     }),
-    'WOLVEN.md': '# Index\n',
+    'WOLVEN.md': SHIPPED_WOLVEN,
   });
 
   try {
@@ -720,7 +722,7 @@ test('cli debug and verbose options output detailed traces to streams', async ()
         gitHost: 'gh',
         runtimes: ['claude'],
       }),
-      'WOLVEN.md': '# Index\n',
+      'WOLVEN.md': SHIPPED_WOLVEN,
     });
     try {
       const resEnv = await run(['uninstall', '--yes'], {

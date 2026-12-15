@@ -11,7 +11,7 @@ import type { Runtime } from '../src/setup/types.js';
 import { installHarnessRemoveSkill } from '../src/uninstall/skill-handoff.js';
 import { run } from './helpers/fixture.js';
 import { flatten } from './helpers/prose.js';
-import { QUIET_ROUTER, SHIPPED_QMD_INDEX, shipped } from './helpers/shipped.js';
+import { QUIET_ROUTER, SHIPPED_QMD_INDEX, SHIPPED_WOLVEN, shipped } from './helpers/shipped.js';
 import { assertSkillBasics, readSkill } from './helpers/skill-contract.js';
 
 /**
@@ -324,7 +324,7 @@ test('proof-uninstall-handoff-e2e: end-to-end full/home uninstall with skill han
       runtimes: ['cursor'],
       layout: 'home',
     }),
-    'WOLVEN.md': '# Wolven\n',
+    'WOLVEN.md': SHIPPED_WOLVEN,
     '.agents/skills/adr/SKILL.md': shipped('.agents/skills/adr/SKILL.md'),
     '.agents/rules/comments.md': shipped('.agents/rules/comments.md'),
     '.qmd/index.yml': SHIPPED_QMD_INDEX,
