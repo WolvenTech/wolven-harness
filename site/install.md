@@ -56,15 +56,21 @@ Migration is complete when validation exits 0 with no legacy warnings left and n
 
 ## Uninstall a quiet install
 
-If your project keeps its own files in the harness folder, don't run this command: the list can name only the folder around them, such as `.agents/`. See [If your project shares the harness folder](#if-your-project-shares-the-harness-folder) instead.
+::: warning Version 0.4.0 and earlier
+These versions delete everything in the harness folder except `docs/`, including your project's own files and skills or rules you added or edited. Check with `wolven-harness --version` and update before you run `uninstall`.
+:::
 
-Otherwise, run it from the repository root:
+Run it from the repository root:
 
 ```sh
 wolven-harness uninstall
 ```
 
-It lists what it will remove and asks before removing anything. The list can include skills in your home folder, such as under `~/.claude/skills/`. A skill counts as the harness's when its `name` and `description` match the shipped skill, and its whole folder goes, even if you edited the rest of it. Skills with another name or description stay. In the harness folder, everything except `docs/` goes, including skills and rules you added or edited. Copy any skill or rule you added or changed before you confirm. It keeps the harness folder's `docs/`, where your decision records (ADRs), specs and notes live. It never edits files you share with the harness, such as `AGENTS.md`, so in a terminal it then offers to install the `harness-remove` skill. Ask your agent to run that skill to clean up what is left. See [`uninstall`](./commands#uninstall) for the options.
+It lists what it will remove and asks before removing anything. The list can include skills in your home folder, such as under `~/.claude/skills/`. A skill counts as the harness's when its `name` and `description` match the shipped skill, and its whole folder goes, even if you edited the rest of it. Skills with another name or description stay. Copy any skill in your home folder that you changed before you confirm.
+
+In the harness folder, it removes only files whose content it recognises as the harness's own. It keeps your project's files, skills and rules you added, and harness files you edited, and it names each one in the list. It also keeps the harness folder's `docs/`, where your decision records (ADRs), specs and notes live.
+
+It never edits files you share with the harness, such as `AGENTS.md`, so in a terminal it then offers to install the `harness-remove` skill. Ask your agent to run that skill to clean up what is left. See [`uninstall`](./commands#uninstall) for the options.
 
 ### Remove it by hand
 
@@ -79,18 +85,9 @@ Use these steps to check each file yourself, or to switch to a full install. Wor
 
 ### If your project shares the harness folder
 
-This is the case when `harnessHome` names a folder your project already used, or when your project keeps its own files in the harness folder, even deep inside `.agents/`. Running `wolven-harness uninstall` or deleting the folder would remove those files too.
+This is the case when `harnessHome` names a folder your project already used, or when your project keeps its own files in the harness folder, even deep inside `.agents/`.
 
-Plan the removal with your coding agent instead. The harness ships a `grilling` skill that asks you one question at a time until nothing is left to guess. Paste this:
-
-```text
-Use the grilling skill to plan a safe removal of the Wolven harness with me. Don't run wolven-harness uninstall, and don't delete anything until I confirm the plan.
-
-1. Read harnessHome in .wolven-harness.json to find the harness folder. The skill is in that folder, at .agents/skills/grilling/SKILL.md.
-2. Look at every file in that folder, including inside .agents/, and at the links and ignore lines that point to it. Sort them into harness files, harness files I edited, docs I may want to keep, and my project's own files.
-3. Ask me about anything you can't place.
-4. Show me the exact list of files, links and lines to remove, and what stays. Remove only what is on that list, after I say yes.
-```
+Run `wolven-harness uninstall` instead of deleting the folder. It leaves your project's files in place and lists each one under "Kept" before you confirm. Harness files you edited are in the same list, so delete the ones you no longer need yourself.
 
 ## Full install
 

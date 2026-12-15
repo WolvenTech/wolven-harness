@@ -1,8 +1,7 @@
-import { createHash } from 'node:crypto';
 import { readFile, realpath } from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { gitTopLevel } from '../git.js';
+import { knownFormsPath, readKnownForms, sha256, withoutQmdModels } from '../known-forms.js';
 import { isQuietMapped, type SelectedTemplateFile, selectTemplateFiles } from '../setup/apply.js';
 import { homeInsideRoot } from '../setup/config.js';
 import { mapQuietInstallPaths } from '../setup/path-map.js';
@@ -16,32 +15,6 @@ const WOLVEN_MD = 'WOLVEN.md';
 
 /** The template `setup` renders with `applySetMarkers` rather than copying. */
 const QMD_INDEX = '.qmd/index.yml';
-
-interface KnownForms {
-  forms: Record<string, string[]>;
-}
-
-/** sha-256 hex of installed bytes. */
-function sha256(bytes: Buffer): string {
-  return createHash('sha256').update(bytes).digest('hex');
-}
-
-/** The top-level `models` block `qmd update` writes into the index. */
-const QMD_MODELS_BLOCK = /^models:\n(?:[ \t]+.*\n)*/m;
-
-/**
- * True when an installed QMD index is the expected one plus a `models` block.
- * why: `qmd update` writes its model choices into the file, so that block alone is not a hand edit.
- */
-function matchesQmdIndex(installed: Buffer, expected: Buffer): boolean {
-  const text = installed.toString('utf8');
-  return QMD_MODELS_BLOCK.test(text) && Buffer.from(text.replace(QMD_MODELS_BLOCK, ''), 'utf8').equals(expected);
-}
-
-/** Resolves the package data file from either `src/doctor` or `dist/doctor`. */
-function knownFormsPath(): string {
-  return path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'known-forms.json');
-}
 
 /** Files `setup` selected for this install, excluding its discovery-only path. */
 async function expectedFiles(ctx: DoctorContext): Promise<SelectedTemplateFile[]> {
@@ -88,16 +61,6 @@ function isOlder(recorded: string, running: string): boolean {
     if (a !== b) return a < b;
   }
   return false;
-}
-
-/** The shipped historical forms; an unreadable or malformed file holds none. */
-async function readKnownForms(file: string): Promise<KnownForms> {
-  try {
-    const parsed = JSON.parse(await readFile(file, 'utf8')) as Partial<KnownForms> | null;
-    return { forms: parsed?.forms ?? {} };
-  } catch {
-    return { forms: {} };
-  }
 }
 
 /**
@@ -161,7 +124,8 @@ export async function runDriftChecks(
           ? undefined
           : Buffer.from(expectedText, 'utf8');
     if (expectedBytes !== undefined && bytes.equals(expectedBytes)) continue;
-    if (installed === QMD_INDEX && expectedBytes !== undefined && matchesQmdIndex(bytes, expectedBytes)) continue;
+    if (installed === QMD_INDEX && expectedBytes !== undefined && withoutQmdModels(bytes)?.equals(expectedBytes))
+      continue;
 
     const forms = known.forms[installed] ?? [];
     if (forms.includes(sha256(bytes))) {

@@ -1,0 +1,140 @@
+import assert from 'node:assert/strict';
+import { appendFile, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { test } from 'node:test';
+import { pathExists } from '../src/path-exists.js';
+import { discoverLandscape } from '../src/uninstall/discover.js';
+import { makeRepo, run } from './helpers/fixture.js';
+
+const SETUP = ['setup', '--git-host', 'gh', '--runtimes', 'claude', '--skills', 'none'];
+
+/** A repo whose config points the quiet harness home at `home`, after a real `setup`. */
+async function setUp(home: string, files: Record<string, string> = {}): Promise<string> {
+  const config = { version: 1, gitHost: 'gh', runtimes: ['claude'], layout: 'linked', harnessHome: home };
+  const root = await makeRepo({ '.wolven-harness.json': JSON.stringify(config), ...files }, { git: true });
+  const result = await run(SETUP, { cwd: root });
+  assert.equal(result.code, 0, result.stderr);
+  return root;
+}
+
+/** Every file under `dir`, `/`-joined and sorted. */
+async function filesUnder(dir: string): Promise<string[]> {
+  const entries = await readdir(dir, { recursive: true, withFileTypes: true });
+  return entries
+    .filter((entry) => !entry.isDirectory())
+    .map((entry) => path.relative(dir, path.join(entry.parentPath, entry.name)).split(path.sep).join('/'))
+    .sort();
+}
+
+test('proof-uninstall-shared-home: project files in a shared harness folder are named and survive', async () => {
+  const project = {
+    '.config/tool.conf': 'tool\n',
+    '.config/AGENTS.md': '# Project notes\n',
+    '.config/nested/deep/app.json': '{}\n',
+    '.config/.agents/skills/my-local-skill/SKILL.md': '# mine\n',
+    '.config/.agents/skills/adr/extra.md': '# my notes beside a harness skill\n',
+    '.config/.agents/rules/mine.md': '# my rule\n',
+  };
+  const root = await setUp('.config', project);
+  try {
+    const edited = '.config/.agents/rules/comments.md';
+    await appendFile(path.join(root, edited), '\nMy edit.\n');
+    const expected = [...Object.keys(project), edited].sort();
+
+    const result = await run(['uninstall', '--yes'], { cwd: root });
+
+    assert.equal(result.code, 0, result.stderr);
+    const [manifest = ''] = result.stdout.split('Uninstall complete');
+    const deletions = manifest.split('Artifacts slated for deletion:')[1]?.split('\nKept, because')[0] ?? '';
+    const kept = manifest.split('\nKept, because')[1]?.split('\nPreserved documentation')[0] ?? '';
+    for (const file of expected) {
+      assert.ok(kept.includes(`✔ ${path.join(root, file)}\n`), `${file} is not named as kept`);
+      // invariant: neither a kept file nor any folder around it may be slated for deletion.
+      for (let at = file; at !== '.'; at = path.dirname(at)) {
+        assert.ok(!deletions.includes(`- ${path.join(root, at)}\n`), `${at} is slated for deletion`);
+      }
+    }
+
+    const left = (await filesUnder(path.join(root, '.config'))).filter((file) => !file.startsWith('docs/'));
+    assert.deepEqual(
+      left.map((file) => `.config/${file}`),
+      expected,
+    );
+    for (const [file, content] of Object.entries(project)) {
+      assert.equal(await readFile(path.join(root, file), 'utf8'), content);
+    }
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test('proof-uninstall-shared-home-clean: an untouched install is removed whole and lists folders, not files', async () => {
+  const root = await setUp('.wolven-harness');
+  try {
+    const home = path.join(root, '.wolven-harness');
+    await writeFile(
+      path.join(home, 'wiring.json'),
+      JSON.stringify({ entries: [{ path: 'CLAUDE.local.md', outcome: 'linked' }] }),
+    );
+    await appendFile(path.join(home, '.qmd/index.yml'), 'models:\n  embed: some-model\n');
+    await writeFile(path.join(home, '.qmd/index.sqlite'), 'db');
+    await writeFile(path.join(home, '.agents/.DS_Store'), 'finder');
+
+    const [install] = await discoverLandscape(root);
+    assert.deepEqual(install?.keptFiles, []);
+    assert.ok(install.artifacts.includes(path.join(home, '.agents')));
+    assert.ok(install.artifacts.includes(path.join(home, '.qmd')));
+
+    const result = await run(['uninstall', '--yes'], { cwd: root });
+    assert.equal(result.code, 0, result.stderr);
+    assert.doesNotMatch(result.stdout, /Kept, because/);
+    assert.deepEqual(await readdir(home), ['docs']);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("proof-uninstall-shared-home-qmd: a project's own search index and wiring.json are kept", async () => {
+  const root = await setUp('.config', {
+    '.config/.qmd/index.yml': 'collections: {}\n',
+    '.config/.qmd/index.sqlite': 'project db',
+    '.config/wiring.json': '{"pins": []}\n',
+  });
+  try {
+    const result = await run(['uninstall', '--yes'], { cwd: root });
+    assert.equal(result.code, 0, result.stderr);
+    for (const file of ['.qmd/index.yml', '.qmd/index.sqlite', 'wiring.json']) {
+      assert.equal(await pathExists(path.join(root, '.config', file)), true, file);
+    }
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test('proof-uninstall-shared-home-linked: project rules and hooks in a harness home outside the repo survive', async () => {
+  const workspace = await makeRepo({
+    'app/.wolven-harness.json': JSON.stringify({
+      version: 1,
+      gitHost: 'gh',
+      runtimes: ['claude'],
+      layout: 'linked',
+      harnessHome: '../hub',
+    }),
+    'hub/.wolven-harness.json': JSON.stringify({ version: 1, gitHost: 'gh', runtimes: ['claude'], layout: 'home' }),
+    'hub/.agents/rules/mine.md': '# my rule\n',
+    'hub/.agents/hooks/mine.sh': 'exit 0\n',
+  });
+  try {
+    const rule = 'comments.md';
+    const template = path.resolve(import.meta.dirname, '..', 'templates/.agents/rules', rule);
+    await mkdir(path.join(workspace, 'hub/.agents/rules'), { recursive: true });
+    await writeFile(path.join(workspace, 'hub/.agents/rules', rule), await readFile(template));
+
+    const result = await run(['uninstall', '--yes'], { cwd: path.join(workspace, 'app') });
+
+    assert.equal(result.code, 0, result.stderr);
+    assert.deepEqual(await filesUnder(path.join(workspace, 'hub')), ['.agents/hooks/mine.sh', '.agents/rules/mine.md']);
+  } finally {
+    await rm(workspace, { recursive: true, force: true });
+  }
+});

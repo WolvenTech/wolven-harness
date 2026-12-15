@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { pathExists } from '../path-exists.js';
 import { CONFIG_FILENAME, type Config, homeInsideRoot, readConfig } from '../setup/config.js';
 import { quietGeneratedFiles, RUNTIME_REGISTRY } from '../setup/runtimes.js';
+import { type SortedFiles, sortHarnessFiles } from './ownership.js';
 import type { DiscoveredInstall, HarnessLandscapeKind } from './types.js';
 
 const KNOWN_HARNESS_SKILLS = new Set([
@@ -280,6 +281,7 @@ async function inspectDirectory(
   }
 
   const artifacts: string[] = [];
+  let homeFiles: SortedFiles = { owned: [], kept: [] };
 
   if (hasConfigFile) {
     artifacts.push(configPath);
@@ -307,47 +309,29 @@ async function inspectDirectory(
       }
     }
 
-    if (await pathExists(harnessHome)) {
-      try {
-        const homeEntries = await readdir(harnessHome, { withFileTypes: true });
-        for (const entry of homeEntries) {
-          // invariant: docs/ is strictly preserved and must never be slated for deletion.
-          if (entry.name === 'docs') continue;
-          const entryPath = path.join(harnessHome, entry.name);
-          if (!artifacts.includes(entryPath)) {
-            artifacts.push(entryPath);
-          }
-        }
-      } catch {
-        // why: ignore readdir failure on harnessHome if unreadable.
-      }
+    try {
+      // invariant: docs/ is strictly preserved and must never be slated for deletion.
+      const homeEntries = (await readdir(harnessHome)).filter((name) => name !== 'docs' && name !== '.DS_Store');
+      homeFiles = await sortHarnessFiles(harnessHome, homeEntries);
+    } catch {
+      // why: a missing or unreadable harness home has nothing to list.
     }
   } else if (kind === 'full' || (kind === 'linked' && harnessHome === resolvedDir)) {
     if (hasWolvenMd) artifacts.push(wolvenMd);
-    if (hasQmdDir) artifacts.push(qmdDir);
 
-    const rulesDir = path.join(resolvedDir, '.agents', 'rules');
-    if (await pathExists(rulesDir)) artifacts.push(rulesDir);
-
-    const hooksDir = path.join(resolvedDir, '.agents', 'hooks');
-    if (await pathExists(hooksDir)) artifacts.push(hooksDir);
-
-    const skillsDir = path.join(resolvedDir, '.agents', 'skills');
-    if (await pathExists(skillsDir)) {
-      try {
-        const skillEntries = await readdir(skillsDir, { withFileTypes: true });
-        for (const entry of skillEntries) {
-          if (isKnownHarnessSkill(entry.name)) {
-            artifacts.push(path.join(skillsDir, entry.name));
-          }
-        }
-      } catch {
-        // why: ignore readdir failure on skillsDir if unreadable.
-      }
+    let skillNames: string[] = [];
+    try {
+      skillNames = (await readdir(path.join(resolvedDir, '.agents', 'skills'))).filter(isKnownHarnessSkill);
+    } catch {
+      // why: an install without a skills folder has no skills to list.
     }
-
-    const scoreFile = path.join(resolvedDir, '.harness-score.json');
-    if (await pathExists(scoreFile)) artifacts.push(scoreFile);
+    homeFiles = await sortHarnessFiles(resolvedDir, [
+      '.qmd',
+      '.agents/rules',
+      '.agents/hooks',
+      ...skillNames.map((name) => `.agents/skills/${name}`),
+      '.harness-score.json',
+    ]);
 
     for (const row of RUNTIME_REGISTRY) {
       if (row.skills.kind === 'symlink') {
@@ -397,6 +381,8 @@ async function inspectDirectory(
       }
     }
   }
+
+  artifacts.push(...homeFiles.owned);
 
   const preservedDocs: string[] = [];
   const rootDocs = path.join(resolvedDir, 'docs');
@@ -466,6 +452,7 @@ async function inspectDirectory(
     ...(hasConfigFile ? { configPath } : {}),
     ...(config ? { config } : {}),
     artifacts: [...new Set(artifacts)].sort(),
+    keptFiles: homeFiles.kept.filter((file) => !artifacts.includes(file)).sort(),
     preservedDocs: [...new Set(preservedDocs)].sort(),
     intertwinedFiles: [...new Set(intertwinedFiles)].sort(),
   };
@@ -532,6 +519,7 @@ export async function discoverLandscape(
         root: resolvedRoot,
         harnessHome: resolvedRoot,
         artifacts: [...new Set(localStandalone)].sort(),
+        keptFiles: [],
         preservedDocs: [],
         intertwinedFiles: [],
       });
@@ -622,6 +610,7 @@ export async function discoverLandscape(
         root: home,
         harnessHome: home,
         artifacts: [...new Set(globalArtifacts)].sort(),
+        keptFiles: [],
         preservedDocs: [],
         intertwinedFiles: [],
       });

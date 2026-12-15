@@ -11,6 +11,7 @@ import type { Runtime } from '../src/setup/types.js';
 import { installHarnessRemoveSkill } from '../src/uninstall/skill-handoff.js';
 import { run } from './helpers/fixture.js';
 import { flatten } from './helpers/prose.js';
+import { QUIET_ROUTER, SHIPPED_QMD_INDEX, shipped } from './helpers/shipped.js';
 import { assertSkillBasics, readSkill } from './helpers/skill-contract.js';
 
 /**
@@ -248,10 +249,10 @@ test('proof-uninstall-handoff-e2e: end-to-end quiet uninstall with skill handoff
       layout: 'linked',
       harnessHome: '.wolven-harness',
     }),
-    '.wolven-harness/.agents/skills/adr/SKILL.md': '# ADR skill\n',
-    '.wolven-harness/.qmd/index.yml': 'title: QMD\n',
-    '.wolven-harness/AGENTS.md': '# Quiet AGENTS\n',
-    '.wolven-harness/.gitignore': 'skills/\n',
+    '.wolven-harness/.agents/skills/adr/SKILL.md': shipped('.agents/skills/adr/SKILL.md'),
+    '.wolven-harness/.qmd/index.yml': SHIPPED_QMD_INDEX,
+    '.wolven-harness/AGENTS.md': QUIET_ROUTER,
+    '.wolven-harness/.gitignore': shipped('.wolven-harness/gitignore'),
     '.wolven-harness/docs/adrs/adr-001-setup.md': '# ADR 001\nArchitecture decision.\n',
     '.wolven-harness/docs/prds/alpha/alpha-prd.md': '# Alpha PRD\nRequirements.\n',
     '.wolven-harness/docs/specs/alpha/alpha-spec.md': '# Alpha Spec\nSystem spec.\n',
@@ -324,9 +325,9 @@ test('proof-uninstall-handoff-e2e: end-to-end full/home uninstall with skill han
       layout: 'home',
     }),
     'WOLVEN.md': '# Wolven\n',
-    '.agents/skills/adr/SKILL.md': '# ADR skill\n',
-    '.agents/rules/test.md': '# Rule\n',
-    '.qmd/index.yml': 'title: QMD\n',
+    '.agents/skills/adr/SKILL.md': shipped('.agents/skills/adr/SKILL.md'),
+    '.agents/rules/comments.md': shipped('.agents/rules/comments.md'),
+    '.qmd/index.yml': SHIPPED_QMD_INDEX,
     'docs/adrs/adr-000-init.md': '# ADR 000\nFoundation.\n',
     'docs/prds/core/core-prd.md': '# Core PRD\n',
     'docs/specs/core/core-spec.md': '# Core Spec\n',

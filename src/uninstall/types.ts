@@ -19,6 +19,8 @@ export interface DiscoveredInstall {
   config?: Config;
   /** Harness-owned files, symlinks, and directories to delete upon confirmation. */
   artifacts: string[];
+  /** Files in the harness folder that uninstall does not recognise as the harness's, so it leaves them. */
+  keptFiles: string[];
   /** Author-created documentation directories to strictly preserve. */
   preservedDocs: string[];
   /** Shared repository files containing harness references that require human inspection. */

@@ -73,6 +73,16 @@ function parseUninstallArgs(argv: string[]): ParsedArgs {
   return { options };
 }
 
+/** Names each file uninstall leaves in a harness folder because it does not recognise its content. */
+function printKeptFiles(installs: DiscoveredInstall[], io: Io): void {
+  const kept = [...new Set(installs.flatMap((i) => i.keptFiles))].sort();
+  if (kept.length === 0) return;
+  io.stdout.write("\nKept, because they are your project's files or harness files you edited:\n");
+  for (const file of kept) {
+    io.stdout.write(`  ✔ ${file}\n`);
+  }
+}
+
 /** Prints the dry-run manifest of discovered installations and paths to stdout. */
 function printManifest(installs: DiscoveredInstall[], io: Io): void {
   io.stdout.write('Discovered harness installations:\n');
@@ -89,6 +99,8 @@ function printManifest(installs: DiscoveredInstall[], io: Io): void {
       io.stdout.write(`  - ${artifact}\n`);
     }
   }
+
+  printKeptFiles(installs, io);
 
   const preservedDocs = [...new Set(installs.flatMap((i) => i.preservedDocs))].sort();
   io.stdout.write('\nPreserved documentation (will not be touched):\n');
@@ -216,6 +228,7 @@ export async function runUninstall(argv: string[], io: Io): Promise<number> {
   }
 
   io.stdout.write(`\nUninstall complete: removed ${totalRemoved} harness artifact(s).\n`);
+  printKeptFiles(installs, io);
   if (allPreserved.length > 0) {
     io.stdout.write('Preserved documentation:\n');
     for (const doc of allPreserved) {
