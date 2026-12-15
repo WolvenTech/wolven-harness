@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { currentForms } from '../scripts/known-forms.mjs';
+import { build, currentForms, serialize, TABLE_PATH } from '../scripts/known-forms.mjs';
 import { runDriftChecks } from '../src/doctor/drift.js';
 import type { DoctorContext } from '../src/doctor/index.js';
 import type { DoctorFinding } from '../src/doctor/report.js';
@@ -304,4 +304,106 @@ test('proof-iter1-refresh-rerun: deleting a stale quiet file and rerunning setup
   await rm(file);
   assert.equal(await runSetup(flags, makeIo(root)), 0);
   assert.equal(await readFile(file, 'utf8'), expected);
+});
+
+const QMD_UPGRADE_PATHS = ['.agents/skills/qmd/SKILL.md', '.agents/rules/qmd-first.md'] as const;
+
+/** Reads a template file as shipped at `tag`, failing cleanly on shallow clones. */
+function templateAtTag(tag: string, rel: string): Buffer {
+  try {
+    execFileSync('git', ['rev-parse', '--verify', '--quiet', `refs/tags/${tag}`], { cwd: repoRoot, stdio: 'ignore' });
+  } catch {
+    assert.fail(`the ${tag} tag is missing; this test needs full git history and tags (checkout fetch-depth: 0)`);
+  }
+  return execFileSync('git', ['show', `${tag}:templates/${rel}`], {
+    cwd: repoRoot,
+    stdio: ['ignore', 'pipe', 'ignore'],
+  });
+}
+
+test('proof-qmd-skill-trigger-known-forms: known-forms.json retains prior and current full and quiet hashes', async () => {
+  const raw = await readFile(path.join(repoRoot, TABLE_PATH), 'utf8');
+  assert.equal(raw, serialize(build(repoRoot)));
+
+  const known = JSON.parse(raw) as { forms: Record<string, string[]> };
+  for (const rel of QMD_UPGRADE_PATHS) {
+    const prior = templateAtTag('v0.4.0', rel);
+    const current = await readFile(path.join(templatesDir, ...rel.split('/')));
+    assert.equal(prior.equals(current), false, `${rel} changed after v0.4.0`);
+
+    const hashes = known.forms[rel] ?? [];
+    const priorQuiet = Buffer.from(mapQuietInstallPaths(prior.toString('utf8')), 'utf8');
+    const currentQuiet = Buffer.from(mapQuietInstallPaths(current.toString('utf8')), 'utf8');
+    assert.ok(hashes.includes(sha256(prior)), `${rel} retains v0.4.0 full hash`);
+    assert.ok(hashes.includes(sha256(priorQuiet)), `${rel} retains v0.4.0 quiet hash`);
+    assert.ok(hashes.includes(sha256(current)), `${rel} includes current full hash`);
+    assert.ok(hashes.includes(sha256(currentQuiet)), `${rel} includes current quiet hash`);
+  }
+});
+
+test('proof-qmd-skill-trigger-upgrade-drift: prior qmd forms classify as stale, edits as edited, refreshed as clean', async () => {
+  const fullDir = await install();
+  const fullCtx = await contextFor(fullDir);
+  for (const rel of QMD_UPGRADE_PATHS) {
+    await writeFile(path.join(fullDir, ...rel.split('/')), templateAtTag('v0.4.0', rel));
+  }
+
+  const fullStale = await runDriftChecks(fullCtx);
+  assert.deepEqual(codes(fullStale), ['doctor-drift-stale', 'doctor-drift-stale']);
+  for (const rel of QMD_UPGRADE_PATHS) {
+    assert.ok(
+      fullStale.some((finding) => finding.message.includes(rel)),
+      `stale finding mentions ${rel}`,
+    );
+  }
+
+  for (const rel of QMD_UPGRADE_PATHS) {
+    await appendFile(path.join(fullDir, ...rel.split('/')), '\nA local edit.\n', 'utf8');
+  }
+  const fullEdited = await runDriftChecks(fullCtx);
+  assert.deepEqual(codes(fullEdited), ['doctor-drift-edited', 'doctor-drift-edited']);
+  for (const rel of QMD_UPGRADE_PATHS) {
+    assert.ok(
+      fullEdited.some((finding) => finding.message.includes(rel)),
+      `edited finding mentions ${rel}`,
+    );
+  }
+
+  for (const rel of QMD_UPGRADE_PATHS) {
+    await writeFile(path.join(fullDir, ...rel.split('/')), await readFile(path.join(templatesDir, ...rel.split('/'))));
+  }
+  assert.deepEqual(await runDriftChecks(fullCtx), []);
+
+  const { ctx: quietCtx, harnessHome } = await makeQuietFixture();
+  for (const rel of QMD_UPGRADE_PATHS) {
+    const priorQuiet = mapQuietInstallPaths(templateAtTag('v0.4.0', rel).toString('utf8'));
+    await writeFile(path.join(harnessHome, ...rel.split('/')), priorQuiet, 'utf8');
+  }
+
+  const quietStale = await runDriftChecks(quietCtx);
+  assert.deepEqual(codes(quietStale), ['doctor-drift-stale', 'doctor-drift-stale']);
+  for (const rel of QMD_UPGRADE_PATHS) {
+    assert.ok(
+      quietStale.some((finding) => finding.message.includes(rel)),
+      `quiet stale finding mentions ${rel}`,
+    );
+  }
+
+  for (const rel of QMD_UPGRADE_PATHS) {
+    await appendFile(path.join(harnessHome, ...rel.split('/')), '\nA local edit.\n', 'utf8');
+  }
+  const quietEdited = await runDriftChecks(quietCtx);
+  assert.deepEqual(codes(quietEdited), ['doctor-drift-edited', 'doctor-drift-edited']);
+  for (const rel of QMD_UPGRADE_PATHS) {
+    assert.ok(
+      quietEdited.some((finding) => finding.message.includes(rel)),
+      `quiet edited finding mentions ${rel}`,
+    );
+  }
+
+  for (const rel of QMD_UPGRADE_PATHS) {
+    const currentQuiet = mapQuietInstallPaths(await readFile(path.join(templatesDir, ...rel.split('/')), 'utf8'));
+    await writeFile(path.join(harnessHome, ...rel.split('/')), currentQuiet, 'utf8');
+  }
+  assert.deepEqual(await runDriftChecks(quietCtx), []);
 });
