@@ -70,6 +70,11 @@ jobs:
       - name: Score harness
         run: pnpm score
 
+      # why: the site deploys from a release tag, so a page that breaks the build
+      # has to fail here; after the tag exists, only another release can fix it.
+      - name: Build the site
+        run: pnpm docs:build
+
   test:
     name: Test (Node ${{ matrix.line }})
     if: ${{ github.event.action != 'edited' || github.event.changes.base }}
