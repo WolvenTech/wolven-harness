@@ -152,17 +152,21 @@ test('proof-uninstall-shared-home-wiring: only the exact record harness-init wri
     [{ entries: [{ ...entry, note: 'mine' }] }, true],
     [{ entries: [] }, true],
   ];
-  const root = await setUp('.config');
-  try {
-    const file = path.join(root, '.config/wiring.json');
-    for (const [record, kept] of cases) {
-      await writeFile(file, JSON.stringify(record));
-      const [install] = await discoverLandscape(root);
-      assert.equal(install?.keptFiles.includes(file), kept, JSON.stringify(record));
-      assert.equal(install?.artifacts.includes(file), !kept, JSON.stringify(record));
+  // invariant: harness-init writes the record only under .wolven-harness, so elsewhere it is the project's.
+  for (const home of ['.wolven-harness', '.config']) {
+    const root = await setUp(home);
+    try {
+      const file = path.join(root, home, 'wiring.json');
+      for (const [record, differs] of cases) {
+        const kept = differs || home === '.config';
+        await writeFile(file, JSON.stringify(record));
+        const [install] = await discoverLandscape(root);
+        assert.equal(install?.keptFiles.includes(file), kept, `${home} ${JSON.stringify(record)}`);
+        assert.equal(install?.artifacts.includes(file), !kept, `${home} ${JSON.stringify(record)}`);
+      }
+    } finally {
+      await rm(root, { recursive: true, force: true });
     }
-  } finally {
-    await rm(root, { recursive: true, force: true });
   }
 });
 
@@ -183,14 +187,18 @@ test('proof-uninstall-shared-home-router: a router edited between its markers is
   }
 });
 
-test('proof-uninstall-shared-home-late-file: a file added after the list is shown survives', async () => {
+test('proof-uninstall-shared-home-late-change: what changes while the prompt is open survives and is named', async () => {
   const root = await setUp('.config');
   try {
-    const late = path.join(root, '.config/.agents/project.md');
+    const at = (rel: string) => path.join(root, '.config', rel);
     const prompts = {
       confirm: async ({ message }: { message: string }) => {
         if (!message.startsWith('Proceed with removal')) return false;
-        await writeFile(late, '# mine\n');
+        await writeFile(at('.agents/added.md'), '# mine\n');
+        await appendFile(at('AGENTS.md'), '\nMy edit.\n');
+        await rm(at('.agents/rules/comments.md'));
+        await mkdir(at('.agents/rules/comments.md'));
+        await writeFile(at('.agents/rules/comments.md/inside.md'), '# mine\n');
         return true;
       },
     } as unknown as Io['prompts'];
@@ -198,7 +206,11 @@ test('proof-uninstall-shared-home-late-file: a file added after the list is show
     const result = await run(['uninstall'], { cwd: root, isTTY: true, prompts });
 
     assert.equal(result.code, 0, result.stderr);
-    assert.deepEqual(await filesUnder(path.join(root, '.config/.agents')), ['project.md']);
+    const left = (await filesUnder(path.join(root, '.config'))).filter((file) => !file.startsWith('docs/'));
+    assert.deepEqual(left, ['.agents/added.md', '.agents/rules/comments.md/inside.md', 'AGENTS.md']);
+    const report = result.stdout.split('Uninstall complete')[1] ?? '';
+    assert.ok(report.includes(`✔ ${at('AGENTS.md')}\n`));
+    assert.ok(report.includes(`✔ ${at('.agents/rules/comments.md/inside.md')}\n`));
   } finally {
     await rm(root, { recursive: true, force: true });
   }

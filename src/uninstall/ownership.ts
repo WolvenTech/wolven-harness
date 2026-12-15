@@ -62,7 +62,9 @@ async function isHarnessFile(home: string, rel: string, known: KnownForms): Prom
   if (QMD_DATABASE.test(rel)) return isHarnessFile(home, QMD_INDEX, known);
 
   const forms = Object.hasOwn(known.forms, rel) ? known.forms[rel] : undefined;
-  if (forms === undefined && rel !== WIRING) return false;
+  // why: harness-init writes the record only to this folder, and its content alone proves no origin elsewhere.
+  const maybeWiring = rel === WIRING && path.basename(home) === '.wolven-harness';
+  if (forms === undefined && !maybeWiring) return false;
 
   let bytes: Buffer;
   try {
@@ -70,7 +72,7 @@ async function isHarnessFile(home: string, rel: string, known: KnownForms): Prom
   } catch {
     return false;
   }
-  if (rel === WIRING) return isWiringRecord(bytes.toString('utf8'));
+  if (maybeWiring) return isWiringRecord(bytes.toString('utf8'));
   if (forms?.includes(sha256(bytes))) return true;
 
   const bare = rel === QMD_INDEX ? withoutQmdModels(bytes) : undefined;
