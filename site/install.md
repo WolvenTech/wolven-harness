@@ -50,7 +50,7 @@ As its last step, either path offers a safety audit. The harness never reads you
 wolven-harness validate
 ```
 
-A full install also has `setup` add `harness:validate` as a package script for `wolven-harness validate` when that script is missing; it runs the same check, whatever package manager the install recorded. A quiet install adds no scripts. Existing scripts are preserved.
+A full install also has `setup` add the `harness:validate`, `harness:comments` and `harness:score` package scripts when they are missing; `harness:validate` runs the same check, whatever package manager the install recorded. A quiet install adds no scripts. Existing scripts are preserved.
 
 Migration is complete when validation exits 0 with no legacy warnings left and no `adr-status-mismatch`. A superseded ADR is never kept `stable`: it gets a successor and is deprecated. References to decision records must resolve to a stable record in `docs/adrs/`; legacy records get migration warnings during the transition.
 

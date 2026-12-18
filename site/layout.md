@@ -37,6 +37,7 @@ The table shows the main paths and how `wolven-harness validate` treats them.
 | `docs/specs/<slug>/` | A spec named `<slug>-spec.md`, optionally with `<slug>-plan.md` and `<slug>-iteration-<N>-{spec,plan}.md`. | Required main document, frontmatter, slug, and type are checked; iteration docs only warn. |
 | `docs/notes/<slug>/` | A note named `<slug>-note.md`. | Required main document, frontmatter, slug, and type are checked. |
 | `docs/deferrals/<slug>/` | A deferral named `<slug>-deferral.md`. | Required main document, frontmatter, slug, and type are checked. |
+| `docs/maps/<slug>/` | With the `discovery` set: a `wayfinder` map named `<slug>-map.md`, plus one file per ticket. | Required main document, frontmatter, slug, and type are checked; map findings only warn. |
 | `docs/WRITING-PROFILE.md` | The writing and naming rules used for profile documents. | Informational; the validator reads its own profile rules. |
 | `.qmd/index.yml` | QMD collection configuration for local document search. | Its contents are not checked, but `.qmd/` must not be hidden by a repository ignore rule. Setup does not install QMD itself. |
 | `.harness-score.json` | The starter set of harness-score checks this repository can adjust. | Not checked by `validate`; consumed by `harness-score`. |
@@ -45,7 +46,7 @@ The table shows the main paths and how `wolven-harness validate` treats them.
 
 ## Document profile
 
-The document profile is the set of naming and metadata rules `validate` checks. ADRs live directly in `docs/adrs/` and use a three-digit number and kebab-case slug. Other document types live in one slug folder per document, with a main file named `<slug>-<type>.md`. Spec folders may also hold `<slug>-plan.md` and numbered `<slug>-iteration-<N>-spec.md` / `<slug>-iteration-<N>-plan.md` files for review-fix rounds. Required frontmatter fields are `type`, `title`, `description`, and `status`; status is `draft`, `stable`, or `deprecated`.
+The document profile is the set of naming and metadata rules `validate` checks. ADRs live directly in `docs/adrs/` and use a three-digit number and kebab-case slug. Other document types live in one slug folder per document, with a main file named `<slug>-<type>.md`. Spec folders may also hold `<slug>-plan.md` and numbered `<slug>-iteration-<N>-spec.md` / `<slug>-iteration-<N>-plan.md` files for review-fix rounds. Findings on iteration docs and on anything under `docs/maps/` are reported as warnings. Required frontmatter fields are `type`, `title`, `description`, and `status`; status is `draft`, `stable`, or `deprecated`.
 
 Deprecated ADRs need a `superseded_by` field pointing to an existing ADR filename without `.md`. Active document folders need their main document. The validator skips everything under `docs/<type>/archived/`, for example `docs/specs/archived/<slug>/`. See [Commands](./commands) for finding codes and scan behavior.
 

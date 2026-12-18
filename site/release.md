@@ -8,7 +8,7 @@ Maintainer notes for getting a change from a merged PR to a published version of
 
 ## How a release flows
 
-1. **PRs land on `main`.** CI runs build, test, validate, and comments. PRs squash-merge, so the PR title becomes the commit on `main`.
+1. **PRs land on `main`.** CI checks the PR title, runs lint, validate, comments, and score, builds this guide, tests on Node 22 and 24, and smoke-tests the packed CLI. PRs squash-merge, so the PR title becomes the commit on `main`.
 2. **release-please keeps a release PR open.** On every push to `main`, it updates that PR with the next version and the changelog. The release branch is regenerated from the head of `main` and force-pushed even when the changelog does not change, because `main` will not merge an out-of-date branch.
 3. **A maintainer merges the release PR**, then **runs the `release` workflow by hand**. That run creates the tag and the GitHub Release, and publishes to npm. When it succeeds, the **Deploy GitHub Pages** workflow publishes this guide from the new tag.
 
