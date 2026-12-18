@@ -73,6 +73,30 @@ function parseUninstallArgs(argv: string[]): ParsedArgs {
   return { options };
 }
 
+/** Names each file uninstall leaves in a harness folder because it does not recognise its content. */
+function printKeptFiles(installs: ReadonlyArray<{ keptFiles: string[] }>, io: Io): void {
+  const kept = [...new Set(installs.flatMap((i) => i.keptFiles))].sort();
+  if (kept.length === 0) return;
+  io.stdout.write("\nKept, because they are your project's files or harness files you edited:\n");
+  for (const file of kept) {
+    io.stdout.write(`  ✔ ${file}\n`);
+  }
+}
+
+/** The deletion list, with the files of a wholly harness-owned folder counted on one line. */
+function deletionLines(installs: DiscoveredInstall[]): string[] {
+  const folders = [...new Set(installs.flatMap((i) => i.wholeFolders))];
+  const counts = new Map<string, number>();
+  const lines: string[] = [];
+  for (const artifact of new Set(installs.flatMap((i) => i.artifacts))) {
+    const folder = folders.find((dir) => artifact.startsWith(dir + path.sep));
+    if (folder === undefined) lines.push(artifact);
+    else counts.set(folder, (counts.get(folder) ?? 0) + 1);
+  }
+  for (const [folder, count] of counts) lines.push(`${folder}${path.sep} (${count} file${count === 1 ? '' : 's'})`);
+  return lines.sort();
+}
+
 /** Prints the dry-run manifest of discovered installations and paths to stdout. */
 function printManifest(installs: DiscoveredInstall[], io: Io): void {
   io.stdout.write('Discovered harness installations:\n');
@@ -80,7 +104,7 @@ function printManifest(installs: DiscoveredInstall[], io: Io): void {
     io.stdout.write(`  • ${install.root} (${install.kind} layout)\n`);
   }
 
-  const artifacts = [...new Set(installs.flatMap((i) => i.artifacts))].sort();
+  const artifacts = deletionLines(installs);
   io.stdout.write('\nArtifacts slated for deletion:\n');
   if (artifacts.length === 0) {
     io.stdout.write('  (none)\n');
@@ -89,6 +113,8 @@ function printManifest(installs: DiscoveredInstall[], io: Io): void {
       io.stdout.write(`  - ${artifact}\n`);
     }
   }
+
+  printKeptFiles(installs, io);
 
   const preservedDocs = [...new Set(installs.flatMap((i) => i.preservedDocs))].sort();
   io.stdout.write('\nPreserved documentation (will not be touched):\n');
@@ -216,6 +242,7 @@ export async function runUninstall(argv: string[], io: Io): Promise<number> {
   }
 
   io.stdout.write(`\nUninstall complete: removed ${totalRemoved} harness artifact(s).\n`);
+  printKeptFiles(results, io);
   if (allPreserved.length > 0) {
     io.stdout.write('Preserved documentation:\n');
     for (const doc of allPreserved) {

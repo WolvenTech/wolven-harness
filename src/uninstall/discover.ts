@@ -1,10 +1,11 @@
 import { existsSync } from 'node:fs';
-import { readdir, readFile, readlink } from 'node:fs/promises';
+import { lstat, readdir, readFile, readlink } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pathExists } from '../path-exists.js';
 import { CONFIG_FILENAME, type Config, homeInsideRoot, readConfig } from '../setup/config.js';
 import { quietGeneratedFiles, RUNTIME_REGISTRY } from '../setup/runtimes.js';
+import { type SortedFiles, sortHarnessFiles } from './ownership.js';
 import type { DiscoveredInstall, HarnessLandscapeKind } from './types.js';
 
 const KNOWN_HARNESS_SKILLS = new Set([
@@ -219,10 +220,14 @@ async function inspectDirectory(
   const hasAgentsDir = await pathExists(agentsDir);
 
   const bootstrapSymlinks: string[] = [];
+  const configuredHome = path.resolve(resolvedDir, config?.harnessHome ?? '.wolven-harness');
+  const initSource = path.join(configuredHome, '.agents', 'skills', 'harness-init');
   for (const row of RUNTIME_REGISTRY) {
     const skillsRel = row.quietInstall.skillsPath;
     const initPath = path.join(resolvedDir, skillsRel, 'harness-init');
-    if (await pathExists(initPath)) {
+    const initTarget = await safeReadlink(initPath);
+    // hazard: a project can have its own folder at this path, so only a link to the harness's copy counts.
+    if (initTarget !== undefined && path.resolve(path.dirname(initPath), initTarget) === initSource) {
       bootstrapSymlinks.push(initPath);
     }
     const skillsFull = path.join(resolvedDir, skillsRel);
@@ -280,6 +285,7 @@ async function inspectDirectory(
   }
 
   const artifacts: string[] = [];
+  let homeFiles: SortedFiles = { owned: [], wholeFolders: [], kept: [] };
 
   if (hasConfigFile) {
     artifacts.push(configPath);
@@ -307,47 +313,28 @@ async function inspectDirectory(
       }
     }
 
-    if (await pathExists(harnessHome)) {
-      try {
-        const homeEntries = await readdir(harnessHome, { withFileTypes: true });
-        for (const entry of homeEntries) {
-          // invariant: docs/ is strictly preserved and must never be slated for deletion.
-          if (entry.name === 'docs') continue;
-          const entryPath = path.join(harnessHome, entry.name);
-          if (!artifacts.includes(entryPath)) {
-            artifacts.push(entryPath);
-          }
-        }
-      } catch {
-        // why: ignore readdir failure on harnessHome if unreadable.
-      }
+    try {
+      // invariant: docs/ is strictly preserved and must never be slated for deletion.
+      const homeEntries = (await readdir(harnessHome)).filter((name) => name !== 'docs' && name !== '.DS_Store');
+      homeFiles = await sortHarnessFiles(harnessHome, resolvedDir, homeEntries);
+    } catch {
+      // why: a missing or unreadable harness home has nothing to list.
     }
   } else if (kind === 'full' || (kind === 'linked' && harnessHome === resolvedDir)) {
-    if (hasWolvenMd) artifacts.push(wolvenMd);
-    if (hasQmdDir) artifacts.push(qmdDir);
-
-    const rulesDir = path.join(resolvedDir, '.agents', 'rules');
-    if (await pathExists(rulesDir)) artifacts.push(rulesDir);
-
-    const hooksDir = path.join(resolvedDir, '.agents', 'hooks');
-    if (await pathExists(hooksDir)) artifacts.push(hooksDir);
-
-    const skillsDir = path.join(resolvedDir, '.agents', 'skills');
-    if (await pathExists(skillsDir)) {
-      try {
-        const skillEntries = await readdir(skillsDir, { withFileTypes: true });
-        for (const entry of skillEntries) {
-          if (isKnownHarnessSkill(entry.name)) {
-            artifacts.push(path.join(skillsDir, entry.name));
-          }
-        }
-      } catch {
-        // why: ignore readdir failure on skillsDir if unreadable.
-      }
+    let skillNames: string[] = [];
+    try {
+      skillNames = (await readdir(path.join(resolvedDir, '.agents', 'skills'))).filter(isKnownHarnessSkill);
+    } catch {
+      // why: an install without a skills folder has no skills to list.
     }
-
-    const scoreFile = path.join(resolvedDir, '.harness-score.json');
-    if (await pathExists(scoreFile)) artifacts.push(scoreFile);
+    homeFiles = await sortHarnessFiles(resolvedDir, resolvedDir, [
+      'WOLVEN.md',
+      '.qmd',
+      '.agents/rules',
+      '.agents/hooks',
+      ...skillNames.map((name) => `.agents/skills/${name}`),
+      '.harness-score.json',
+    ]);
 
     for (const row of RUNTIME_REGISTRY) {
       if (row.skills.kind === 'symlink') {
@@ -397,6 +384,14 @@ async function inspectDirectory(
       }
     }
   }
+
+  // invariant: a file sorted as kept is never deleted because another rule listed it by name.
+  const keptHere = new Set(homeFiles.kept);
+  const removable: string[] = [];
+  for (const artifact of artifacts) {
+    if (!keptHere.has(artifact) || (await lstat(artifact)).isSymbolicLink()) removable.push(artifact);
+  }
+  removable.push(...homeFiles.owned);
 
   const preservedDocs: string[] = [];
   const rootDocs = path.join(resolvedDir, 'docs');
@@ -465,7 +460,10 @@ async function inspectDirectory(
     harnessHome,
     ...(hasConfigFile ? { configPath } : {}),
     ...(config ? { config } : {}),
-    artifacts: [...new Set(artifacts)].sort(),
+    artifacts: [...new Set(removable)].sort(),
+    checkedFiles: homeFiles.owned,
+    wholeFolders: homeFiles.wholeFolders.sort(),
+    keptFiles: homeFiles.kept.filter((file) => !removable.includes(file)).sort(),
     preservedDocs: [...new Set(preservedDocs)].sort(),
     intertwinedFiles: [...new Set(intertwinedFiles)].sort(),
   };
@@ -532,6 +530,9 @@ export async function discoverLandscape(
         root: resolvedRoot,
         harnessHome: resolvedRoot,
         artifacts: [...new Set(localStandalone)].sort(),
+        checkedFiles: [],
+        wholeFolders: [],
+        keptFiles: [],
         preservedDocs: [],
         intertwinedFiles: [],
       });
@@ -622,6 +623,9 @@ export async function discoverLandscape(
         root: home,
         harnessHome: home,
         artifacts: [...new Set(globalArtifacts)].sort(),
+        checkedFiles: [],
+        wholeFolders: [],
+        keptFiles: [],
         preservedDocs: [],
         intertwinedFiles: [],
       });

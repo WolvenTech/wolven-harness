@@ -2,6 +2,7 @@ import { lstat, readdir, rm, rmdir } from 'node:fs/promises';
 import path from 'node:path';
 import { pathExists } from '../path-exists.js';
 import type { Io } from '../setup/types.js';
+import { sortHarnessFiles } from './ownership.js';
 import type { DiscoveredInstall } from './types.js';
 
 /**
@@ -11,6 +12,8 @@ export interface RemovalResult {
   root: string;
   removed: string[];
   failed: Array<{ path: string; error: string }>;
+  /** Files left in the harness folder, those changed since the list was shown included. */
+  keptFiles: string[];
   preservedDocs: string[];
   remainingIntertwined: string[];
 }
@@ -147,7 +150,15 @@ export async function removeHarnessInstall(
   const failed: Array<{ path: string; error: string }> = [];
   const artifacts = [...new Set(install.artifacts ?? [])];
 
+  // hazard: the confirmation prompt can stay open for minutes, so a file that
+  // was edited or replaced meanwhile must be judged by what it holds now.
+  const checked = new Set(install.checkedFiles ?? []);
+  const rels = [...checked].map((file) => path.relative(install.harnessHome, file).split(path.sep).join('/'));
+  const now = await sortHarnessFiles(install.harnessHome, install.root, rels);
+  const stillOwned = new Set(now.owned);
+
   for (const artifact of artifacts) {
+    if (checked.has(artifact) && !stillOwned.has(artifact)) continue;
     const resolvedArtifact = path.isAbsolute(artifact) ? artifact : path.resolve(install.root, artifact);
 
     // invariant: docs directories and intertwined shared files must never be removed.
@@ -157,6 +168,12 @@ export async function removeHarnessInstall(
 
     try {
       const stat = await lstat(resolvedArtifact);
+      // invariant: only a standalone skill is removed as a folder. Every artifact of an
+      // install is a file or a link, so a folder found at its path is the project's.
+      if (stat.isDirectory() && install.kind !== 'standalone') {
+        now.kept.push(resolvedArtifact);
+        continue;
+      }
       if (stat.isDirectory()) {
         await rm(resolvedArtifact, { recursive: true, force: false });
       } else {
@@ -178,6 +195,7 @@ export async function removeHarnessInstall(
     root: install.root,
     removed,
     failed,
+    keptFiles: [...(install.keptFiles ?? []), ...now.kept],
     preservedDocs: [...(install.preservedDocs ?? [])],
     remainingIntertwined: [...(install.intertwinedFiles ?? [])],
   };

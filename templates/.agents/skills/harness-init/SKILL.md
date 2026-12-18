@@ -335,14 +335,27 @@ offer (see "Commit offer"), and hand the run back to the Human in one closing
 message with three parts:
 
 1. **What's installed:** the skills and the runtimes they are ready in, the
-   `AGENTS.md` change, anything else this run did, the commits made, and the
-   session note.
+   `AGENTS.md` change, every tracked file this run changed (or "none" if it
+   touched no tracked files — even when no commit offer ran), anything else
+   this run did, the commits made, and the session note.
 2. **Left for later:** every step this run did not run.
 3. **Next steps:** a numbered list fitted to the installed skill sets.
 
-End the message by asking what to work on next. When the Human names new
-work that needs a spec, the run ends and `code-spec` starts as separate work
-on its own branch. Nothing starts without a yes. See
+Ask what to work on next, and end the closing message with one undo line on
+how to remove what was just installed:
+
+- In a quiet install: "To remove: run `wolven-harness uninstall`, which lists
+  what it will remove, global skills included, and asks first. In the harness
+  folder it keeps your project's own files and any harness file you edited;
+  copy any global skill you edited before you confirm. To remove it by hand
+  instead, follow
+  https://wolventech.github.io/wolven-harness/install#remove-it-by-hand."
+- In a full install: "To remove: copy any docs, skills or rules you edited,
+  revert the tracked files listed above, and delete the untracked harness
+  files."
+
+When the Human names new work that needs a spec, the run ends and `code-spec`
+starts as separate work on its own branch. Nothing starts without a yes. See
 [references/session-note-template.md](references/session-note-template.md).
 
 The run ends at hand-back. Defining stubs or building score gaps is a

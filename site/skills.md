@@ -21,7 +21,7 @@ For a one-file change, you can ask for `code-execute` directly and skip the spec
 
 ## Full inventory
 
-All skills are available under `.agents/skills/`, or `.wolven-harness/.agents/skills/` in a quiet install. `setup` always installs the eleven core skills (`harness-init`, `adr`, `grilling`, `pragmatic-guard`, `qmd`, `research`, `code-spec`, `code-plan`, `code-execute`, `harness-doctor`, `harness-remove`). The `ship` set (`code-commit`, `code-pr`, `code-review`, `code-ci`, `orchestrate`) and the `discovery` set (`create-prd`, `prototype`, `journey-map`, `wayfinder`, `handoff`, `the-fool`, `the-jury`) are optional. A fresh interactive setup preselects `ship`; a fresh non-interactive setup defaults to `ship`. Select `--skills discovery` or `--skills ship,discovery` to add sets, or `--skills none` for core skills only. Re-runs never remove installed files or sets. Skills marked **ask-only** run only when you ask for them. PR creation, review, and CI work never merge the PR.
+All skills are available under `.agents/skills/`, or `.wolven-harness/.agents/skills/` in a quiet install. `setup` always installs the eleven core skills (`harness-init`, `adr`, `grilling`, `pragmatic-guard`, `qmd`, `research`, `code-spec`, `code-plan`, `code-execute`, `harness-doctor`, `harness-remove`). The `ship` set (`code-commit`, `code-pr`, `code-review`, `code-ci`, `orchestrate`, `code-loop`) and the `discovery` set (`create-prd`, `prototype`, `journey-map`, `wayfinder`, `handoff`, `the-fool`, `the-jury`) are optional. A fresh interactive setup preselects `ship`; a fresh non-interactive setup defaults to `ship`. Select `--skills discovery` or `--skills ship,discovery` to add sets, or `--skills none` for core skills only. Re-runs never remove installed files or sets. Skills marked **ask-only** run only when you ask for them. PR creation, review, and CI work never merge the PR.
 
 `grilling` (core) interviews toward a settled plan. `the-fool` challenges without forcing a decision. `the-jury` spawns five isolated juror agents, then deliberates with shared first-round opinions, and returns a dissent-preserving advisory verdict with confidence and a concrete test. Keep the three distinct.
 
@@ -31,6 +31,7 @@ All skills are available under `.agents/skills/`, or `.wolven-harness/.agents/sk
 | `code-ci` (ask-only) | Drive a PR to merge-ready: conflicts, then comments, then failing checks. Explicit ask; never merge. |
 | `code-commit` | Create a Conventional Commit when asked, or when `code-execute` meets the automatic commit requirements above. |
 | `code-execute` | Implement an approved plan and run checks. Commit behavior follows the config described above. |
+| `code-loop` (ask-only) | Start from a new ask, approve the PRD and run size, then build and review the PR through a merge-ready report. |
 | `code-plan` | Turn an approved spec into ordered tasks, with dependencies, check points, and an explicit choice to work inline or use a subagent. |
 | `code-pr` (ask-only) | Push the branch and open or amend a PR from the body template. Ask-only; never merges. |
 | `code-review` (ask-only) | Review an open PR against the refs it cites; post blocking or nit findings. Never merges. |

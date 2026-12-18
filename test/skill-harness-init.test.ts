@@ -469,3 +469,28 @@ test('proof-quiet-install-terms-first: the session note template says you, never
   assert.doesNotMatch(note, /the Human/i);
   assert.doesNotMatch(note, /phase's commit offer|phase commit/);
 });
+
+test('proof-install-undo-line-init-tracked-files: Step 6 part 1 lists every tracked file changed or "none"', async () => {
+  const step6 = flatten((await readSkill('harness-init')).body.split(/^### 6\. /m)[1]?.split(/^## /m)[0] ?? '');
+  const part1 = step6.split("1. **What's installed:**")[1]?.split('2. **Left for later:**')[0] ?? '';
+
+  assert.match(part1, /every tracked file this run changed/);
+  assert.match(part1, /"none"/);
+  assert.match(part1, /even when no commit offer ran/);
+  assert.match(step6, /hand the run back to the Human in one closing message with three parts/);
+  assert.match(step6, /Nothing starts without a yes/);
+});
+
+test('proof-install-undo-line-init-undo-lines / proof-install-undo-line-iter3-init-lines: Step 6 ends the closing message with the quiet-install or full-install undo line', async () => {
+  const step6 = flatten((await readSkill('harness-init')).body.split(/^### 6\. /m)[1]?.split(/^## /m)[0] ?? '');
+  const quietLine =
+    "To remove: run `wolven-harness uninstall`, which lists what it will remove, global skills included, and asks first. In the harness folder it keeps your project's own files and any harness file you edited; copy any global skill you edited before you confirm. To remove it by hand instead, follow https://wolventech.github.io/wolven-harness/install#remove-it-by-hand.";
+  const fullLine =
+    'To remove: copy any docs, skills or rules you edited, revert the tracked files listed above, and delete the untracked harness files.';
+
+  assert.match(step6, /end the closing message with one undo line on how to remove what was just installed/);
+  assert.ok(step6.includes(quietLine), 'missing quiet-install undo line');
+  assert.ok(step6.includes(fullLine), 'missing full-install undo line');
+  assert.ok(step6.indexOf('**Next steps:**') < step6.indexOf(quietLine), 'undo lines follow the three hand-back parts');
+  assert.ok(step6.indexOf('**Next steps:**') < step6.indexOf(fullLine), 'full undo line follows the three parts');
+});
