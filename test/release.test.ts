@@ -222,7 +222,20 @@ test('pages-deploy: the guide publishes from the latest release, never from a pu
     `\${{ (${publishes}) && 'pages' || format('pages-skipped-{0}', github.run_id) }}`,
   );
   const checkout = build.steps.find((s: Record<string, any>) => String(s.uses ?? '').startsWith('actions/checkout@'));
-  assert.equal(checkout?.with?.ref, 'refs/tags/${{ steps.release.outputs.tag }}');
+  assert.equal(
+    checkout?.with?.ref,
+    "${{ inputs.source == 'main' && 'refs/heads/main' || format('refs/tags/{0}', steps.release.outputs.tag) }}",
+  );
+
+  // invariant: main builds the guide only by hand, and only while nothing that ships changed since the release.
+  assert.deepEqual(pages.on.workflow_dispatch.inputs.source.options, ['release', 'main']);
+  assert.equal(pages.on.workflow_dispatch.inputs.source.default, 'release');
+  const guard = build.steps.find((s: Record<string, any>) => /changed only the guide/.test(String(s.name)));
+  assert.equal(guard?.if, "${{ inputs.source == 'main' }}");
+  assert.equal(guard?.env?.TAG, '${{ steps.release.outputs.tag }}');
+  assert.match(String(guard?.run), /git diff --name-only "\$TAG" HEAD \| grep -vE '\^\(site\|\\\.github\)\/'/);
+  assert.match(String(guard?.run), /exit 1/);
+  assert.ok(build.steps.indexOf(guard) === build.steps.indexOf(checkout) + 1, 'the guard runs before any install');
 
   // invariant: the job that installs dependencies can never mint an OIDC token.
   assert.deepEqual(pages.permissions, { contents: 'read' });
