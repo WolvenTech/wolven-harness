@@ -46,7 +46,7 @@ publishes it.
 - Guide pages are markdown files under `site/`, beside `site/index.md`, and each has a `description` frontmatter field. Static files live in `site/public/`.
 - `site/.vitepress/config.ts` is the config: `base` is `/wolven-harness/`, and the sidebar is the explicit `themeConfig.sidebar` list. `site/.vitepress/theme/index.ts` extends `vitepress/theme-without-fonts` and loads `site/.vitepress/theme/custom.css`; the fonts come from the Google Fonts link in the config `head`.
 - `vitepress` `^1.6.4` is a devDependency. `pnpm docs:dev` is `vitepress dev site`, `pnpm docs:build` is `vitepress build site`, and `pnpm docs:preview` is `vitepress preview site`.
-- `pnpm docs:build` writes `site/.vitepress/dist`. `.github/workflows/pages.yml` builds that directory from the latest GitHub Release's tag and deploys it after a manual `Release` run succeeds, or by hand through `workflow_dispatch`. Both paths fail unless that release is npm's `latest`, and one `pages` concurrency group covers the whole run. A push to `main` publishes nothing, so the guide matches the version on npm.
+- `pnpm docs:build` writes `site/.vitepress/dist`. `.github/workflows/pages.yml` builds that directory from the latest GitHub Release's tag and deploys it after a manual `Release` run succeeds, or by hand through `workflow_dispatch`. Both paths fail unless that release is npm's `latest`, and one `pages` concurrency group covers the whole run. A push to `main` publishes nothing, so the guide matches the version on npm. The one exception is a docs hotfix: `workflow_dispatch` with `source: main` builds from `main`, and fails unless every file changed since the latest release tag is under `site/` or `.github/`, which never ship in the package.
 - The deploy stays out of `release.yml`: npm trusts that workflow's OIDC identity, and the site build installs dependencies. `build` and `deploy` are separate jobs, and only `deploy` has `id-token: write`. The repository Pages source is GitHub Actions.
 
 Done when: every bullet is a decision for this repo, and a reader can
@@ -63,7 +63,7 @@ repository Pages settings for each one.
 
    Done when: `package.json` still contains `"docs:build": "vitepress build site"` and `"vitepress": "^1.6.4"`.
 
-3. When the publish path is what changes, edit `.github/workflows/pages.yml` so the build step stays `pnpm docs:build` and the artifact path stays `site/.vitepress/dist`. Keep the `workflow_run` (on `Release`) and `workflow_dispatch` triggers, and do not add `push`.
+3. When the publish path is what changes, edit `.github/workflows/pages.yml` so the build step stays `pnpm docs:build` and the artifact path stays `site/.vitepress/dist`. Keep the `workflow_run` (on `Release`) and `workflow_dispatch` triggers, keep the `source` input's `main` choice behind the check that only `site/` or `.github/` changed since the latest release, and do not add `push`.
 
    Done when: `.github/workflows/pages.yml` contains `run: pnpm docs:build`, `path: site/.vitepress/dist`, `workflows: [Release]`, and `workflow_dispatch`, and has no `push` trigger.
 

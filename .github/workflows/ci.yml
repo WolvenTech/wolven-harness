@@ -70,8 +70,8 @@ jobs:
       - name: Score harness
         run: pnpm score
 
-      # why: the site deploys from a release tag, so a page that breaks the build
-      # has to fail here; after the tag exists, only another release can fix it.
+      # why: the site deploys from a release tag, or from main only for a docs
+      # hotfix, so a page that breaks the build has to fail here before it ships.
       - name: Build the site
         run: pnpm docs:build
 

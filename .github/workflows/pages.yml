@@ -1,6 +1,7 @@
 # Deploy the VitePress site to GitHub Pages.
 # why: the guide describes the version people can install, so it is published
 # from the latest GitHub Release once npm has it, never from unreleased work on main.
+# A docs hotfix may build from main only while nothing that ships has changed since.
 name: Deploy GitHub Pages
 
 on:
@@ -12,6 +13,12 @@ on:
     types: [completed]
     branches: [main]
   workflow_dispatch:
+    inputs:
+      source:
+        description: Build from the latest release tag, or from main for a docs-only hotfix
+        type: choice
+        options: [release, main]
+        default: release
 
 permissions:
   contents: read
@@ -57,7 +64,22 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
         with:
-          ref: refs/tags/${{ steps.release.outputs.tag }}
+          ref: ${{ inputs.source == 'main' && 'refs/heads/main' || format('refs/tags/{0}', steps.release.outputs.tag) }}
+
+      # invariant: site/ and .github/ never ship in the package, so a main that
+      # differs from the release only there still describes what npm installs.
+      - name: Check main changed only the guide since the release
+        if: ${{ inputs.source == 'main' }}
+        env:
+          TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          git fetch --depth=1 origin "refs/tags/$TAG:refs/tags/$TAG"
+          shipped=$(git diff --name-only "$TAG" HEAD | grep -vE '^(site|\.github)/' || true)
+          if [ -n "$shipped" ]; then
+            echo "::error::main changed files outside site/ and .github/ since $TAG, so the guide waits for the next release:"
+            echo "$shipped"
+            exit 1
+          fi
 
       - uses: pnpm/action-setup@v6
         with:

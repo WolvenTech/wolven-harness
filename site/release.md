@@ -15,7 +15,7 @@ Maintainer notes for getting a change from a merged PR to a published version of
 **Stability.** From 0.3.0 the public contract is stable: commands, flags, exit codes, finding codes, and the `.wolven-harness.json` schema (see the [CLI reference](./commands)). Breaking changes require a minor version bump while below 1.0.
 
 ::: warning Nothing publishes on its own
-A push to `main` does not create the GitHub Release and does not publish. Merging the release PR doesn't either. Only the manual `release` run creates the tag and the GitHub Release, and publishes. This guide follows the same rule, so it always describes the latest release.
+A push to `main` does not create the GitHub Release and does not publish. Merging the release PR doesn't either. Only the manual `release` run creates the tag and the GitHub Release, and publishes. This guide follows the same rule, so it always describes the latest release. The one exception is a [docs hotfix](#publish-a-docs-hotfix), which changes the guide but not the package.
 :::
 
 ## PR titles and version bumps
@@ -45,12 +45,21 @@ PR titles must be [Conventional Commits](https://www.conventionalcommits.org/). 
 
    Also check that the **Deploy GitHub Pages** run passed.
 
+## Publish a docs hotfix
+
+A fix to this guide alone doesn't need a release. `docs:` PR titles bump no version, so the guide can go out from `main` while the package stays the same.
+
+1. **Merge the fix to `main`.**
+2. **Run the Pages workflow from `main`:** Actions → **Deploy GitHub Pages** → **Run workflow**, on `main`, with **source** set to `main`.
+
+The run first checks that every file changed on `main` since the latest release is under `site/` or `.github/`, which never ship in the package. If anything else changed, such as a merged `feat` or `fix`, it fails and names the files: the guide then waits for the next release, so it never describes unreleased work.
+
 ## If publishing fails
 
 | Situation | What to do |
 | --- | --- |
 | The GitHub Release exists but the publish job failed | Set **tag** to that release's tag, for example `v0.2.0`, and run the `release` workflow by hand again. The run checks that the release is published, not a draft, before it publishes. |
-| npm has the new version but the guide is still the old one | Actions → **Deploy GitHub Pages** → **Run workflow**, on `main`. It publishes the guide from the latest release, and fails if npm does not have that version yet. |
+| npm has the new version but the guide is still the old one | Actions → **Deploy GitHub Pages** → **Run workflow**, on `main`, with **source** left at `release`. It publishes the guide from the latest release, and fails if npm does not have that version yet. |
 | The version is already on npm | You can't republish a version. Merge the fix and release the next patch. |
 
 ## One-time npm setup
