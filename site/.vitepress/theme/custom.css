@@ -278,6 +278,12 @@ body {
   letter-spacing: 0 !important;
 }
 
+/* VitePress offsets the h2 anchor by its own 24px padding-top; it must
+   track the padding above, or the # floats above the heading text. */
+.vp-doc h2 .header-anchor {
+  top: 40px;
+}
+
 .vp-doc h3 {
   margin: 52px 0 12px;
   font-size: 18px !important;
