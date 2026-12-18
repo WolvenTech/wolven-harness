@@ -45,7 +45,15 @@ qmd query "<question>"               # 2. widen only if ADRs miss
 ## Then
 
 1. Prefer structured `qmd query` with `intent:` / `lex:` / `vec:` / `hyde:`
-   over bare text.
+   over bare text:
+
+   ```bash
+   qmd query -c adrs 'intent: Find the ADR that fixed the retry policy, not the general HTTP client setup.
+   lex: retry backoff outbound calls policy
+   vec: how many retries before giving up
+   hyde: An ADR records the retry policy: exponential backoff, capped attempts, a dead-letter path.'
+   ```
+
 2. `qmd get` / `multi-get` return the stored index body, not a live read of
    the file. Read that file before treating the indexed body as the decision.
    When the index and the file disagree, name neither number as the limit to
@@ -57,4 +65,4 @@ qmd query "<question>"               # 2. widen only if ADRs miss
 Setup lives in `.qmd/index.yml`. After you write to `docs/`, run `qmd update`,
 then `qmd embed` if content changed.
 
-Skill: `qmd`.
+Load the `qmd` skill before your first search in a session; it holds the query syntax and the anti-patterns.

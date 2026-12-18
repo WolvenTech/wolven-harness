@@ -196,3 +196,45 @@ test('release-workflow: every job sets explicit timeout-minutes to prevent stale
     assert.ok(job['timeout-minutes'] <= 15, `${id} timeout is at most 15 minutes`);
   }
 });
+
+test('pages-deploy: the guide publishes from the latest release, never from a push to main', async () => {
+  const pages = parseYaml(await readFile(path.join(repoRoot, '.github/workflows/pages.yml'), 'utf8'));
+  const release = await readWorkflow();
+
+  assert.deepEqual(Object.keys(pages.on).sort(), ['workflow_dispatch', 'workflow_run']);
+  assert.deepEqual(pages.on.workflow_run, { workflows: [release.name], types: ['completed'], branches: ['main'] });
+
+  const { build, deploy } = pages.jobs;
+  // why: a push also completes a Release run, so the build must tell the two apart.
+  assert.match(String(build.if), /workflow_run\.event == 'workflow_dispatch'/);
+  assert.match(String(build.if), /workflow_run\.conclusion == 'success'/);
+  const find = build.steps.find((s: Record<string, any>) => s.id === 'release');
+  assert.match(String(find?.run), /gh release view --json tagName/);
+  // invariant: a Release that npm does not serve yet never reaches the guide, by either trigger.
+  assert.match(String(find?.run), /npm view @wolven-tech\/harness dist-tags\.latest/);
+  assert.equal(find?.if, undefined);
+
+  // invariant: the lock covers picking the release, and only runs that publish share it.
+  assert.equal(pages.concurrency['cancel-in-progress'], false);
+  const publishes = String(build.if).replace(/^\$\{\{ | \}\}$/g, '');
+  assert.equal(
+    pages.concurrency.group,
+    `\${{ (${publishes}) && 'pages' || format('pages-skipped-{0}', github.run_id) }}`,
+  );
+  const checkout = build.steps.find((s: Record<string, any>) => String(s.uses ?? '').startsWith('actions/checkout@'));
+  assert.equal(checkout?.with?.ref, 'refs/tags/${{ steps.release.outputs.tag }}');
+
+  // invariant: the job that installs dependencies can never mint an OIDC token.
+  assert.deepEqual(pages.permissions, { contents: 'read' });
+  assert.equal(build.permissions, undefined);
+  assert.equal(deploy.needs, 'build');
+  assert.deepEqual(deploy.permissions, { pages: 'write', 'id-token': 'write' });
+  assert.ok(!deploy.steps.some((s: Record<string, any>) => String(s.uses).startsWith('actions/checkout@')));
+
+  // invariant: a retried deploy reuses the old artifact, so its version is checked again first.
+  assert.equal(build.outputs.tag, '${{ steps.release.outputs.tag }}');
+  const [check, ...others] = deploy.steps as Array<Record<string, any>>;
+  assert.equal(check?.env?.TAG, '${{ needs.build.outputs.tag }}');
+  assert.match(String(check?.run), /npm view @wolven-tech\/harness dist-tags\.latest/);
+  assert.ok(!others.some((s) => s.run), 'the deploy job runs no project code');
+});

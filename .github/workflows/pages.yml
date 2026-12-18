@@ -1,32 +1,63 @@
 # Deploy the VitePress site to GitHub Pages.
-# why: a push to main is the only automatic publish. The github-pages
-# environment stays limited to the default branch, so a PR branch does not deploy.
+# why: the guide describes the version people can install, so it is published
+# from the latest GitHub Release once npm has it, never from unreleased work on main.
 name: Deploy GitHub Pages
 
 on:
-  push:
+  # why: the Release workflow creates its Release with GITHUB_TOKEN, which never
+  # triggers `on: release`, and a job inside release.yml would give the site
+  # build's workflow the identity npm trusts to publish.
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
     branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
+# invariant: one run at a time from picking the release to deploying it, so a
+# slow run can never put an older guide over a newer one. A run that publishes
+# nothing gets its own group, or it would cancel a deploy waiting in the queue.
 concurrency:
-  group: pages
+  group: ${{ (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.event == 'workflow_dispatch' && github.event.workflow_run.conclusion == 'success')) && 'pages' || format('pages-skipped-{0}', github.run_id) }}
   cancel-in-progress: false
 
 jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  build:
+    # why: a push to main also runs Release, but only to refresh the release PR.
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.event == 'workflow_dispatch' && github.event.workflow_run.conclusion == 'success') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
     steps:
+      # why: a Release whose npm publish failed is not installable yet. A fresh
+      # publish can take a moment to show up in the registry, so this waits.
+      - name: Find the latest release and wait for it on npm
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag=$(gh release view --json tagName --jq .tagName)
+          test -n "$tag"
+          for attempt in $(seq 1 12); do
+            published=$(npm view @wolven-tech/harness dist-tags.latest --prefer-online || true)
+            if [ "v$published" = "$tag" ]; then
+              echo "tag=$tag" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "Attempt $attempt: npm has ${published:-nothing}, the latest release is $tag"
+            sleep 15
+          done
+          echo "::error::$tag is not the latest version on npm, so the guide was not published"
+          exit 1
+
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ steps.release.outputs.tag }}
 
       - uses: pnpm/action-setup@v6
         with:
@@ -44,13 +75,38 @@ jobs:
       - name: Build the site
         run: pnpm docs:build
 
-      - name: Setup Pages
-        uses: actions/configure-pages@v6
-
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
         with:
           path: site/.vitepress/dist
+
+  # hazard: deploy-pages fails at once when the artifact list lags behind the
+  # upload, which happened when both ran back to back in one job.
+  deploy:
+    needs: build
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    steps:
+      # hazard: "Re-run failed jobs" skips the build and reuses its old artifact,
+      # so only this job can notice that a newer version went out in between.
+      - name: Check the built release is still the latest on npm
+        env:
+          TAG: ${{ needs.build.outputs.tag }}
+        run: |
+          published=$(npm view @wolven-tech/harness dist-tags.latest --prefer-online)
+          if [ "v$published" != "$TAG" ]; then
+            echo "::error::This run built $TAG, but npm now has $published. Start a new run instead."
+            exit 1
+          fi
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v6
 
       - name: Deploy to GitHub Pages
         id: deployment

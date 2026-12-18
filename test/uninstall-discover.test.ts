@@ -5,6 +5,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { discoverLandscape, isKnownHarnessSkill } from '../src/uninstall/discover.js';
+import { QUIET_ROUTER, SHIPPED_QMD_INDEX, SHIPPED_WOLVEN, shipped } from './helpers/shipped.js';
 
 /**
  * Creates a temporary fixture directory populated with the given relative file mapping.
@@ -39,11 +40,11 @@ test('proof-uninstall-discover-new-landscape: quiet install with .wolven-harness
       null,
       2,
     ),
-    '.wolven-harness/.agents/skills/adr/SKILL.md': '# adr skill\n',
-    '.wolven-harness/.agents/skills/harness-init/SKILL.md': '# harness-init skill\n',
-    '.wolven-harness/.qmd/index.yml': 'title: QMD\n',
-    '.wolven-harness/.gitignore': 'skills/\n',
-    '.wolven-harness/AGENTS.md': '# Harness instructions\n',
+    '.wolven-harness/.agents/skills/adr/SKILL.md': shipped('.agents/skills/adr/SKILL.md'),
+    '.wolven-harness/.agents/skills/harness-init/SKILL.md': shipped('.agents/skills/harness-init/SKILL.md'),
+    '.wolven-harness/.qmd/index.yml': SHIPPED_QMD_INDEX,
+    '.wolven-harness/.gitignore': shipped('.wolven-harness/gitignore'),
+    '.wolven-harness/AGENTS.md': QUIET_ROUTER,
     '.wolven-harness/docs/adrs/adr-001-setup.md': '# ADR 001\n',
     '.wolven-harness/docs/WRITING-PROFILE.md': '# Writing profile\n',
     'package.json': '{"name": "quiet-app", "version": "1.0.0"}\n',
@@ -71,8 +72,8 @@ test('proof-uninstall-discover-new-landscape: quiet install with .wolven-harness
     assert.ok(install.artifacts.includes(path.join(root, '.wolven-harness.json')));
     assert.ok(install.artifacts.includes(path.join(root, '.claude/skills/harness-init')));
     assert.ok(install.artifacts.includes(path.join(root, '.cursor/rules/wolven-agents.mdc')));
-    assert.ok(install.artifacts.includes(path.join(root, '.wolven-harness/.agents')));
-    assert.ok(install.artifacts.includes(path.join(root, '.wolven-harness/.qmd')));
+    assert.ok(install.wholeFolders.includes(path.join(root, '.wolven-harness/.agents')));
+    assert.ok(install.wholeFolders.includes(path.join(root, '.wolven-harness/.qmd')));
     assert.ok(install.artifacts.includes(path.join(root, '.wolven-harness/.gitignore')));
     assert.ok(install.artifacts.includes(path.join(root, '.wolven-harness/AGENTS.md')));
 
@@ -104,14 +105,14 @@ test('proof-uninstall-discover-old-landscape: full install with root .agents, .q
       null,
       2,
     ),
-    'WOLVEN.md': '# Wolven index\n',
-    '.qmd/index.yml': 'title: QMD\n',
-    '.agents/rules/adr.md': '# ADR rule\n',
-    '.agents/hooks/pre-commit': '#!/bin/sh\nexit 0\n',
-    '.agents/skills/adr/SKILL.md': '# adr skill\n',
-    '.agents/skills/code-review/SKILL.md': '# code-review skill\n',
+    'WOLVEN.md': SHIPPED_WOLVEN,
+    '.qmd/index.yml': SHIPPED_QMD_INDEX,
+    '.agents/rules/comments.md': shipped('.agents/rules/comments.md'),
+    '.agents/hooks/secret-paths.mjs': shipped('.agents/hooks/secret-paths.mjs'),
+    '.agents/skills/adr/SKILL.md': shipped('.agents/skills/adr/SKILL.md'),
+    '.agents/skills/code-review/SKILL.md': shipped('.agents/skills/code-review/SKILL.md'),
     '.agents/skills/custom-team-skill/SKILL.md': '# custom team skill\n',
-    '.harness-score.json': '{"score": 4}\n',
+    '.harness-score.json': shipped('.harness-score.json'),
     'CLAUDE.md': '@AGENTS.md\n',
     '.cursor/rules/wolven-agents.mdc': '# Cursor rule\n',
     'docs/adrs/adr-000-init.md': '# ADR 000\n',
@@ -138,11 +139,11 @@ test('proof-uninstall-discover-old-landscape: full install with root .agents, .q
 
     assert.ok(install.artifacts.includes(path.join(root, '.wolven-harness.json')));
     assert.ok(install.artifacts.includes(path.join(root, 'WOLVEN.md')));
-    assert.ok(install.artifacts.includes(path.join(root, '.qmd')));
-    assert.ok(install.artifacts.includes(path.join(root, '.agents/rules')));
-    assert.ok(install.artifacts.includes(path.join(root, '.agents/hooks')));
-    assert.ok(install.artifacts.includes(path.join(root, '.agents/skills/adr')));
-    assert.ok(install.artifacts.includes(path.join(root, '.agents/skills/code-review')));
+    assert.ok(install.wholeFolders.includes(path.join(root, '.qmd')));
+    assert.ok(install.wholeFolders.includes(path.join(root, '.agents/rules')));
+    assert.ok(install.wholeFolders.includes(path.join(root, '.agents/hooks')));
+    assert.ok(install.wholeFolders.includes(path.join(root, '.agents/skills/adr')));
+    assert.ok(install.wholeFolders.includes(path.join(root, '.agents/skills/code-review')));
     assert.ok(install.artifacts.includes(path.join(root, '.harness-score.json')));
     assert.ok(install.artifacts.includes(path.join(root, 'CLAUDE.md')));
     assert.ok(install.artifacts.includes(path.join(root, '.claude/skills')));
@@ -193,7 +194,7 @@ test('proof-uninstall-discover-linked-landscape: linked homes in sibling, parent
           codeRepo: '../consumer',
         }),
         'harness-hub/WOLVEN.md': '# Central Hub\n',
-        'harness-hub/.agents/skills/adr/SKILL.md': '# adr\n',
+        'harness-hub/.agents/skills/adr/SKILL.md': shipped('.agents/skills/adr/SKILL.md'),
         'harness-hub/docs/adrs/adr-001.md': '# Hub ADR\n',
       },
       workspace,

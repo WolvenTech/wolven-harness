@@ -12,6 +12,7 @@ const skillsRoot = path.join(here, '..', 'templates', '.agents', 'skills');
 const EXPECTED_SKILLS = [
   'adr',
   'code-ci',
+  'code-loop',
   'code-commit',
   'code-execute',
   'code-plan',
@@ -35,7 +36,15 @@ const EXPECTED_SKILLS = [
   'wayfinder',
 ].sort();
 
-const ASK_ONLY_SKILLS = new Set(['code-pr', 'code-review', 'code-ci', 'handoff', 'harness-remove', 'orchestrate']);
+const ASK_ONLY_SKILLS = new Set([
+  'code-pr',
+  'code-review',
+  'code-ci',
+  'code-loop',
+  'handoff',
+  'harness-remove',
+  'orchestrate',
+]);
 
 test('ask-only: the template skill set is exactly the expected folders', async () => {
   const entries = await readdir(skillsRoot, { withFileTypes: true });

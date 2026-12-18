@@ -220,6 +220,13 @@ export function buildSummary(
 
 export const QUIET_INSTALL_DESCRIPTION = 'The harness lives in .wolven-harness/, and git sees only what you pick.';
 
+/**
+ * Closes quiet setup by pointing at uninstall and the guide's hand-removal steps;
+ * it names no folder because the config may set another harness home.
+ */
+export const QUIET_UNDO_LINE =
+  "To remove: run wolven-harness uninstall, which lists what it will remove, global skills included, and asks first. In the harness folder it keeps your project's own files and any harness file you edited; copy any global skill you edited before you confirm. To remove it by hand instead, follow https://wolventech.github.io/wolven-harness/install#remove-it-by-hand.";
+
 /** Reports the quiet scaffold and bootstrap links without implying runtime setup is complete. */
 export function quietSummary(apply: StepResult, bootstrap: BootstrapResult, runtimes: Runtime[]): Summary {
   return {
@@ -230,19 +237,16 @@ export function quietSummary(apply: StepResult, bootstrap: BootstrapResult, runt
       ...bootstrap.created.map((file) => `harness-init symlink: ${file}`),
     ],
     kept: [...apply.skipped.map((file) => `.wolven-harness/${file}`), ...bootstrap.skipped],
-    notes: [],
+    notes: [QUIET_UNDO_LINE],
   };
 }
 
-/** Hands setup over to harness-init and names the removable footprint and any manual entry. */
+/** Hands setup over to harness-init and names any manual entry; the summary's undo note covers removal. */
 export function quietNextSteps(bootstrap: BootstrapResult): string[] {
   const steps = ['Open your coding agent and ask it to run the harness-init skill to connect the harness.'];
   if (bootstrap.created.length > 0) {
     steps.push(`git status shows ${bootstrap.created.join(', ')} as untracked until you do; that's expected.`);
   }
-  steps.push(
-    `To drop the harness instead, remove .wolven-harness/, .wolven-harness.json${bootstrap.created.length > 0 ? ' and those links' : ''}.`,
-  );
   if (bootstrap.manualRuntimes.length > 0) {
     steps.push(
       `For ${joinNames(bootstrap.manualRuntimes.map(runtimeName))}: ask your agent to read ${bootstrap.skillPath} and follow it.`,
