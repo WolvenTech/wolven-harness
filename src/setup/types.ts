@@ -38,15 +38,7 @@ export interface Prompter {
 
 export type GitHost = 'gh' | 'bit';
 export type Runtime =
-  | 'claude'
-  | 'codex'
-  | 'cursor'
-  | 'opencode'
-  | 'amp'
-  | 'copilot'
-  | 'gemini'
-  | 'kiro'
-  | 'antigravity';
+  'claude' | 'codex' | 'cursor' | 'opencode' | 'amp' | 'copilot' | 'gemini' | 'kiro' | 'antigravity';
 
 /** `root` scaffolds the harness at a git top-level; `outside` writes only what `harness-init` needs. */
 export type SetupMode = 'root' | 'outside';

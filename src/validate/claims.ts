@@ -124,9 +124,7 @@ function isScanExcluded(rel: string, profile: ProfileIndex, legacy: LegacyIndex)
 }
 
 type ClaimOutcome =
-  | { kind: 'ok' }
-  | { kind: 'fail'; rule: string; message: string }
-  | { kind: 'legacy-warn'; legacyPath: string };
+  { kind: 'ok' } | { kind: 'fail'; rule: string; message: string } | { kind: 'legacy-warn'; legacyPath: string };
 
 /** Resolves one claim occurrence against the profile, legacy and archived-legacy indexes. */
 function resolveClaim(

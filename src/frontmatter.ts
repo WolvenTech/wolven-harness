@@ -4,9 +4,7 @@ import { parse } from 'yaml';
 export const FRONTMATTER_RE = /^---\n([\s\S]*?)\n---/;
 
 export type FrontmatterRead =
-  | { kind: 'missing' }
-  | { kind: 'unparseable' }
-  | { kind: 'ok'; value: Record<string, unknown> };
+  { kind: 'missing' } | { kind: 'unparseable' } | { kind: 'ok'; value: Record<string, unknown> };
 
 /**
  * Classifies the leading frontmatter block: missing, unparseable (including
