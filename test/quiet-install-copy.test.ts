@@ -35,7 +35,7 @@ function paragraphAt(text: string, anchor: string): string {
   assert.ok(at >= 0, `anchor not found: ${anchor}`);
   const start = text.lastIndexOf('\n\n', at);
   const end = text.indexOf('\n\n', at);
-  return flatten(text.slice(start < 0 ? 0 : start, end < 0 ? text.length : end));
+  return flatten(text.slice(Math.max(start, 0), end < 0 ? text.length : end));
 }
 
 /** Quoted strings that end a question: the text the person reads when the agent asks. */
