@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
 import { mkdir, rm, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { PassThrough } from 'node:stream';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 import { runDoctor } from '../src/doctor/index.js';
-import { keyKinds, runSecretChecks } from '../src/doctor/secrets.js';
+import { runSecretChecks } from '../src/doctor/secrets.js';
 import { makeRepo, run } from './helpers/fixture.js';
 
 const CONFIG = { version: 1, gitHost: 'gh', runtimes: ['claude'] };
@@ -71,7 +74,7 @@ test('proof-silent-score-line: a complete project scores 100% with no gap, just 
 });
 
 test('proof-silent-score-line: an empty project is L0 and names the first context gap', async () => {
-  assert.equal(await score({}), 'score: L0 Unharnessed (12%), next: no agent instructions file such as AGENTS.md');
+  assert.equal(await score({}), 'score: L0 Unharnessed (5%), next: no agent instructions file such as AGENTS.md');
 });
 
 test('proof-silent-score-line: Documented needs 40% of context', async () => {
@@ -88,7 +91,7 @@ test('proof-silent-score-line: Guided needs 60% of context, skills or hooks, and
   const noSkillOrHook = await score(CONTEXT);
   const withSkill = await score({ ...CONTEXT, ...skill });
   const withHook = await score({ ...CONTEXT, ...HOOKS });
-  const dirty = await score({ ...CONTEXT, ...skill, '.env': '', '.mcp.json': AWS_KEY });
+  const dirty = await score({ ...CONTEXT, ...skill, '.env': '' });
 
   assert.match(thinContext ?? '', /^score: L1 .*next: no standing rule/);
   assert.match(noSkillOrHook ?? '', /^score: L1 .*next: no skill in \.agents\/skills$/);
@@ -107,7 +110,7 @@ test('proof-silent-score-line: Sensing needs 60% of sensors and 50% of CI', asyn
   assert.match(short ?? '', /^score: L4 /);
   assert.match(noTests ?? '', /^score: L2 .*next: no type checker configured$/);
   assert.match(exact ?? '', /^score: L4 /);
-  assert.match(thinCi ?? '', /^score: L2 .*next: CI does not run the tests$/);
+  assert.match(thinCi ?? '', /^score: L2 .*next: no test command found in CI$/);
 });
 
 test('proof-silent-score-line: Self-correcting needs 70% of hooks and 80% in total', async () => {
@@ -227,6 +230,8 @@ test('proof-silent-score-secrets: env files are judged by name from the git list
     'app/.env.local': '',
     '.env.example': '',
     '.env.local.sample': '',
+    'AGENTS.md': AWS_KEY,
+    '.mcp.json': GITHUB_TOKEN,
   });
   await writeFile(path.join(dir, '.env.untracked'), '');
 
@@ -238,44 +243,22 @@ test('proof-silent-score-secrets: env files are judged by name from the git list
   assert.match(result.stdout, /\ndoctor: ok\n$/);
 });
 
-test('proof-silent-score-secrets: a key in an MCP config or a rule is named, never printed', async () => {
-  const dir = await repo({
-    '.mcp.json': JSON.stringify({ env: { TOKEN: GITHUB_TOKEN } }),
-    '.agents/rules/a.md': `Use ${AWS_KEY} here.\n`,
-  });
-
-  const result = await doctor(dir);
-
-  assert.match(result.stdout, /^warn \[doctor-secrets\] \.mcp\.json holds what looks like a GitHub token/m);
-  assert.match(result.stdout, /^warn \[doctor-secrets\] \.agents\/rules\/a\.md holds what looks like an AWS/m);
-  assert.equal(result.stdout.match(/doctor-secrets/g)?.length, 2);
-  for (const value of [GITHUB_TOKEN, AWS_KEY]) {
-    assert.ok(!`${result.stdout}${result.stderr}`.includes(value.slice(4, 16)));
-  }
-  assert.equal(result.code, 0);
-});
-
-test('proof-silent-score-secrets: a link to a secret-shaped file is never opened', async () => {
-  const dir = await repo({ '.gitignore': '.env\nkeys/\n', '.env': AWS_KEY, 'keys/server.pem': GITHUB_TOKEN });
-  await mkdir(path.join(dir, '.agents/rules'), { recursive: true });
-  await symlink(path.join(dir, '.env'), path.join(dir, '.agents/rules/a.md'));
-  await symlink(path.join(dir, 'keys/server.pem'), path.join(dir, '.mcp.json'));
-
-  const result = await doctor(dir);
-
-  assert.doesNotMatch(result.stdout, /doctor-secrets/);
-});
-
-test('proof-silent-score-secrets: documentation placeholders are not keys', () => {
-  const placeholders = [
-    `${'AK'}IAIOSFODNN7EXAMPLE`,
-    `${'gh'}p_${'x'.repeat(36)}`,
-    'sk-your-api-key-here',
-    'xoxb-your-token',
-    `-----BEGIN ${'PRIVATE'} KEY-----\n...\n`,
+test('proof-silent-score-secrets: a file secret-shaped by its own name or its target is never opened', async () => {
+  const credentials = '.config/gcloud/application_default_credentials.json';
+  const targets = { '.gitignore': '.env\n', '.env': 'Rule.\n', 'local.txt': 'Rule.\n', [credentials]: 'Rule.\n' };
+  const links = [
+    ['.agents/rules/.env.md', 'local.txt'],
+    ['.agents/rules/a.md', '.env'],
+    ['.agents/rules/a.md', credentials],
   ];
 
-  assert.deepEqual(keyKinds(placeholders.join('\n')), []);
+  for (const [name = '', target = ''] of links) {
+    const dir = await repo({ 'AGENTS.md': AGENTS, ...targets });
+    await mkdir(path.join(dir, '.agents/rules'), { recursive: true });
+    await symlink(path.join(dir, target), path.join(dir, name));
+
+    assert.match((await doctor(dir)).stdout, /next: no standing rule in \.agents\/rules$/m, `${name} -> ${target}`);
+  }
 });
 
 test('proof-silent-score-line: files in a runtime folder are not project source', async () => {
@@ -286,79 +269,30 @@ test('proof-silent-score-line: files in a runtime folder are not project source'
   }
 });
 
-/** The warning lines and both streams of a doctor run over `files`. */
-async function secretRun(files: Record<string, string>) {
-  const result = await doctor(await repo(files));
-  const warnings = result.stdout.split('\n').filter((line) => line.startsWith('warn [doctor-secrets]'));
-  return { ...result, warnings, output: `${result.stdout}${result.stderr}` };
-}
+test('proof-silent-score-secrets: a long run with a digit in an env path is redacted', async () => {
+  const plain = 'app/a-long-folder-name-without-digits/.env';
+  const result = await doctor(
+    await repo({ [`.env._${GITHUB_TOKEN}`]: '', [`app/${AWS_KEY}/.env`]: '', '\u0007/.env': '', [plain]: '' }),
+  );
+  const files = [...result.stdout.matchAll(/^warn \[doctor-secrets\] (\S+)/gm)].map(([, file]) => file);
 
-test('proof-silent-score-secrets: a key in a file name is redacted, for harness and env files', async () => {
-  const result = await secretRun({
-    [`.agents/rules/${GITHUB_TOKEN}.md`]: GITHUB_TOKEN,
-    [`.env.${AWS_KEY}`]: '',
-    [`app/${AWS_KEY}/.env`]: '',
-    [`app/sk-ant-${'x'.repeat(48)}/.env`]: '',
-  });
-
-  assert.equal(result.warnings.length, 4);
-  assert.equal(result.warnings.filter((line) => line.includes('[redacted]')).length, 4);
-  for (const value of [GITHUB_TOKEN, AWS_KEY, 'x'.repeat(48)]) assert.ok(!result.output.includes(value));
+  assert.deepEqual(files.sort(), ['.env.[redacted]', '?/.env', plain, 'app/[redacted]/.env'].sort());
+  for (const value of [GITHUB_TOKEN, AWS_KEY]) assert.ok(!`${result.stdout}${result.stderr}`.includes(value));
 });
 
-test('proof-silent-score-secrets: a link into gcloud credentials is never opened', async () => {
-  const credentials = '.config/gcloud/application_default_credentials.json';
-  const dir = await repo({ [credentials]: GITHUB_TOKEN });
-  await symlink(path.join(dir, credentials), path.join(dir, '.mcp.json'));
+test('proof-silent-score-secrets: frontmatter source text reaches neither stream', async () => {
+  const cli = fileURLToPath(new URL('../src/cli.ts', import.meta.url));
+  // why: parser warnings reach only a child's stderr, and an inherited no-warnings setting would hide them.
+  const args = ['--import', import.meta.resolve('tsx'), cli, 'doctor'];
 
-  assert.doesNotMatch((await doctor(dir)).stdout, /doctor-secrets/);
-});
+  for (const line of [`description: !custom ${GITHUB_TOKEN}`, `description: [${GITHUB_TOKEN}`]) {
+    const dir = await repo({ '.agents/skills/adr/SKILL.md': `---\nname: adr\n${line}\n---\n` });
+    const options = { cwd: dir, env: { ...process.env, NODE_NO_WARNINGS: '', NODE_OPTIONS: '' } };
+    const { stdout, stderr } = await promisify(execFile)(process.execPath, args, options).catch((error) => error);
 
-test('proof-silent-score-secrets: the router and generated runtime rules are scanned once each', async () => {
-  const files = [
-    'WOLVEN.md',
-    '.cursor/rules/wolven-a.mdc',
-    '.cursor/rules/wolven-agents.mdc',
-    '.github/instructions/wolven-a.instructions.md',
-    '.kiro/steering/wolven-a.md',
-    '.claude/rules/own.md',
-  ];
-  const result = await secretRun(Object.fromEntries(files.map((file) => [file, AWS_KEY])));
-
-  assert.deepEqual(result.warnings.map((line) => line.split(' ')[2]).sort(), [...files].sort());
-  assert.match(result.stdout, /^score: .*$/m);
-
-  const linked = await repo({ '.agents/rules/a.md': AWS_KEY });
-  await mkdir(path.join(linked, '.claude'), { recursive: true });
-  await symlink('../.agents/rules', path.join(linked, '.claude/rules'));
-  const once = (await doctor(linked)).stdout;
-
-  assert.deepEqual(once.match(/^warn \[doctor-secrets\] \S+/gm), ['warn [doctor-secrets] .agents/rules/a.md']);
-});
-
-test('proof-silent-score-secrets: a linked home has its router scanned', async () => {
-  const dir = await repo({ 'home/WOLVEN.md': AWS_KEY }, { ...CONFIG, layout: 'linked', harnessHome: 'home' });
-
-  assert.match((await doctor(dir)).stdout, /^warn \[doctor-secrets\] home\/WOLVEN\.md holds/m);
-});
-
-test('proof-silent-score-secrets: only narrow placeholder forms are skipped', () => {
-  const token = `${'gh'}p_${'aB3dexampleG7h'.padEnd(36, 'Q7rZ2m')}`;
-  const samples = `${'AK'}IAIOSFODNN7EXAMPLE ${'sk'}-ant-${'aB3dE5fG7h'.repeat(4)}EXAMPLEKEY`;
-
-  assert.deepEqual(keyKinds(`${token}\n${samples}`), ['a GitHub token']);
-  assert.deepEqual(keyKinds(samples), []);
-});
-
-test('proof-silent-score-secrets: a file too large to check is warned about and not counted as clean', async () => {
-  const large = `${GITHUB_TOKEN}\n${'a '.repeat(600 * 1024)}`;
-  const result = await secretRun({ ...COMPLETE, '.mcp.json': large, '.agents/rules/big.md': large });
-
-  assert.deepEqual(result.warnings, [
-    'warn [doctor-secrets] .mcp.json is too large to check for keys',
-    'warn [doctor-secrets] .agents/rules/big.md is too large to check for keys',
-  ]);
-  assert.match(result.stdout, /^score: L4 .*\(92%\), next: a key in an MCP config$/m);
+    assert.match(stdout, /^doctor: /m);
+    assert.ok(!`${stdout}${stderr}`.includes(GITHUB_TOKEN.slice(4, 16)), `${stdout}${stderr}`);
+  }
 });
 
 test('proof-silent-score-line: files deleted from the working tree do not count, tracked links do', async () => {
@@ -399,7 +333,7 @@ test('proof-silent-score-line: CI signals come from executed commands, not from 
       "stage('npm test and lint') {\n  // sh 'npm test'\n  /* sh 'eslint .' */\n  echo \"sh 'npm test'\"\n  sh 'echo hello'\n}\n",
     ],
   ];
-  for (const [file, text] of quiet) assert.equal(await ciPercent(file ?? '', text ?? ''), 91, text);
+  for (const [file, text] of quiet) assert.equal(await ciPercent(file ?? '', text ?? ''), 90, text);
 
   const running = [
     [github, 'jobs:\n  a:\n    steps:\n      - run: npm test\n      - run: npm run lint\n'],
@@ -411,6 +345,65 @@ test('proof-silent-score-line: CI signals come from executed commands, not from 
     ['Jenkinsfile', 'bat label: \'x\', script: \'npm test\'\npowershell("""eslint .""")\n'],
   ];
   for (const [file, text] of running) assert.equal(await ciPercent(file ?? '', text ?? ''), 100, text);
+});
+
+test('proof-silent-score-line: CI counts a tool only where it is the command invoked', async () => {
+  const dir = await repo(COMPLETE);
+  const percent = async (script: string) => {
+    const block = script.replaceAll('\n', '\n      ');
+    await writeFile(path.join(dir, '.github/workflows/ci.yml'), `steps:\n  - run: |\n      ${block}\n`);
+    return Number(/\((\d+)%\)/.exec((await doctor(dir)).stdout)?.[1]);
+  };
+  const tests = [
+    'npm test',
+    'npm run test',
+    'CI=1 NODE_ENV="a b" pnpm test',
+    'pnpm --filter x test',
+    'npm -w x run test:unit',
+    'yarn test',
+    'bunx vitest run',
+    'npx --yes jest',
+    'pnpm exec vitest',
+    'pnpm dlx jest',
+    'uv run pytest',
+    'poetry run pytest -q',
+    'python -m pytest',
+    'node --import tsx --test',
+    'make test',
+    'cargo test',
+    './gradlew test',
+    'cd app && npm test',
+    'false || npm test',
+    'npm ci; npm test',
+    'npm ci\nnpm test',
+    'npm \\\ntest',
+  ];
+  const statics = ['pnpm lint', 'pnpm run lint', 'tsc --noEmit', 'ruff check .', 'cargo clippy', 'make build lint'];
+  const neither = [
+    'echo npm test eslint .',
+    'echo "npm test && eslint ."',
+    "echo 'pytest; pnpm lint'",
+    'echo hi # && npm test',
+    'cat <<EOF\nnpm test\neslint .\nEOF',
+    'npm install eslint vitest',
+    'pip install pytest ruff',
+    'test -f eslint',
+  ];
+
+  for (const script of tests) assert.equal(await percent(script), 95, script);
+  for (const script of statics) assert.equal(await percent(script), 94, script);
+  for (const script of neither) assert.equal(await percent(script), 90, script);
+});
+
+test('proof-silent-score-line: an empty or blank script earns nothing', async () => {
+  const scored = (value: string) => {
+    const scripts = { test: value, lint: value, typecheck: value, format: value };
+    return score({ ...COMPLETE, 'package.json': JSON.stringify({ scripts }) });
+  };
+  const none = await score({ ...COMPLETE, 'package.json': '{}' });
+
+  assert.match(none ?? '', /next: no script runs the tests$/);
+  for (const value of ['', ' \n\t ']) assert.equal(await scored(value), none, JSON.stringify(value));
 });
 
 /** The score line of a complete project whose one hook is `handler`. */
@@ -462,15 +455,134 @@ test('proof-silent-score-line: a hook handler counts only with its required fiel
   }
 });
 
-test('proof-silent-score-secrets: the default CLI run warns about a key and never prints it', async () => {
-  const dir = await repo({ [`.agents/rules/${GITHUB_TOKEN}.md`]: GITHUB_TOKEN });
+test('proof-silent-score-secrets: the default CLI run warns about an env file and never prints its name key', async () => {
+  const dir = await repo({ [`.env.${GITHUB_TOKEN}`]: '' });
 
   const result = await run(['doctor'], { cwd: dir });
 
-  assert.match(
-    result.stdout,
-    /^warn \[doctor-secrets\] \.agents\/rules\/\[redacted\]\.md holds what looks like a GitHub/m,
-  );
+  assert.match(result.stdout, /^warn \[doctor-secrets\] \.env\.\[redacted\] is an env file/m);
   assert.ok(!result.stdout.includes(GITHUB_TOKEN));
   assert.ok(!result.stderr.includes(GITHUB_TOKEN));
+});
+
+test('proof-silent-score-line: a hook script is checked only where the path is certain', async () => {
+  const missing = [
+    './gone.sh',
+    'FOO=1 h/gone.sh --fix',
+    'node h/gone.mjs',
+    'node --import tsx h/gone.ts',
+    'sudo ./gone.sh',
+    'bash -e h/gone.sh',
+    'python3 h/gone.py src/a.py',
+    'sh -c "h/gone.sh"',
+    'true && h/gone.sh; cd h',
+  ];
+  const unchecked = [
+    'npx prettier --write "src/**/*.ts"',
+    '[[ "$f" == *.py ]] && ruff format "$f"',
+    'cd .claude/hooks && ./a.sh',
+    'pushd h; node a.js',
+    'npx eslint --ext .ts src',
+    'ruff format gone.py',
+    'node h/guard.mjs gone.js',
+    'node -e gone.js',
+    'python -m gone.py',
+    'node h/*.mjs',
+    'bash "$HOOKS/gone.sh"',
+    '$(git rev-parse --show-toplevel)/gone.sh',
+    'cat <<EOF\n./gone.sh\nEOF',
+  ];
+
+  for (const command of missing) {
+    assert.match((await hookScore({ command })) ?? '', /next: a hook script that is missing$/, command);
+  }
+  for (const command of unchecked) assert.match((await hookScore({ command })) ?? '', /\(100%\)$/, command);
+});
+
+test('proof-silent-score-line: CI looks through leading words and direct runners only', async () => {
+  const run = (script: string) => `job:\n  script: ${JSON.stringify(script)}\n`;
+  const counted = [
+    'npm run -w web test',
+    'if true; then npm test; fi',
+    'for a in b; do sudo npm test; done',
+    'false || { time env CI=1 npm test; }',
+    'if npm test; then :; else exit 1; fi',
+    'npx jest@29',
+    './mvnw -B verify',
+    'mvn -q test',
+    'turbo run test',
+    'bundle exec rspec',
+  ];
+  const ignored = [
+    'bash -c "npm test"',
+    'docker run x npm test',
+    'mvn verify -DskipTests',
+    'turbo run build --filter test',
+    `${'npx '.repeat(20000)}jest`,
+    'cat <<EOF\nnpm test',
+  ];
+
+  for (const script of counted) assert.equal(await ciPercent('.gitlab-ci.yml', run(script)), 95, script);
+  for (const script of ignored) {
+    assert.equal(await ciPercent('.gitlab-ci.yml', run(script)), 90, script.slice(0, 40));
+  }
+});
+
+test('proof-silent-score-line: CI settings and inputs are not commands', async () => {
+  const steps = '  - run: echo hi\n';
+  const quiet = [
+    `env:\n  run: npm test\nsteps:\n${steps}`,
+    `jobs:\n  a:\n    env:\n      script: npm test\n    steps:\n${steps}`,
+    'steps:\n  - uses: x/y@v1\n    with:\n      command: npm test\n',
+    'variables:\n  script: npm test\njob:\n  script: echo hi\n',
+    `${'#'.repeat(101 * 1024)}\nsteps:\n  - run: npm test\n`,
+  ];
+
+  for (const text of quiet) assert.equal(await ciPercent('.github/workflows/ci.yml', text), 90, text.slice(0, 80));
+});
+
+test('proof-silent-score-line: a 1 MB hostile Jenkinsfile is scored in under 2 seconds', async () => {
+  const dir = await repo({ ...COMPLETE, Jenkinsfile: '"\\'.repeat(512 * 1024) });
+  const started = performance.now();
+  const { stdout } = await doctor(dir);
+
+  assert.match(stdout, /^score: /m);
+  assert.ok(performance.now() - started < 2000);
+});
+
+test('proof-silent-score-line: each listed lockfile and test file name counts', async () => {
+  const locks = ['Gemfile.lock', 'composer.lock', 'deno.lock'];
+  const tests = ['lib/a_spec.rb', 'src/test/java/ATest.java', 'app/src/test/kotlin/A.kt', 'src/UserTest.php'];
+  const others = ['lib/spec.rb', 'src/main/java/A.java', 'Test.php', 'deno.lock.bak'];
+  const line = async (base: Record<string, string>, name: string) => (await score({ ...base, [name]: '' })) ?? '';
+
+  for (const name of locks) assert.match(await line(without('package-lock.json'), name), /\(100%\)$/, name);
+  for (const name of tests) assert.match(await line(without('test/a.test.js'), name), /\(100%\)$/, name);
+  for (const name of others) {
+    assert.match(await line(without('test/a.test.js', 'package-lock.json'), name), /\(93%\)|\(94%\)|\(9[0-4]%\)/, name);
+  }
+});
+
+test('proof-silent-score-line: every skill folder is read, however many files sit beside it', async () => {
+  const references = Object.fromEntries(
+    Array.from({ length: 2100 }, (_, index) => [`.agents/skills/adr/references/${index}.md`, '']),
+  );
+  const line = await score({ ...COMPLETE, ...references, '.agents/skills/zz/SKILL.md': '---\nname: zz\n---\n' });
+
+  assert.match(line ?? '', /next: a skill without a name or description$/);
+});
+
+test('proof-silent-score-secrets: a rule linked to a key file or into .ssh is never opened', async () => {
+  const cases = [
+    { target: 'certs/server.pem', link: '.agents/rules/a.md', to: 'certs/server.pem' },
+    { target: '.ssh/notes/a.md', link: '.agents/rules', to: '.ssh/notes' },
+  ];
+
+  for (const { target, link, to } of cases) {
+    const dir = await repo({ 'AGENTS.md': AGENTS, [target]: 'Rule.\n' });
+    await mkdir(path.dirname(path.join(dir, link)), { recursive: true });
+    await symlink(path.join(dir, to), path.join(dir, link));
+
+    assert.match((await doctor(dir)).stdout, /next: no standing rule in \.agents\/rules$/m, `${link} -> ${to}`);
+  }
 });

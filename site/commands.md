@@ -80,7 +80,7 @@ wolven-harness doctor [--dir <path>]
 | `doctor-drift-edited` | warning | An installed file differs from every recognized template form. |
 | `doctor-drift-stale` | warning | An installed file matches an earlier recognized template form. |
 | `doctor-drift-missing` | warning | An expected installed file is missing. |
-| `doctor-secrets` | warning | Git does not ignore an env file, a key appears in MCP config or a harness file, or such a file is too large to check. The message names the file and the kind of match, never the value. |
+| `doctor-secrets` | warning | Git does not ignore an env file. The check goes by the file name and does not search file contents for keys; use a secret scanner for that. |
 
 Just before its last line, `doctor` prints how mature the harness is:
 
@@ -88,7 +88,7 @@ Just before its last line, `doctor` prints how mature the harness is:
 score: L<n> <Name> (<pct>%), next: <gap>
 ```
 
-The line never changes the counts or the exit code. `, next: <gap>` is left out when nothing is missing, and the whole line is left out on a config error or when Git cannot list the files. Each level also needs every level below it.
+The line never changes the counts or the exit code. `, next: <gap>` is left out when nothing is missing, and the whole line is left out on a config error or when Git cannot list the files. Each level also needs every level below it. A tool counts in CI only when a step runs it as a command, and an empty script earns nothing. Only direct commands are recognised, so tests run through a wrapper such as `bash -c` or `docker run`, or through a `uses:` action, are not counted.
 
 | Level | Name | Needs |
 | --- | --- | --- |

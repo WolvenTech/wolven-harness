@@ -11,7 +11,7 @@ status: stable
 
 | # | Unit | Depends | Owns | Subagent | Done when |
 |---|------|---------|------|----------|-----------|
-| 01 | Native score and leaked-key warning | — | `src/doctor/**`, `test/doctor*.test.ts` | spawn | R4 to R7 tests pass |
+| 01 | Native score and env-file warning | — | `src/doctor/**`, `test/doctor*.test.ts` | spawn | R4 to R7 tests pass |
 | 02 | Remove scoring from setup | — | `src/setup/**`, `templates/.harness-score.json`, `.harness-score.json`, setup, package-manager, comments-install and uninstall tests | spawn | R1 and R3 tests pass |
 | 03 | Remove scoring from skills, repo config and docs | — | `templates/WOLVEN.md`, `templates/.agents/skills/harness-*/**`, `.agents/skills/harness-*/**`, `AGENTS.md`, `README.md`, `CONTRIBUTING.md`, `site/**`, `.github/workflows/ci.yml`, `package.json`, `pnpm-lock.yaml`, skill, note and pr-gate tests | spawn | R2 tests pass; the guide builds |
 | 04 | Contract record, deferrals, known forms | 01, 02, 03 | `docs/adrs/**`, `docs/deferrals/**`, `known-forms.json` | inline | `pnpm validate` exits 0 |

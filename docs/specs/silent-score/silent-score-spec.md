@@ -1,7 +1,7 @@
 ---
 type: spec
 title: Silent score
-description: Freezes the removal of harness-score, the native score line and leaked-key warning in doctor, and what happens to older installs.
+description: Freezes the removal of harness-score, the native score line and env-file warning in doctor, and what happens to older installs.
 status: stable
 ---
 
@@ -34,7 +34,7 @@ status: stable
 | R4 (AC-2.1) | `doctor` prints `score: L<n> <Name> (<pct>%), next: <gap>` immediately before the last line. `, next: …` is left out when nothing is missing. | `proof-silent-score-line` — doctor test |
 | R5 (AC-2.2) | Rules and skills are read from the harness home. README, sensors, CI and lockfile are read from the project: `codeRepo` when set, else the open folder. | `proof-silent-score-quiet` — doctor test |
 | R6 (AC-2.3) | No score line on a config error or when `git ls-files` fails. Scoring never throws. | `proof-silent-score-none` — doctor test |
-| R7 (AC-3.1) | `doctor-secrets` (warn), one per file, naming file and kind, or saying the file is too large to check. Env files are judged by name only. A file whose real path is secret-shaped is never opened. | `proof-silent-score-secrets` — doctor test asserts the value is absent |
+| R7 (AC-3.1) | `doctor-secrets` (warn), one per env file git does not ignore, judged by name only. No file is searched for keys. In the printed path, a run of 20 or more letters, digits, `_` or `-` that holds a digit reads `[redacted]`. The score and the env-file warning never open a file that is secret-shaped by its own name or its target. | `proof-silent-score-secrets` — doctor tests |
 | R8 | No tracked file outside history (`docs/**`, `CHANGELOG.md`, known forms, uninstall and its tests, `harness-remove`) names `harness-score` or `harness:score`, except the guide's one note on older installs' leftovers in `site/commands.md` and the test that asserts the reference file is gone. | `proof-silent-score-grep` — grep |
 
 ## The score
@@ -45,10 +45,10 @@ Points and level gates follow harness-score 1.12.5 (MIT), written fresh and cut 
 |---|---|
 | Context | entry file present (4); it has 20 or more lines and 2 or more headings (3); a standing rule exists (4); every rule is at most 500 lines (2); README (1) |
 | Skills | a skill exists (4); every skill has a name and description (3); every description is 40 or more characters (2) |
-| Hooks | a valid hooks config (4); a hook that can block an action (4); a hook that gives feedback after one (2); hook scripts exist (2) |
+| Hooks | a valid hooks config (4); a hook that can block an action (4); a hook that gives feedback after one (2); the hook scripts the score can name for certain exist (2) |
 | Sensors | test runner (6); linter (5); type check (4); formatter (3); test files (2) |
-| CI | a pipeline (4); it runs tests (4); it runs lint or types (3) |
-| Hygiene | env files ignored (4); no key in MCP config (4); no key in harness files (2); lockfile (3) |
+| CI | a pipeline (4); a test command is found in it (4); a lint or type-check command is found in it (3) |
+| Hygiene | env files ignored (4); lockfile (3) |
 
 | Level | Name | Needs, with every lower level |
 |---|---|---|
@@ -60,6 +60,14 @@ Points and level gates follow harness-score 1.12.5 (MIT), written fresh and cut 
 
 The next gap is the highest-point failing check in the dimension that blocks the next level, or over all dimensions when only the total blocks or the level is L4. The percent is points earned over points possible, rounded down.
 
+A tool counts in CI only when it is the command a step invokes, not an argument to another command. An empty or blank script earns nothing.
+
+Only direct commands in `run` or `script` type keys are recognised, never `env` or `with` settings. A pipeline file over 100 KB counts as a pipeline and is not read for commands.
+
+A hook script is checked only when it is a command's own first word or an interpreter's first argument, holds no glob or unknown variable, and no `cd` comes before it.
+
+A skill is a direct child folder of the skills folder that holds `SKILL.md`. A rule is a markdown file directly in the rules folder.
+
 There is no drop list. A repo that does not build a dimension sees one line and no failure.
 
 ## Nine-dimension landings
@@ -69,12 +77,12 @@ There is no drop list. A repo that does not build a dimension sees one line and 
 | validation | n/a: `doctor` flags are unchanged |
 | failure modes | R6 |
 | idempotency and retry | R3; doctor stays read-only |
-| authorization | R7 never opens a secret-shaped file |
+| authorization | The score and the env-file warning never open a secret-shaped file |
 | concurrency and ordering | R4 fixes the line's place |
 | data lifecycle | R3 leaves older files in place |
 | external-dependency failure | R1 removes the outside tool; git failure is R6 |
 | state transitions | n/a: no stored state |
-| observability | R4 and R7 are the only outputs |
+| observability | R4 and R7 are the only outputs. No frontmatter source text is printed |
 
 ## Unresolved
 
@@ -84,6 +92,7 @@ There is no drop list. A repo that does not build a dimension sees one line and 
 
 ## Out of scope
 
+- Searching file contents for keys. A dedicated secret scanner does that job.
 - A `--score` flag, JSON output, a CI threshold, a drop list, and per-check output.
 
 ## Acceptance

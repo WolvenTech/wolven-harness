@@ -49,8 +49,6 @@ export interface RuntimeRegistryRow {
   entryFile?: { path: string; content: string };
   /** Project hook config that runs the secret-path guard before reads and shell commands. */
   hookConfig?: { path: string; content: string };
-  /** Project-relative MCP config file, scanned by doctor for keys. */
-  mcpConfig?: string;
   /** Hook config files doctor reads, and which of their events can block or report back. */
   hookEvents?: { files: readonly string[]; blocking: readonly string[]; feedback: readonly string[] };
 }
@@ -132,7 +130,6 @@ export const RUNTIME_REGISTRY: readonly RuntimeRegistryRow[] = [
     rules: { kind: 'link', path: '.claude/rules', target: '../.agents/rules' },
     entryFile: { path: 'CLAUDE.md', content: '@AGENTS.md\n' },
     hookConfig: { path: '.claude/settings.json', content: claudeSettingsJson },
-    mcpConfig: '.mcp.json',
     hookEvents: {
       files: ['.claude/settings.json', '.claude/settings.local.json'],
       blocking: ['PreToolUse', 'PermissionRequest'],
@@ -150,7 +147,6 @@ export const RUNTIME_REGISTRY: readonly RuntimeRegistryRow[] = [
     folderMarkers: ['.codex'],
     skills: { kind: 'direct', path: '.agents/skills' },
     rules: { kind: 'inline' },
-    mcpConfig: '.codex/config.toml',
   },
   {
     id: 'cursor',
@@ -164,7 +160,6 @@ export const RUNTIME_REGISTRY: readonly RuntimeRegistryRow[] = [
     skills: { kind: 'direct', path: '.agents/skills' },
     rules: { kind: 'per-rule', pattern: '.cursor/rules/wolven-{rule}.mdc', frontmatter: 'alwaysApply: true' },
     hookConfig: { path: '.cursor/hooks.json', content: cursorHooksJson },
-    mcpConfig: '.cursor/mcp.json',
     hookEvents: {
       files: ['.cursor/hooks.json'],
       blocking: ['beforeShellExecution', 'beforeMCPExecution', 'beforeReadFile', 'preToolUse'],
@@ -183,7 +178,6 @@ export const RUNTIME_REGISTRY: readonly RuntimeRegistryRow[] = [
     folderMarkers: ['opencode.json'],
     skills: { kind: 'direct', path: '.agents/skills' },
     rules: { kind: 'file', path: 'opencode.json', render: opencodeJson },
-    mcpConfig: 'opencode.json',
   },
   {
     id: 'amp',
@@ -212,7 +206,6 @@ export const RUNTIME_REGISTRY: readonly RuntimeRegistryRow[] = [
       pattern: '.github/instructions/wolven-{rule}.instructions.md',
       frontmatter: 'applyTo: "**"',
     },
-    mcpConfig: '.vscode/mcp.json',
   },
   {
     id: 'gemini',
@@ -226,7 +219,6 @@ export const RUNTIME_REGISTRY: readonly RuntimeRegistryRow[] = [
     skills: { kind: 'direct', path: '.agents/skills' },
     rules: { kind: 'file', path: 'GEMINI.md', render: geminiMd },
     entryFile: { path: 'GEMINI.md', content: '@AGENTS.md\n' },
-    mcpConfig: '.gemini/settings.json',
   },
   {
     id: 'kiro',
@@ -239,7 +231,6 @@ export const RUNTIME_REGISTRY: readonly RuntimeRegistryRow[] = [
     folderMarkers: ['.kiro'],
     skills: { kind: 'symlink', path: '.kiro/skills', target: '../.agents/skills' },
     rules: { kind: 'per-rule', pattern: '.kiro/steering/wolven-{rule}.md', frontmatter: 'inclusion: always' },
-    mcpConfig: '.kiro/settings/mcp.json',
   },
   {
     id: 'antigravity',

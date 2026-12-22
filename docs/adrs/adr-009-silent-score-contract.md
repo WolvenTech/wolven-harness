@@ -1,7 +1,7 @@
 ---
 type: adr
 title: Score the harness inside doctor and drop harness-score from setup
-description: Carry the quiet-install contract forward, remove the harness:score script and the harness-score install hint from setup, and make the maturity score and the leaked-key checks native, read-only doctor output.
+description: Carry the quiet-install contract forward, remove the harness:score script and the harness-score install hint from setup, and make the maturity score and the env-file warning native, read-only doctor output.
 status: stable
 ---
 
@@ -25,7 +25,9 @@ Options not taken:
 - Keep `harness-score` as an optional tool that `doctor` calls when present.
   Two repos would then see different output, and the quiet layout would still
   score wrongly.
-- Drop scoring altogether. The levels and the leaked-key checks are useful.
+- Drop scoring altogether. The levels and the env-file warning are useful.
+- Scan file contents for keys in `doctor`. Two review rounds found gaps in it,
+  and a dedicated secret scanner does the job.
 - Keep a file for dropping checks. It is one more file to read, and a line
   that fails nothing does not need it.
 
@@ -191,7 +193,7 @@ Finding codes:
 | `doctor-code-repo` | error | A harness-owned path exists under the configured code repository; unrelated agent settings do not count. |
 | `doctor-not-global` | warn | The CLI is absent from PATH; a local or cached executable gets the resolved manager's global-install hint. |
 | `doctor-version-behind` | warn | The recorded package version is older than the running CLI. |
-| `doctor-secrets` | warn | Git does not ignore an env file, MCP config or a harness file holds a key, or such a file is too large to check. The finding names the file and the kind of match, never the value. |
+| `doctor-secrets` | warn | Git does not ignore an env file, judged by its name. `doctor` does not search file contents for keys. |
 | `doctor-drift-missing` | warn | An expected template file is absent. |
 | `doctor-drift-stale` | warn | A file matches a known earlier template form but differs from the current form. |
 | `doctor-drift-edited` | warn | A file differs from the current form and every known earlier form. |
@@ -478,7 +480,6 @@ number is not the guarantee. This policy is.
 - The points and level gates follow harness-score 1.12.5 (MIT, Fernando
   Paladini), written fresh and cut to checks that read files, so the two
   tools can disagree on a repo.
-- Key patterns are now this repository's to maintain.
 - The harness docs root is fixed at `<harnessHome>/docs/`. No `docsDir`
   config key is added.
 - Entry points remain ignored; harness-init offers no separate choice to

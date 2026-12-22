@@ -1,7 +1,7 @@
 ---
 type: prd
 title: Silent score
-description: Removes harness-score from setup, its prompts and its dependencies, and keeps the maturity score and the leaked-key checks as output of wolven-harness doctor only.
+description: Removes harness-score from setup, its prompts and its dependencies, and keeps the maturity score and an env-file warning as output of wolven-harness doctor only.
 status: stable
 ---
 
@@ -18,7 +18,7 @@ status: stable
 
 - Scoring adds nothing to install or setup — success signal: a fresh `setup`, quiet or full, and a full `harness-init` run never mention a score, print a score command, write a score file or ask about one.
 - The maturity levels survive — success signal: `wolven-harness doctor` prints one `score:` line with the level, the percent and the next gap.
-- The leaked-key checks survive — success signal: `doctor` warns about an env file git does not ignore, and about a key pasted into MCP config or harness files.
+- The env-file warning survives — success signal: `doctor` warns about an env file git does not ignore.
 
 **Non-goals**
 
@@ -82,20 +82,20 @@ Traces to goal: The maturity levels survive.
 **When** `doctor` runs
 **Then** no `score:` line prints and the other output is unchanged.
 
-### US-3: Be warned about a leaked key
+### US-3: Be warned about an exposed env file
 
 **As a** developer,
-**I want** `doctor` to name a file that exposes a key,
+**I want** `doctor` to name an env file git does not ignore,
 **so that** I can fix it before it is pushed.
 
-Traces to goal: The leaked-key checks survive.
+Traces to goal: The env-file warning survives.
 
 #### AC-3.1: A gap is named, the value is not
 
-**Given** an env file git does not ignore, or a key in MCP config or a harness file
+**Given** an env file git does not ignore
 **When** `doctor` runs
-**Then** it prints a `warn [doctor-secrets]` line with the file and the kind of match, never the value
-**And** it never opens an env or key file.
+**Then** it prints a `warn [doctor-secrets]` line with the file's path
+**And** the score and the env-file warning never open an env or key file.
 
 ## Scope
 
@@ -106,6 +106,7 @@ Traces to goal: The leaked-key checks survive.
 **Out**
 
 - Deleting score files or scripts from consumers' repos.
+- Searching file contents for keys. A dedicated secret scanner does that job.
 
 ## Open questions
 
