@@ -7,9 +7,14 @@ import { makeRepo, run } from './helpers/fixture.js';
 
 const flags = ['--git-host', 'gh', '--runtimes', 'claude'];
 const config = '{\n  "extends": ["no-hooks"]\n}\n';
-const packageJson = `${JSON.stringify({ name: 'consumer', scripts: { 'harness:score': 'harness-score' } }, null, 2)}\n`;
+const manifest = {
+  name: 'consumer',
+  scripts: { 'harness:score': 'harness-score' },
+  devDependencies: { 'harness-score': '1.12.5' },
+};
+const packageJson = `${JSON.stringify(manifest, null, 2)}\n`;
 
-test('proof-silent-score-legacy: a full rerun keeps an older score file and script', async () => {
+test('proof-silent-score-legacy: a full rerun keeps an older score file, script and dependency', async () => {
   const root = await makeRepo(
     { 'package.json': packageJson, '.harness-score.json': config },
     { git: true, layout: 'home' },
@@ -21,9 +26,10 @@ test('proof-silent-score-legacy: a full rerun keeps an older score file and scri
   assert.equal(await readFile(path.join(root, '.harness-score.json'), 'utf8'), config);
   const pkg = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8'));
   assert.equal(pkg.scripts['harness:score'], 'harness-score');
+  assert.deepEqual(pkg.devDependencies, manifest.devDependencies);
 });
 
-test('proof-silent-score-legacy: a quiet rerun keeps an older score file and script', async () => {
+test('proof-silent-score-legacy: a quiet rerun keeps an older score file, script and dependency', async () => {
   const root = await makeRepo({ 'package.json': packageJson }, { git: true });
   assert.equal((await run(['setup', ...flags], { cwd: root })).code, 0);
   const target = path.join(root, '.wolven-harness', '.harness-score.json');

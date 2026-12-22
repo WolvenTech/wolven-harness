@@ -20,8 +20,8 @@ interface Facts {
   makefile: string;
   ci: boolean;
   entries: string[];
-  /** One entry per rule file; `undefined` when it cannot be read. */
-  rules: (string | undefined)[];
+  /** One entry per rule file: true when it was read and is within the line limit. */
+  rules: boolean[];
   skills: { name?: string; description?: string }[];
   hooks: Hooks;
   envFiles: string[];
@@ -126,13 +126,23 @@ function isFolder(file: string): Promise<boolean> {
 
 async function readRuleFiles(files: string[]): Promise<Facts['rules']> {
   const folders = await Promise.all(files.map(isFolder));
-  return Promise.all(files.filter((file, index) => file.endsWith('.md') && !folders[index]).map(readSafe));
+  const rules: boolean[] = [];
+  // why: one file at a time, so many large files never sit in memory together.
+  for (const file of files.filter((name, index) => name.endsWith('.md') && !folders[index])) {
+    const text = await readSafe(file);
+    rules.push(text !== undefined && lineCount(text) <= 500);
+  }
+  return rules;
 }
 
 async function readSkills(files: string[]): Promise<Facts['skills']> {
   const present = await Promise.all(files.map(async (file) => (await isPresent(file)) && !(await isFolder(file))));
-  const read = await Promise.all(files.filter((_, index) => present[index]).map(readSafe));
-  return read.map((text) => skillIdentity(parseFrontmatter((text ?? '').replaceAll('\r\n', '\n')) ?? {}));
+  const skills: Facts['skills'] = [];
+  for (const file of files.filter((_, index) => present[index])) {
+    const text = (await readSafe(file)) ?? '';
+    skills.push(skillIdentity(parseFrontmatter(text.replaceAll('\r\n', '\n')) ?? {}));
+  }
+  return skills;
 }
 
 async function gather(ctx: DoctorContext, listed: string[]): Promise<Facts> {
@@ -140,6 +150,7 @@ async function gather(ctx: DoctorContext, listed: string[]): Promise<Facts> {
   const read = async (file: string) => (await readSafe(path.join(project, file))) ?? '';
   const home = (folder: string) => path.join(ctx.harnessHome, folder);
   const homePrefix = `${path.relative(project, ctx.harnessHome).split(path.sep).join('/')}/`;
+  const outsideHome = listed.filter((file) => !file.startsWith(homePrefix));
 
   const inside = async (folder: string) =>
     (await readdir(home(folder)).catch(() => [])).map((name) => path.join(home(folder), name));
@@ -147,9 +158,8 @@ async function gather(ctx: DoctorContext, listed: string[]): Promise<Facts> {
   const entries = [...ENTRY_FILES.map((file) => path.join(ctx.root, file)), home('AGENTS.md')];
 
   return {
-    files: listed.filter(
+    files: outsideHome.filter(
       (file) =>
-        !file.startsWith(homePrefix) &&
         !file
           .split('/')
           .slice(0, -1)
@@ -158,7 +168,7 @@ async function gather(ctx: DoctorContext, listed: string[]): Promise<Facts> {
     packageJson: json(await read('package.json')),
     pyproject: await read('pyproject.toml'),
     makefile: await read('Makefile'),
-    ci: listed.some((file) => CI_FILE.test(file)),
+    ci: outsideHome.some((file) => CI_FILE.test(file)),
     entries: await texts(entries),
     rules: await readRuleFiles(await inside('.agents/rules')),
     skills: await readSkills(skillFiles),
@@ -226,7 +236,7 @@ const CHECKS: readonly Check[] = [
     'context',
     2,
     'a standing rule that is over 500 lines or cannot be read',
-    (f) => f.rules.length > 0 && f.rules.every((text) => text !== undefined && lineCount(text) <= 500),
+    (f) => f.rules.length > 0 && f.rules.every(Boolean),
   ),
   check('context', 1, 'no README', (f) => hasFile(f, /^readme(\.\w+)?$/i)),
   check('skills', 4, 'no skill in .agents/skills', (f) => f.skills.length > 0),

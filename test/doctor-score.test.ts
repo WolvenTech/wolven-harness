@@ -196,6 +196,9 @@ test('proof-silent-score-line: files in a configured harness home are not projec
   };
 
   assert.equal(await percent(files, { ...CONFIG, layout: 'linked', harnessHome: 'home' }), 96);
+
+  const inGithub = { ...CONFIG, layout: 'linked', harnessHome: '.github' };
+  assert.equal(await percent({ '.github/workflows/ci.yml': '' }, inGithub), await percent({}, inGithub));
 });
 
 test('proof-silent-score-quiet: a quiet install is read from disk and its ignored hooks count', async () => {
@@ -465,13 +468,14 @@ test('proof-silent-score-secrets: a directory at a tracked path is not a listed 
   assert.doesNotMatch((await doctor(dir)).stdout, /doctor-secrets/);
 });
 
-test('proof-silent-score-secrets: a listed env file whose name is not valid UTF-8 warns', async () => {
-  const dir = await repo({ 'a.txt': '' });
-  const git = (command: string) => promisify(execFile)('sh', ['-c', command], { cwd: dir });
-  // why: some file systems refuse such a name, so it goes into the index only.
-  await git('printf \'100644 %s\\t.env.\\377\\0\' "$(git hash-object -w a.txt)" | git update-index -z --index-info');
+test('proof-silent-score-secrets: only a plain env file ending is printed', async () => {
+  const password = `Ab3dEf7hIj+${'kLm2oPq5'}sTu8=`;
+  const plain = ['.env', '.env.development.local', '.env.staging-eu'];
+  const files = [...plain, `.env.${password}`, '.env.p4ss', `${password}/.env`];
 
-  assert.match((await doctor(dir)).stdout, /^warn \[doctor-secrets\] \.env\.\uFFFD is an env file/m);
+  const { stdout } = await doctor(await repo(Object.fromEntries(files.map((file) => [file, '']))));
+
+  assert.deepEqual(envWarnings(stdout), [...plain, '.env.[redacted]', '.env.[redacted]', '[redacted]/.env'].sort());
 });
 
 test('proof-silent-score-secrets: only the example name the shipped secret guard allows is exempt', () => {
@@ -748,6 +752,21 @@ test('proof-silent-score-secrets: a link chain with a secret-shaped hop is never
   await linkTo(linked, '.agents/rules', '.aws/rules');
 
   assert.match((await doctor(linked)).stdout, UNREAD_RULE);
+
+  const parent = await repo({
+    ...without('.agents/rules/a.md'),
+    '.gitignore': '.env\n',
+    '.agents/rules/b.txt': '',
+    'target/sub/b.txt': '',
+    'local.txt': 'Rule.\n',
+  });
+  await linkTo(parent, 'target/.env', 'local.txt');
+  await linkTo(parent, 'target/middle', 'target/.env');
+  await linkTo(parent, 'detour', 'target/sub');
+  await symlink('../../detour/../middle', path.join(parent, '.agents/rules/a.md'));
+  assert.equal(await realpath(path.join(parent, '.agents/rules/a.md')), await realpath(path.join(parent, 'local.txt')));
+
+  assert.match((await doctor(parent)).stdout, UNREAD_RULE);
 
   const dir = await repo({ ...without('.agents/rules/a.md'), 'local.txt': 'Rule.\n' });
   await linkTo(dir, 'alias', 'local.txt');

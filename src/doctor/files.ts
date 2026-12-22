@@ -25,8 +25,7 @@ async function presentFiles(cwd: string, files: string[]): Promise<string[]> {
       batch.map((file) =>
         lstat(path.join(cwd, file)).then(
           (info) => info.isFile() || info.isSymbolicLink(),
-          // why: a name that is not valid UTF-8 cannot be looked up once decoded, and git did list it.
-          () => file.includes('\uFFFD'),
+          () => false,
         ),
       ),
     );
@@ -79,7 +78,8 @@ async function hasSecretHop(file: string): Promise<boolean> {
     if (isSecretShaped(hop) || isSecretShaped(entry)) return true;
     const target = await readlink(entry).catch(() => undefined);
     if (target === undefined) return false;
-    hop = path.resolve(parent, target);
+    // why: joining as text keeps `..`, which the file system applies after it follows a linked folder.
+    hop = path.isAbsolute(target) ? target : `${parent}${path.sep}${target}`;
   }
   return true;
 }

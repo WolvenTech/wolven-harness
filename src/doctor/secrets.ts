@@ -11,10 +11,16 @@ export function isEnvFile(file: string): boolean {
   return (base === '.env' || base.startsWith('.env.')) && base !== '.env.example';
 }
 
-/** A path on one line with long runs that hold a digit removed, so a file name cannot forge output or leak a key. */
+/** An env file name whose ending is one or two plain words, such as `.env.development.local`. */
+const PLAIN_ENV_NAME = /^\.env(\.[a-z][a-z_-]{0,14}){0,2}$/i;
+
+/** A path on one line with key-like parts removed, so a file name cannot forge output or leak a key. */
 function printable(file: string): string {
-  return file
-    .replace(/[\p{L}\p{M}\p{N}_-]{20,}/gu, (run) => (/\p{N}/u.test(run) ? '[redacted]' : run))
+  const folders = file.split('/');
+  const name = folders.pop() ?? '';
+  const shown = folders.map((folder) => (folder.length >= 20 && /\p{N}/u.test(folder) ? '[redacted]' : folder));
+  return [...shown, PLAIN_ENV_NAME.test(name) ? name : '.env.[redacted]']
+    .join('/')
     .replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, '?');
 }
 

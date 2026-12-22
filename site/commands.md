@@ -80,7 +80,7 @@ wolven-harness doctor [--dir <path>]
 | `doctor-drift-edited` | warning | An installed file differs from every recognized template form. |
 | `doctor-drift-stale` | warning | An installed file matches an earlier recognized template form. |
 | `doctor-drift-missing` | warning | An expected installed file is missing. |
-| `doctor-secrets` | warning | Git does not ignore an env file; only `.env.example` is exempt. The check goes by the file name and does not search file contents for keys; use a secret scanner for that. Long runs that hold a digit are redacted from the printed path, but a name made only of letters prints as it is, because `doctor` cannot tell it from an ordinary name. |
+| `doctor-secrets` | warning | Git does not ignore an env file; only `.env.example` is exempt. The check goes by the file name and does not search file contents for keys; use a secret scanner for that. The printed path shows a file name ending only when it is plain words, such as `.env.development.local`, and hides long folder names that hold a digit. A name made only of letters can still print, because `doctor` cannot tell it from an ordinary name. |
 
 Just before its last line, `doctor` prints how mature the harness is:
 
