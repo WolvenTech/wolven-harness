@@ -18,6 +18,9 @@ const CONFIG = {
   runtimes: ['claude'],
 };
 
+/** A healthy run in a git repository: the score line, then the last line. */
+const SCORED_OK = /^score: L\d [^\n]+\ndoctor: ok\n$/;
+
 const CONFIG_TEXT = `${JSON.stringify(CONFIG, null, 2)}\n`;
 const execFileAsync = promisify(execFile);
 
@@ -219,10 +222,10 @@ test('proof-install-experience-global-hint (doctor): a local executable names th
   assert.ok(result.stdout.includes('Install it globally: pnpm add -g @wolven-tech/harness'), result.stdout);
 });
 
-test('doctor: the default run wires the three check modules in order', () => {
+test('doctor: the default run wires the four check modules in order', () => {
   assert.deepEqual(
     DEFAULT_CHECKS.map((check) => check.name),
-    ['runRuntimeChecks', 'runEnvChecks', 'runDriftChecks'],
+    ['runRuntimeChecks', 'runEnvChecks', 'runDriftChecks', 'runSecretChecks'],
   );
 });
 
@@ -255,7 +258,7 @@ test('doctor: a claude-and-codex install fails when a runtime entry or skill is 
   const result = await run(['doctor'], options);
 
   assert.equal(result.code, 0, result.stdout);
-  assert.equal(result.stdout, 'doctor: ok\n');
+  assert.match(result.stdout, SCORED_OK);
 
   await rm(path.join(dir, 'CLAUDE.md'));
   const missingEntry = await run(['doctor'], options);
@@ -311,7 +314,7 @@ test('proof-install-experience-doctor-gemini: a gemini-and-codex install passes 
   const installed = await run(['doctor'], options);
 
   assert.equal(installed.code, 0, installed.stdout);
-  assert.equal(installed.stdout, 'doctor: ok\n');
+  assert.match(installed.stdout, SCORED_OK);
 
   await rm(path.join(dir, 'GEMINI.md'));
   await execFileAsync('git', ['add', '-A'], { cwd: dir, env: gitEnv });

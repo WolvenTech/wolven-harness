@@ -15,7 +15,8 @@ export type DoctorCode =
   | 'doctor-version-behind'
   | 'doctor-drift-edited'
   | 'doctor-drift-stale'
-  | 'doctor-drift-missing';
+  | 'doctor-drift-missing'
+  | 'doctor-secrets';
 
 /**
  * One finding. An error must carry the `fix:` line the output contract

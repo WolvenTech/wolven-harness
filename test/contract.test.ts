@@ -10,6 +10,8 @@ import { makeRepo, run } from './helpers/fixture.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ADR = path.join(ROOT, 'docs', 'adrs', 'adr-007-quiet-install-contract.md');
+// why: the draft successor adds the `doctor-secrets` code; ADR takes this path once it is stable.
+const DOCTOR_ADR = path.join(ROOT, 'docs', 'adrs', 'adr-009-silent-score-contract.md');
 
 /** Text of ADR-007 from the line starting with `start` up to the next line starting with `end` (or the end of the file). */
 function adrSection(adr: string, start: string, end?: string): string {
@@ -205,8 +207,8 @@ test('proof-install-experience-contract: the successor carries wiring forward an
   assert.doesNotMatch(result.stderr, /unknown command/);
 });
 
-test('contract: doctor finding codes and levels match ADR-007', async () => {
-  const adr = await readFile(ADR, 'utf8');
+test('contract: doctor finding codes and levels match ADR-009', async () => {
+  const adr = await readFile(DOCTOR_ADR, 'utf8');
   const section = adrSection(adr, '### `doctor`', '### `skills`');
   const documented = new Set(backticked(section, /^doctor-[a-z-]+$/));
   const files = (await tsFiles(path.join(ROOT, 'src', 'doctor'))).filter((file) => !file.endsWith('report.ts'));
@@ -222,6 +224,7 @@ test('contract: doctor finding codes and levels match ADR-007', async () => {
       'doctor-drift-missing',
       'doctor-drift-stale',
       'doctor-drift-edited',
+      'doctor-secrets',
     ].includes(code)
       ? 'warn'
       : 'error';
