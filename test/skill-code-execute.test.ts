@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
+import { section } from './helpers/markdown.js';
+import { flatten } from './helpers/prose.js';
 import { assertSkillBasics, readSkill } from './helpers/skill-contract.js';
 import { assertWritingSkill } from './helpers/writing-skill.js';
 
@@ -248,4 +250,17 @@ test('proof-daf-execute-routing: the skill and the builder brief route README, a
     );
   }
   assert.match(files['code-execute/references/builder-brief.md'], /\*\*Writing skills:\*\*.*did not run/);
+});
+
+test('proof-daf-execute-routing: plan edits are routed before step 1, one fallback per writing skill', async () => {
+  const { body } = await readSkill('code-execute');
+  const writing = flatten(section(body, '## Writing skills'));
+
+  assert.match(writing, /every plan edit you make follows `docs-for-agents`, on a code-only unit too/);
+  assert.ok(body.indexOf('## Writing skills') < body.indexOf('### 1. Pull unit'), 'routing comes before step 1');
+  assert.match(section(body, '### 1. Pull unit'), /\(#writing-skills\)/);
+  for (const skill of ['docs-for-humans', 'docs-for-agents']) {
+    const sentence = `say in the reply that \`${skill}\` did not run`;
+    assert.equal(flatten(body).split(sentence).length - 1, 1, `${skill}: fallback stated once`);
+  }
 });

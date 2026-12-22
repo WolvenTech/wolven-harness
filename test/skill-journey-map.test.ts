@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { assertSkillBasics, readSkill } from './helpers/skill-contract.js';
+import { assertWritingSkill } from './helpers/writing-skill.js';
 
 test('skill-journey-map: passes the shared contract, reads as "Use when", and is not ask-only', async () => {
   await assertSkillBasics('journey-map');
@@ -113,4 +114,10 @@ test('skill-journey-map: draws one waypoint per action, with stage fallbacks and
   assert.match(skill.body, /bands are an\s+assumption/);
   assert.match(skill.body, /word for\s+word/);
   assert.match(skill.body, /Only a step's `label` may shorten/);
+});
+
+test('proof-daf-agent-routing / proof-daf-absent-skill: journey-map names docs-for-agents and its fallback', async () => {
+  const { body } = await readSkill('journey-map');
+
+  assertWritingSkill('journey-map/SKILL.md', body, 'docs-for-agents');
 });

@@ -510,3 +510,13 @@ test('proof-daf-templates-clean: the harness-init session-note-template holds no
     await skill.read('references/session-note-template.md'),
   );
 });
+
+test('proof-daf-agent-routing: harness-init routes migrated ADR frontmatter and a reworded README sentence', async () => {
+  const { body } = await readSkill('harness-init');
+  const writing = flatten(section(body, '## Writing steps'));
+
+  assert.match(writing, /frontmatter you add to a migrated ADR[^:]*: when the session skill list/);
+  assert.match(writing, /a migrated ADR's body included, stays as it is/);
+  assert.match(writing, /reword in a README to settle a claim follows `docs-for-humans`/);
+  assertWritingSkill('harness-init/SKILL.md', writing, 'docs-for-humans');
+});

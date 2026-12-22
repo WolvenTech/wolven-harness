@@ -29,8 +29,8 @@ status: stable
 
 ## Surface walk
 
-- **In scope:** the two skill folders in both trees; `src/setup/skill-sets.ts`; the writing steps of `create-prd`, `code-spec`, `code-plan`, `adr`, `research`, `pragmatic-guard`, `wayfinder`, `harness-init`, `code-pr` and `code-execute`; the approval summary; the doc templates and worked examples those skills hold; `AGENTS.md`, `README.md`, `site/skills.md` and `site/layout.md`; `known-forms.json`, regenerated with `pnpm gen:known-forms` whenever a template changes, so uninstall recognizes the new files; the tests that cover them.
-- **Out of mutate scope (unchanged):** `applyTemplates`, `validate`, `doctor` and `uninstall` code; `docs/WRITING-PROFILE.md`; `prototype`, `handoff`, `the-fool`, `the-jury`; `code-review`, `code-ci`, `code-commit`, `code-loop`, `orchestrate`, `grilling`, `qmd`, `journey-map`, `harness-doctor`, `harness-remove`; every existing doc.
+- **In scope:** the two skill folders in both trees; `src/setup/skill-sets.ts`; the writing steps of `create-prd`, `code-spec`, `code-plan`, `adr`, `research`, `pragmatic-guard`, `wayfinder`, `harness-init`, `code-pr`, `code-execute` and `journey-map`; the approval summary; the doc templates and worked examples those skills hold; `AGENTS.md`, `README.md`, `site/skills.md` and `site/layout.md`; `known-forms.json`, regenerated with `pnpm gen:known-forms` whenever a template changes, so uninstall recognizes the new files; the tests that cover them.
+- **Out of mutate scope (unchanged):** `applyTemplates`, `validate`, `doctor` and `uninstall` code; `docs/WRITING-PROFILE.md`; `prototype`, `handoff`, `the-fool`, `the-jury`; `code-review`, `code-ci`, `code-commit`, `code-loop`, `orchestrate`, `grilling`, `qmd`, `harness-doctor`, `harness-remove`; every existing doc.
 
 ## Waves
 
@@ -64,9 +64,9 @@ flowchart TD
 
 | ID | Obligation | Named proof | Evidence shape |
 |----|------------|-------------|----------------|
-| R2.1 | `create-prd`, `code-spec`, `code-plan`, `adr`, `research`, `pragmatic-guard`, `wayfinder` and `harness-init` each name `docs-for-agents` at the step that writes the doc | `proof-daf-agent-routing` | Shared test helper run on each `SKILL.md` |
-| R2.2 | `code-pr` names `docs-for-humans` at its Draft step, including the final pass against the list | `proof-daf-human-routing` | Same helper |
-| R2.3 | `code-execute` and its builder brief name `docs-for-humans` for a README and `docs-for-agents` for an agent or mixed doc a unit writes | `proof-daf-execute-routing` | Same helper on both files |
+| R2.1 | `create-prd`, `code-spec`, `code-plan`, `adr`, `research`, `pragmatic-guard`, `wayfinder`, `harness-init` and `journey-map` each name `docs-for-agents` for every doc they write or edit | `proof-daf-agent-routing` | Shared test helper run on each `SKILL.md` |
+| R2.2 | `code-pr` names `docs-for-humans` at its Draft step, including the final pass against the list; `harness-init` names it for a README sentence it rewords | `proof-daf-human-routing` | Same helper |
+| R2.3 | `code-execute` and its builder brief name `docs-for-humans` for a README and `docs-for-agents` for an agent or mixed doc a unit writes; `code-execute` also names `docs-for-agents` for the plan edits it makes itself | `proof-daf-execute-routing` | Same helper on both files |
 | R2.4 | When the named skill is absent from the session skill list, the step still writes the doc by its own steps, template included, and the reply says that skill did not run | `proof-daf-absent-skill` | Same helper checks the fallback sentence |
 | R2.5 | Both writing skills say that a heading, field or table a template or check requires stays, and the rules apply to the text inside it | `proof-daf-structure-wins` | Test on both bodies |
 

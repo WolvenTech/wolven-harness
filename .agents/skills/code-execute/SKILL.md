@@ -63,6 +63,27 @@ work stops, uncommitted, ready to be asked for.
   `code-review` / `code-ci`.
 - Speculative "might need" scope — `pragmatic-guard` refuse + deferral.
 
+## Writing skills
+
+Read this before the first plan edit.
+
+The plan is a mixed doc, so every plan edit you make follows
+`docs-for-agents`, on a code-only unit too. That covers the resume section
+refreshed in step 1 and the Done-when marks flipped in step 4. The resume
+section's seven fields and the plan's tables stay as they are; the writing
+rules apply to the text inside them.
+
+A unit that writes a README follows `docs-for-humans`. A unit that writes an
+agent doc or a mixed doc (PRD, spec, plan, ADR, note, deferral, map) follows
+`docs-for-agents`.
+
+- When `docs-for-humans` is absent from the session skill list, write the doc
+  by this skill's own steps and say in the reply that `docs-for-humans` did not
+  run.
+- When `docs-for-agents` is absent from the session skill list, write the doc
+  by this skill's own steps and say in the reply that `docs-for-agents` did not
+  run.
+
 ## Resume record
 
 The resume record for a unit in flight is an **inline execution/resume
@@ -251,10 +272,11 @@ proof:
 ### 1. Pull unit + reconcile resume
 
 Claim the next frontier unit (or a named unit). Refresh the plan's resume
-section and reconcile its obligations against the worktree and the diff
-vs `HEAD`; then run the pre-start print and the Done-when checklist. On an
-undecided discrepancy, unrelated dirty paths that cannot be isolated, or
-an incomplete resume field — stop (isolate or escalate).
+section, following [Writing skills](#writing-skills), and reconcile its
+obligations against the worktree and the diff vs `HEAD`; then run the
+pre-start print and the Done-when checklist. On an undecided discrepancy,
+unrelated dirty paths that cannot be isolated, or an incomplete resume
+field — stop (isolate or escalate).
 
 ### 2. Implement (per the Subagent dispatch above)
 
@@ -265,16 +287,7 @@ brief states (edit only this unit's Owns; tests only — no build, commit,
 or push; report anything outside Owns instead of fixing it). Parallel
 units may be running in the same repo on disjoint paths.
 
-A unit that writes a README follows `docs-for-humans`. A unit that writes an
-agent doc or a mixed doc (PRD, spec, plan, ADR, note, deferral, map) follows
-`docs-for-agents`.
-
-- When `docs-for-humans` is absent from the session skill list, write the doc
-  by this skill's own steps and say in the reply that `docs-for-humans` did not
-  run.
-- When `docs-for-agents` is absent from the session skill list, write the doc
-  by this skill's own steps and say in the reply that `docs-for-agents` did not
-  run.
+A doc this unit writes follows [Writing skills](#writing-skills).
 
 ### 3. Validate
 

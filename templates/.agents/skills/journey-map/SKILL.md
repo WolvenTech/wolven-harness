@@ -34,6 +34,12 @@ If no doc exists for the work yet, write one first. Create
 in its frontmatter, then run `harness:validate`. Put the map files in
 that folder.
 
+When the session skill list (the skills the runtime lists for this session)
+includes `docs-for-agents`, follow it while writing. When `docs-for-agents` is
+absent from the session skill list, write the doc by this skill's own steps and
+say in the reply that `docs-for-agents` did not run. This also covers lines you
+add to a doc that already exists, such as a mood mapping.
+
 ## Build the map
 
 1. Write the tree as JSON. The fields and rules are in

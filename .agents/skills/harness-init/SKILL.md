@@ -30,7 +30,8 @@ and never copy the harness in. The main checkout is the first path
 > session on `<main checkout path>` with no worktree, then run `harness-init`
 > there.
 
-**Consult:** `adr`, `research`, `code-commit` (when installed), `qmd`, `grilling`, `docs-for-agents`.
+**Consult:** `adr`, `research`, `code-commit` (when installed), `qmd`, `grilling`, `docs-for-agents`,
+`docs-for-humans`.
 
 ## Hard gates
 
@@ -80,13 +81,19 @@ Every writing step shows the Human the diff before writing, runs
 before moving on. No step offers a commit; the run makes one offer, at the
 end (see "Commit offer").
 
-For the session note, the `AGENTS.md` text and the skill stubs: when the
-session skill list (the skills the runtime lists for this session) includes
+For the session note, the `AGENTS.md` text, the skill stubs, the frontmatter
+you add to a migrated ADR or to an existing doc (its `description` included),
+and any sentence you reword in an agent or mixed doc to settle a claim: when
+the session skill list (the skills the runtime lists for this session) includes
 `docs-for-agents`, follow it while writing. When `docs-for-agents` is absent
 from the session skill list, write the doc by this skill's own steps and say in
-the reply that `docs-for-agents` did not run. Text folded or merged verbatim
-from existing files or templates stays as it is; those writing rules cover only
-text you write.
+the reply that `docs-for-agents` did not run. Text folded, merged or moved
+verbatim from existing files or templates, a migrated ADR's body included,
+stays as it is; those writing rules cover only text you write.
+
+A sentence you reword in a README to settle a claim follows `docs-for-humans`.
+When `docs-for-humans` is absent from the session skill list, write the doc by
+this skill's own steps and say in the reply that `docs-for-humans` did not run.
 
 ## Commit offer
 
