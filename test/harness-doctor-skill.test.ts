@@ -23,6 +23,7 @@ const DOCTOR_CODES = [
   'doctor-drift-edited',
   'doctor-drift-stale',
   'doctor-drift-missing',
+  'doctor-secrets',
 ];
 
 test('skill-harness-doctor: passes the shared skill contract checks', async () => {

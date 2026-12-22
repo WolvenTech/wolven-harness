@@ -7,7 +7,6 @@ import { fileURLToPath } from 'node:url';
 import { runDriftChecks } from '../src/doctor/drift.js';
 import { execGit } from '../src/git.js';
 import { readConfig } from '../src/setup/config.js';
-import { HARNESS_SCORE_VERSION } from '../src/setup/harness-score.js';
 import { runSetup } from '../src/setup/index.js';
 import { RUNTIME_REGISTRY, setSymlinkImpl, wireQuietBootstrap } from '../src/setup/runtimes.js';
 import { QUIET_UNDO_LINE, quietNextSteps, quietSummary } from '../src/setup/summary.js';
@@ -102,8 +101,6 @@ test('proof-quiet-install-render: instructions are durable, prefixed, and create
   assert.ok(text.includes('| `.wolven-harness/docs/adrs/` | Architecture decision records (profile ADRs),'));
   assert.doesNotMatch(text, /(^|[\s`'"(])(?:docs\/|\.agents\/)/m);
   assert.doesNotMatch(text, /WOLVEN\.md|step 0|transient/);
-  assert.ok(text.includes('`.wolven-harness/.harness-score.json`'));
-  assert.ok(!text.includes('`.harness-score.json`'));
   assert.equal(existsSync(path.join(root, 'WOLVEN.md')), false);
   assert.equal(existsSync(path.join(root, '.wolven-harness/WOLVEN.md')), false);
   await writeFile(file, 'Edited harness instructions.\n');
@@ -338,7 +335,6 @@ test('proof-quiet-install-setup-wording / proof-quiet-install-setup-scope: plain
       '  1. Open your coding agent and ask it to run the harness-init skill to connect the harness.',
       "  2. git status shows .claude/skills/harness-init as untracked until you do; that's expected.",
       '  3. Run wolven-harness validate any time to check the harness.',
-      `  4. Run npx harness-score@${HARNESS_SCORE_VERSION} --config .wolven-harness/.harness-score.json to see how mature the harness is.`,
       '',
     ].join('\n'),
   );

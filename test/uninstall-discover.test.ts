@@ -112,7 +112,7 @@ test('proof-uninstall-discover-old-landscape: full install with root .agents, .q
     '.agents/skills/adr/SKILL.md': shipped('.agents/skills/adr/SKILL.md'),
     '.agents/skills/code-review/SKILL.md': shipped('.agents/skills/code-review/SKILL.md'),
     '.agents/skills/custom-team-skill/SKILL.md': '# custom team skill\n',
-    '.harness-score.json': shipped('.harness-score.json'),
+    '.harness-score.json': '{\n  "rules": {}\n}\n',
     'CLAUDE.md': '@AGENTS.md\n',
     '.cursor/rules/wolven-agents.mdc': '# Cursor rule\n',
     'docs/adrs/adr-000-init.md': '# ADR 000\n',

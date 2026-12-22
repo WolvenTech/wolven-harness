@@ -2,10 +2,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { applyTemplates, type TemplateWriter } from './apply.js';
 import { type PackageManager, writeConfig } from './config.js';
-import { HARNESS_SCORE_VERSION, harnessScoreWarning } from './harness-score.js';
 import { resolveOptions } from './options.js';
 import { devDependencyWarning, resolveOwnPackage } from './own-package.js';
-import { execBinary, executePackage, globalAdd, recordedPackageManager, runScript } from './package-manager.js';
+import { execBinary, globalAdd, recordedPackageManager, runScript } from './package-manager.js';
 import { addValidateScript } from './package-script.js';
 import { wireQuietBootstrap, wireRuntimeSkills, wireRuntimes } from './runtimes.js';
 import { CORE_SKILLS, skillFolders } from './skill-sets.js';
@@ -34,22 +33,16 @@ async function traced<T>(io: Io, debug: boolean, name: string, fn: () => Promise
   return fn();
 }
 
-/** The `harness-score` run that needs no installed dependency or package script; `none` has no pin to give. */
-function pinnedScore(manager: PackageManager): string {
-  return executePackage(manager, manager === 'none' ? 'harness-score' : `harness-score@${HARNESS_SCORE_VERSION}`);
-}
-
 /** What the person runs after a full scaffold: commit, initialize with `harness-init`, then check. */
 function nextSteps(runtimes: Runtime[], hasScripts: boolean, manager: PackageManager): string[] {
   const names = joinNames(runtimes.map(runtimeName));
   const validate = hasScripts
     ? runScript(manager, 'harness:validate')
     : `${execBinary(manager, 'wolven-harness')} validate`;
-  const score = hasScripts ? runScript(manager, 'harness:score') : pinnedScore(manager);
   return [
     'Review and commit the new files (git status shows them all).',
-    `Open a fresh ${names} session in this repo and run the "harness-init" skill. It integrates WOLVEN.md into AGENTS.md, migrates any legacy ADRs, scores the harness, and asks before anything ambiguous.`,
-    `Run ${validate} any time to check the repo, and ${score} to see how mature its harness is.`,
+    `Open a fresh ${names} session in this repo and run the "harness-init" skill. It integrates WOLVEN.md into AGENTS.md, migrates any legacy ADRs, and asks before anything ambiguous.`,
+    `Run ${validate} any time to check the repo.`,
   ];
 }
 
@@ -145,14 +138,10 @@ export async function runSetup(argv: string[], io: Io, write?: TemplateWriter): 
           [...apply.skipped.map((file) => `.wolven-harness/${file}`), ...bootstrap.skipped],
         );
       }
-      const home = opts.quietConfig.harnessHome ?? '.wolven-harness';
       const manager = opts.quietConfig.packageManager ?? 'none';
       const hint = globalInstallHint(io.execPath, manager);
       if (hint !== undefined) ui.warn(hint);
-      ui.nextSteps([
-        ...quietNextSteps(bootstrap),
-        `Run ${pinnedScore(manager)} --config ${home}/.harness-score.json to see how mature the harness is.`,
-      ]);
+      ui.nextSteps(quietNextSteps(bootstrap));
       return 0;
     }
     const outside = opts.mode === 'outside';
@@ -196,7 +185,6 @@ export async function runSetup(argv: string[], io: Io, write?: TemplateWriter): 
       traced(io, debug, 'addValidateScript', () => addValidateScript(ctx)),
     );
     const warning = await traced(io, debug, 'devDependencyWarning', () => devDependencyWarning(ctx, manager));
-    const scoreWarning = await traced(io, debug, 'harnessScoreWarning', () => harnessScoreWarning(ctx, manager));
     ui.summary(buildSummary(applyResult, runtimeResult, scriptResult, opts.runtimes, opts.keptSets));
     if (verbose) {
       const results = [applyResult, runtimeResult, scriptResult];
@@ -206,7 +194,6 @@ export async function runSetup(argv: string[], io: Io, write?: TemplateWriter): 
       );
     }
     if (warning !== undefined) ui.warn(warning);
-    if (scoreWarning !== undefined) ui.warn(scoreWarning);
     const hint = globalInstallHint(io.execPath, manager);
     if (hint !== undefined) ui.warn(hint);
     const hasScripts = scriptResult.created.length + scriptResult.skipped.length > 0;

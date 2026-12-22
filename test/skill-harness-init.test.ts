@@ -16,7 +16,7 @@ const STEPS = [
   '3. Research',
   '4. Suggest',
   '5. Write stubs',
-  '6. Score, session note and hand-back',
+  '6. Validate wiring, session note and hand-back',
 ];
 
 const REFERENCES = [
@@ -28,7 +28,6 @@ const REFERENCES = [
   'references/stub-template.md',
   'references/session-note-template.md',
   'references/validate-wiring.md',
-  'references/harness-score.md',
   'references/lean-path.md',
 ];
 
@@ -153,30 +152,18 @@ test('skill-harness-init: step 0 never picks the entry mode silently', async () 
   assert.match(modes, /Never pick a mode silently/);
 });
 
-test('skill-harness-init: step 6 scores before the wiring question and never drops a check without a yes', async () => {
+test('proof-silent-score-init: no score step, gap question, safety audit or note section', async () => {
   const skill = await readSkill('harness-init');
-  const step = flatten(skill.body.split(/^### 6\. /m)[1]?.split(/^## /m)[0] ?? '');
 
-  assert.match(step, /never drop one without the Human's yes/);
-  assert.ok(
-    step.indexOf('harness:score') < step.indexOf('harness:validate'),
-    'scoring comes before the wiring question',
-  );
-
-  const ref = flatten(await skill.read('references/harness-score.md'));
-  assert.match(
-    ref,
-    /`HYG-03`, `HYG-04` and `HYG-06` detect leaked credentials and can never be dropped\. The score step asks no dimension question about them/,
-  );
-  assert.match(ref, /Never build a failing check inside this run/);
-  assert.match(ref, /Nothing is written without a yes/);
-
-  const note = flatten(await skill.read('references/session-note-template.md'));
-  assert.ok(note.indexOf('## Stubs') < note.indexOf('## Harness score'), 'Harness score follows Stubs');
-  assert.ok(
-    note.indexOf('## Harness score') < note.indexOf('## Validate wiring'),
-    'Harness score precedes Validate wiring',
-  );
+  assert.ok(!skill.files.includes('references/harness-score.md'));
+  for (const rel of skill.files) {
+    assert.doesNotMatch(
+      await skill.read(rel),
+      /\bscor(e|es|ed|ing)\b|harness[-:]score|HYG-0|safety audit/i,
+      `${rel} still scores the harness`,
+    );
+  }
+  assert.doesNotMatch(String(skill.frontmatter.description), /scor/i);
 });
 
 test('proof-basics-path-question: the Human picks the path from one plain question, quick setup first', async () => {
@@ -223,45 +210,14 @@ test('proof-basics-asks: the lean path asks the path question, then the AGENTS.m
   assert.doesNotMatch(asks, /What do you want to get done first/);
 });
 
-test('proof-safety-audit-offered-last: every path asks first, promises secrets stay unread, and offers it before the commit offer', async () => {
+test('skill-harness-init: a missing CLI stops the run with the install command', async () => {
   const skill = await readSkill('harness-init');
 
-  assert.doesNotMatch(skill.body, /## Leaked credentials before step 0/);
-  const step6 = flatten((skill.body.split(/^### 6\. /m)[1]?.split(/^## /m)[0] ?? '').replace(/^> ?/gm, ''));
-  assert.match(
-    step6,
-    /Last step: do you want a safety audit\? The harness never opens your `\.env` or key files, and it blocks your agent from opening them\. This audit checks that protection is in place: that git ignores your `.env` files, and that no key was pasted into your MCP config or harness files, which your agent loads anyway\. It reports file names, never values\./,
-  );
   assert.match(
     flatten(skill.body.replace(/^\s*> ?/gm, '')),
     /I can't find `wolven-harness` on this machine, so I can't check the setup\. Next: install it with `npm install -g @wolven-tech\/harness`, then tell me to continue\./,
   );
   assert.doesNotMatch(skill.body, /<install command>/);
-  assert.match(step6, /"Run the audit \(recommended\)" and "Skip it"\. Never run it unasked/);
-  assert.match(step6, /read only `HYG-03`, `HYG-04` and `HYG-06`/);
-  assert.match(
-    step6,
-    /Never open a `\.env` or key file, a flagged file or a secret-shaped file yourself, and never print a value/,
-  );
-  assert.match(step6, /Leave any path with a finding out of the commit offer/);
-  assert.ok(
-    step6.indexOf('do you want a safety audit') < step6.indexOf('make the one commit offer'),
-    'the safety audit comes before the commit offer',
-  );
-
-  const score = flatten(
-    section(await skill.read('references/harness-score.md'), '## Safety audit at the end of setup'),
-  );
-  assert.match(score, /It never opens the file/);
-  assert.match(score, /Never open a flagged file or a secret-shaped file to look closer/);
-
-  const runs = flatten(section(await skill.read(LEAN_PATH), '## What the lean path runs'));
-  const check = runs.indexOf('The safety audit question');
-  assert.ok(
-    check > runs.indexOf('step 0, entry integration'),
-    'the lean path offers the safety audit after the setup steps',
-  );
-  assert.match(runs, /as the last step, before the commit offer\. It runs only on a yes/);
 });
 
 test('proof-guided-no-checklist: guided setup opens with repo and role, then one step question per phase, in order', async () => {
@@ -274,7 +230,7 @@ test('proof-guided-no-checklist: guided setup opens with repo and role, then one
   const [table] = parseMarkdownTables(raw);
   assert.deepEqual(
     table.rows.map((row) => row[0]),
-    ['Migration', 'Research', 'Skill suggestions', 'Score'],
+    ['Migration', 'Research', 'Skill suggestions'],
   );
   assert.ok(
     skill.body.indexOf('## Guided setup') < skill.body.indexOf('## Workflow'),
@@ -361,7 +317,7 @@ test('skill-harness-init: lean rules live only in lean-path.md, which SKILL.md l
   assert.ok(workflow.length > 0, 'SKILL.md has a Workflow section');
   assert.doesNotMatch(workflow, /lean/i, 'steps 0–6 carry no lean wording');
 
-  for (const ref of ['references/discovery.md', 'references/harness-score.md', 'references/validate-wiring.md']) {
+  for (const ref of ['references/discovery.md', 'references/validate-wiring.md']) {
     assert.doesNotMatch(await skill.read(ref), /lean/i, `${ref} carries no lean wording`);
   }
 

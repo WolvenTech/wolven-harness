@@ -14,7 +14,6 @@ pnpm build
 pnpm test
 pnpm validate
 pnpm comments
-pnpm score
 pnpm docs:build
 ```
 

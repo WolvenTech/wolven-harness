@@ -3,7 +3,6 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { test } from 'node:test';
 import { readConfig } from '../src/setup/config.js';
-import { HARNESS_SCORE_VERSION } from '../src/setup/harness-score.js';
 import { runSetup } from '../src/setup/index.js';
 import type { Io } from '../src/setup/types.js';
 import { makeRepo } from './helpers/fixture.js';
@@ -23,7 +22,7 @@ function capture(io: Io): { out: () => string; err: () => string } {
   return { out: () => out, err: () => err };
 }
 
-test('proof-iter1-quiet-hints / proof-iter1-terminal-text: a quiet run names the global install and the pinned score command with no backticks', async () => {
+test('proof-iter1-quiet-hints / proof-iter1-terminal-text: a quiet run names the global install with no backticks', async () => {
   const root = await makeRepo({ 'package.json': '{"name":"client"}\n' }, { git: true });
   const io = { ...makeIo(root), execPath: '/client/node_modules/.bin/wolven-harness' };
   const seen = capture(io);
@@ -31,10 +30,6 @@ test('proof-iter1-quiet-hints / proof-iter1-terminal-text: a quiet run names the
   const text = `${seen.out()}${seen.err()}`;
 
   assert.match(text, /pnpm add -g @wolven-tech\/harness/);
-  assert.match(
-    text,
-    new RegExp(`pnpm dlx harness-score@${HARNESS_SCORE_VERSION} --config \\.wolven-harness/\\.harness-score\\.json`),
-  );
   assert.doesNotMatch(text, /`/);
   assert.equal(JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8')).scripts, undefined);
 });

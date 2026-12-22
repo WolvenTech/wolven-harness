@@ -35,14 +35,10 @@ build first:
 ```sh
 pnpm validate   # writing profile, ADR claims, legacy ADRs, spine
 pnpm comments   # judges comment lines added since the merge-base
-pnpm score      # harness-score; fails below L3
 ```
 
 `pnpm validate` passes when it prints `validate: ok`. `pnpm comments` passes
-when it prints `comments: ok (0 findings)`. `pnpm score` passes while the repo
-stays at L3 or above; the checks this repo chooses not to build are dropped in
-`.harness-score.json`. harness-score also reads untracked and ignored files, so
-a local `.env` or local agent files can make your score differ from CI's. An added comment has to be a
+when it prints `comments: ok (0 findings)`. An added comment has to be a
 `why:`, `hazard:`, or `invariant:` line of at most four lines, or a `/** */`
 block directly above a declaration; it must not narrate the change, cite
 anything outside this repository, or defer work with `@todo`. The rule itself
@@ -92,11 +88,11 @@ Every pull request runs the same gate you just ran locally, on Linux, as
 parallel jobs:
 
 - Title checks the PR title.
-- Lint runs `pnpm lint`, `pnpm validate`, `pnpm comments`, `pnpm score` and
+- Lint runs `pnpm lint`, `pnpm validate`, `pnpm comments` and
   `pnpm docs:build` on Node 22.
 - Test runs `pnpm test` on Node 22 and 24.
-- Package packs the tarball, installs it into an empty repo, and runs `setup`,
-  `validate` and `harness:score` there.
+- Package packs the tarball, installs it into an empty repo, and runs `setup` and
+  `validate` there.
 
 The `CI` job waits for all of them and fails unless every one passed. It is the
 only check `main` requires. Editing the PR title or description reruns only Title, and `CI` then

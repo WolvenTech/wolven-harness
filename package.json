@@ -35,13 +35,11 @@
     "comments": "node dist/cli.js comments",
     "sync:renderer": "node renderer/sync.mjs",
     "gen:known-forms": "tsx scripts/known-forms.mjs",
-    "score": "harness-score --min-level 3",
     "docs:dev": "vitepress dev site",
     "docs:build": "vitepress build site",
     "docs:preview": "vitepress preview site",
     "harness:validate": "wolven-harness validate",
-    "harness:comments": "wolven-harness comments",
-    "harness:score": "harness-score"
+    "harness:comments": "wolven-harness comments"
   },
   "dependencies": {
     "@clack/prompts": "^1.9.0",
@@ -50,7 +48,6 @@
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
     "@types/node": "^22.20.8",
-    "harness-score": "1.12.5",
     "simple-git-hooks": "2.14.0",
     "tsx": "^4.23.16",
     "typescript": "^7.0.2",

@@ -47,6 +47,9 @@ current folder. Keep the whole output; the last line is the baseline.
 - When `doctor-config` is the only finding, the folder has no usable
   `.wolven-harness.json`: run `wolven-harness setup` here (or fix the named
   key), then rerun. Repair nothing else until the config reads.
+- The `score:` line rates the harness from L0 (Unharnessed) through Documented,
+  Guided and Sensing to L4 (Self-correcting). It never changes the result;
+  mention its next gap only when the Human asks.
 
 ### 2. Propose one fix
 
@@ -69,6 +72,7 @@ finding.
 | `doctor-drift-stale` | warn | Offer the template refresh in step 3. |
 | `doctor-drift-edited` | warn | Show the diff in step 3 and change nothing. |
 | `doctor-drift-missing` | warn | Offer to recreate the missing file from its template. |
+| `doctor-secrets` | warn | Have git ignore the named file, or move the key out of it and rotate it. Never open the file or print the value. |
 
 ### 3. Template drift
 

@@ -21,14 +21,7 @@ export async function readPackageJson(root: string): Promise<PackageJson | undef
 }
 
 /** Every shape of command the CLI prints, one form per kind. */
-export type CommandKind =
-  | 'run-script'
-  | 'exec-binary'
-  | 'execute-package'
-  | 'add-dev-dependency'
-  | 'add-dev-dependency-exact'
-  | 'remove-dependency'
-  | 'global-add';
+export type CommandKind = 'run-script' | 'exec-binary' | 'add-dev-dependency' | 'remove-dependency' | 'global-add';
 
 /**
  * The command each package manager uses for each kind. `none` means the
@@ -48,22 +41,10 @@ const FORMS: Record<CommandKind, Record<PackageManager, (arg: string) => string>
     pnpm: (binary) => `pnpm exec ${binary}`,
     none: (binary) => binary,
   },
-  'execute-package': {
-    npm: (spec) => `npx ${spec}`,
-    yarn: (spec) => `yarn dlx ${spec}`,
-    pnpm: (spec) => `pnpm dlx ${spec}`,
-    none: (spec) => spec,
-  },
   'add-dev-dependency': {
     npm: (spec) => `npm install -D ${spec}`,
     yarn: (spec) => `yarn add -D ${spec}`,
     pnpm: (spec) => `pnpm add -D ${spec}`,
-    none: (spec) => spec,
-  },
-  'add-dev-dependency-exact': {
-    npm: (spec) => `npm install -D -E ${spec}`,
-    yarn: (spec) => `yarn add -D --exact ${spec}`,
-    pnpm: (spec) => `pnpm add -D -E ${spec}`,
     none: (spec) => spec,
   },
   'remove-dependency': {
@@ -96,17 +77,8 @@ export function execBinary(manager: PackageManager, binary: string): string {
   return buildCommand(manager, 'exec-binary', binary);
 }
 
-/** Runs a package's binary without installing it, e.g. `pnpm dlx harness-score@1.12.5`. */
-export function executePackage(manager: PackageManager, spec: string): string {
-  return buildCommand(manager, 'execute-package', spec);
-}
-
 export function addDevDependency(manager: PackageManager, spec: string): string {
   return buildCommand(manager, 'add-dev-dependency', spec);
-}
-
-export function addDevDependencyExact(manager: PackageManager, spec: string): string {
-  return buildCommand(manager, 'add-dev-dependency-exact', spec);
 }
 
 export function removeDependency(manager: PackageManager, spec: string): string {

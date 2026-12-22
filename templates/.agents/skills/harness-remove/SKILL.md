@@ -47,15 +47,15 @@ Inspect the project and local landscape for remaining harness traces across
 shared and intertwined files:
 
 - **`package.json`**: Inspect `scripts` for harness commands (`harness:validate`,
-  `harness:comments`, `harness:score`, `validate`, etc.) and any harness-related
+  `harness:comments`, `validate`, `harness:score` from older installs, etc.) and any harness-related
   devDependencies.
 - **`AGENTS.md`**: Inspect for harness-generated sections, tables (`## Wolven harness`,
-  `### Skills`, `### Standing rules`, `### Harness score`, `### Architecture claims`,
+  `### Skills`, `### Standing rules`, `### Harness score` from older installs, `### Architecture claims`,
   `### Validate`), or instruction blocks.
 - **`.gitignore`**: Inspect for harness ignore entries (e.g. `.agents/`,
   `.wolven-harness/`, `.qmd/`, etc.).
 - **CI workflows (`.github/workflows/*.yml`)**: Inspect workflow files for
-  harness steps or jobs (e.g. running `wolven-harness`, `harness-score`, validation
+  harness steps or jobs (e.g. running `wolven-harness`, `harness-score` from older installs, validation
   checks).
 - **Git hooks and runtime config files**: Inspect hooks (e.g. `.husky/`,
   `.githooks/`, `simple-git-hooks`) or runtime instructions (`CLAUDE.md`,

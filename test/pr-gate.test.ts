@@ -34,7 +34,7 @@ function runsOf(job: Record<string, any>): string[] {
   return job.steps.filter((s: Record<string, any>) => s.run).map((s: Record<string, any>) => String(s.run));
 }
 
-test('pr-gate: the lint job builds, validates the harness, checks comments on full history, and scores the harness', async () => {
+test('pr-gate: the lint job builds, validates the harness, and checks comments on full history', async () => {
   const workflow = await readWorkflow();
   const job = workflow.jobs.lint;
 
@@ -45,7 +45,6 @@ test('pr-gate: the lint job builds, validates the harness, checks comments on fu
     'pnpm lint',
     'pnpm validate',
     'pnpm comments',
-    'pnpm score',
     'pnpm docs:build',
   ]);
 
@@ -92,7 +91,6 @@ test('pr-gate: the package job runs in parallel, packs with the release npm, and
   assert.match(joined, /npm pack/);
   assert.match(joined, /wolven-harness setup/);
   assert.match(joined, /wolven-harness validate/);
-  assert.match(joined, /pnpm harness:score/);
 });
 
 test('pr-gate: every job has a display name and names every step; every job that installs pins pnpm and node', async () => {

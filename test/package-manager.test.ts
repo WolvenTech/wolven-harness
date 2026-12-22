@@ -4,7 +4,6 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import type { PackageManager } from '../src/setup/config.js';
-import { HARNESS_SCORE_VERSION, harnessScoreWarning } from '../src/setup/harness-score.js';
 import { devDependencyWarning } from '../src/setup/own-package.js';
 import {
   buildCommand,
@@ -23,9 +22,7 @@ const MANAGERS: readonly PackageManager[] = ['npm', 'yarn', 'pnpm', 'none'];
 const ARGUMENTS: Record<CommandKind, string> = {
   'run-script': 'harness:validate',
   'exec-binary': 'wolven-harness',
-  'execute-package': 'harness-score@1.12.5',
   'add-dev-dependency': '@wolven-tech/harness',
-  'add-dev-dependency-exact': 'harness-score@1.12.5',
   'remove-dependency': '@wolven-tech/harness',
   'global-add': 'wolven-harness',
 };
@@ -34,36 +31,28 @@ const EXPECTED: Record<PackageManager, Record<CommandKind, string>> = {
   npm: {
     'run-script': 'npm run harness:validate',
     'exec-binary': 'npx wolven-harness',
-    'execute-package': 'npx harness-score@1.12.5',
     'add-dev-dependency': 'npm install -D @wolven-tech/harness',
-    'add-dev-dependency-exact': 'npm install -D -E harness-score@1.12.5',
     'remove-dependency': 'npm uninstall @wolven-tech/harness',
     'global-add': 'npm install -g wolven-harness',
   },
   yarn: {
     'run-script': 'yarn harness:validate',
     'exec-binary': 'yarn exec wolven-harness',
-    'execute-package': 'yarn dlx harness-score@1.12.5',
     'add-dev-dependency': 'yarn add -D @wolven-tech/harness',
-    'add-dev-dependency-exact': 'yarn add -D --exact harness-score@1.12.5',
     'remove-dependency': 'yarn remove @wolven-tech/harness',
     'global-add': 'yarn global add wolven-harness',
   },
   pnpm: {
     'run-script': 'pnpm harness:validate',
     'exec-binary': 'pnpm exec wolven-harness',
-    'execute-package': 'pnpm dlx harness-score@1.12.5',
     'add-dev-dependency': 'pnpm add -D @wolven-tech/harness',
-    'add-dev-dependency-exact': 'pnpm add -D -E harness-score@1.12.5',
     'remove-dependency': 'pnpm remove @wolven-tech/harness',
     'global-add': 'pnpm add -g wolven-harness',
   },
   none: {
     'run-script': 'harness:validate',
     'exec-binary': 'wolven-harness',
-    'execute-package': 'harness-score@1.12.5',
     'add-dev-dependency': '@wolven-tech/harness',
-    'add-dev-dependency-exact': 'harness-score@1.12.5',
     'remove-dependency': '@wolven-tech/harness',
     'global-add': 'npm install -g wolven-harness',
   },
@@ -346,18 +335,6 @@ test('pm-commands: the move hint uses the resolved manager remove and add forms'
       ),
       `${manager} moves with its own forms: ${warning}`,
     );
-  }
-});
-
-test('pm-commands: the harness-score warning uses the resolved manager exact add form', async () => {
-  for (const manager of ['npm', 'yarn', 'pnpm'] as const) {
-    const ctx = makeCtx(await makeRepo({ 'package.json': packageJson() }));
-
-    const warning = await harnessScoreWarning(ctx, manager);
-
-    assert.ok(warning, `${manager} warns`);
-    assert.ok(warning.includes(`harness-score@${HARNESS_SCORE_VERSION}`), `${manager} pins the version: ${warning}`);
-    assert.ok(warning.includes(EXPECTED[manager]['add-dev-dependency-exact']), `${manager} adds exactly: ${warning}`);
   }
 });
 

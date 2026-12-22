@@ -24,9 +24,6 @@ importers:
       '@types/node':
         specifier: ^22.20.8
         version: 22.20.8
-      harness-score:
-        specifier: 1.12.5
-        version: 1.12.5
       simple-git-hooks:
         specifier: 2.14.0
         version: 2.14.0
@@ -1046,11 +1043,6 @@ packages:
     resolution: {integrity: sha512-5xoDfX+fL7faATnagmWPpbFtwh/R77WmMMqqHGS65C3vvB0YHrgF+B1YmZ3441tMj5n63k0212XNoJwzlhffQw==}
     engines: {node: ^8.16.0 || ^10.6.0 || >=11.0.0}
     os: [darwin]
-
-  harness-score@1.12.5:
-    resolution: {integrity: sha512-1NKffACym7VYGMuxAf8gtGebf5wImvtAssOlULwyV8hJOoo9begzz2QKmYSuXZ+ye9jLygA75tv3Ix9R7ntkXw==}
-    engines: {node: '>=18'}
-    hasBin: true
 
   hast-util-to-html@9.0.5:
     resolution: {integrity: sha512-OguPdidb+fbHQSU4Q4ZiLKnzWo8Wwsf5bZfbvu7//a9oTYoqD/fWpe96NuHkoS9h0ccGOTe0C4NGXdtS0iObOw==}
@@ -2092,8 +2084,6 @@ snapshots:
 
   fsevents@2.3.3:
     optional: true
-
-  harness-score@1.12.5: {}
 
   hast-util-to-html@9.0.5:
     dependencies:

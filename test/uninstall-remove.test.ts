@@ -382,7 +382,7 @@ test('proof-uninstall-remove-old-landscape: confirmed removal removes full insta
     '.agents/skills/adr/SKILL.md': shipped('.agents/skills/adr/SKILL.md'),
     '.agents/skills/code-review/SKILL.md': shipped('.agents/skills/code-review/SKILL.md'),
     '.agents/skills/custom-team-tool/SKILL.md': '# Custom team proprietary tool\n',
-    '.harness-score.json': shipped('.harness-score.json'),
+    '.harness-score.json': '{\n  "rules": {}\n}\n',
     'CLAUDE.md': '@AGENTS.md\n',
     '.cursor/rules/wolven-agents.mdc': '# Cursor rule\n',
     'package.json': '{"name": "old-landscape-app"}\n',
