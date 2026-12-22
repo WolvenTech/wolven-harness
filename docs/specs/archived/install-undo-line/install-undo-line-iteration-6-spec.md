@@ -22,7 +22,7 @@ status: deprecated
 | `templates/.agents/skills/harness-init/SKILL.md`, `.agents/skills/harness-init/SKILL.md` | yes | The Step 6 quiet line changes the same way. The copies stay byte-identical. |
 | `src/setup/skill-sets.ts` | yes | `grilling` is in the core set, so every install has it, even with `--skills none`. Unchanged. |
 | `templates/.agents/skills/harness-remove/SKILL.md` | yes | Cleans up after `uninstall` has run. Unchanged. |
-| `known-forms.json` | yes | Append-only template hashes (`ADR-007`). Regenerated. |
+| `known-forms.json` | yes | Append-only template hashes (`ADR-009`). Regenerated. |
 | `test/setup-quiet-install.test.ts`, `test/skill-harness-init.test.ts` | yes | Pin the lines and the guide. Updated, with one new CLI test. |
 
 ## Surface walk
@@ -52,7 +52,7 @@ Both quiet lines replace the cancel clause. They say to copy any skill or rule y
 | I6-R1.1 | Both undo lines send a shared harness folder to the grilling skill instead of `uninstall`, and the setup line stays free of backticks and `linked`/`home` wording (fixes `F9`) | `proof-install-undo-line-iter6-agent-route-copy` | Updated pins in `test/setup-quiet-install.test.ts` and `test/skill-harness-init.test.ts` |
 | I6-R1.2 | The guide points to the shared-folder section before either removal path acts, and the prompt covers nested files and waits for confirmation (fixes `F9`) | `proof-install-undo-line-iter6-shared-folder-guide` | Test reading `site/install.md` in `test/setup-quiet-install.test.ts` |
 | I6-R1.3 | Setup with `--skills none` in a folder that already holds a project skill keeps that skill and ships `grilling`, so the route the line names exists | `proof-install-undo-line-iter6-shared-folder-cli` | New CLI test in `test/setup-quiet-install.test.ts` |
-| I6-R1.4 | The two `SKILL.md` copies are byte-identical and `known-forms.json` is regenerated append-only (`ADR-007`) | `proof-install-undo-line-iter6-template-sync-and-forms` | `test/skill-copies.test.ts` and `test/known-forms.test.ts` |
+| I6-R1.4 | The two `SKILL.md` copies are byte-identical and `known-forms.json` is regenerated append-only (`ADR-009`) | `proof-install-undo-line-iter6-template-sync-and-forms` | `test/skill-copies.test.ts` and `test/known-forms.test.ts` |
 | I6-R2.1 | The six repo gates and `pnpm docs:build` exit 0, with `F9` marked fixed | `proof-install-undo-line-iter6-gates-pass` | Command output at the Wave 1 ship gate |
 
 ## Nine-dimension landings
@@ -110,7 +110,7 @@ None.
 
 ## ADR
 
-None needed. Under `ADR-007` (`docs/adrs/adr-007-quiet-install-contract.md`, `status: stable`), setup messages and skill text are outside the breaking CLI contract.
+None needed. Under `ADR-009` (`docs/adrs/adr-009-silent-score-contract.md`, `status: stable`), setup messages and skill text are outside the breaking CLI contract.
 
 ## Section checklist
 

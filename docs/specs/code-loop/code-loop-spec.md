@@ -17,7 +17,7 @@ The approved [Code loop PRD](../../prds/code-loop/code-loop-prd.md) governs this
 | Typed Unresolved, build stop, commit cadence | `code-spec`, `code-plan`, `code-execute` and `code-commit` |
 | Orchestrator, model ladder, brief and plan executor | Orchestrate mode spec and the `code-execute` builder brief |
 | Blocking, Nit, host operations and merge-ready | `code-review` criteria, `code-ci` and `code-pr` references |
-| Ship set, standalone selection and quiet layout | `src/setup/skill-sets.ts`, the [quiet install contract](../../adrs/adr-007-quiet-install-contract.md) |
+| Ship set, standalone selection and quiet layout | `src/setup/skill-sets.ts`, the [quiet install contract](../../adrs/adr-009-silent-score-contract.md) |
 
 ## Surface walk
 

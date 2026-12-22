@@ -9,12 +9,12 @@ import { SetupError } from '../src/setup/types.js';
 import { makeRepo, run } from './helpers/fixture.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const ADR = path.join(ROOT, 'docs', 'adrs', 'adr-007-quiet-install-contract.md');
+const ADR = path.join(ROOT, 'docs', 'adrs', 'adr-009-silent-score-contract.md');
 
-/** Text of ADR-007 from the line starting with `start` up to the next line starting with `end` (or the end of the file). */
+/** Text of ADR-009 from the line starting with `start` up to the next line starting with `end` (or the end of the file). */
 function adrSection(adr: string, start: string, end?: string): string {
   const from = adr.indexOf(start);
-  assert.notEqual(from, -1, `ADR-007 has no "${start}" section`);
+  assert.notEqual(from, -1, `ADR-009 has no "${start}" section`);
   const rest = adr.slice(from + start.length);
   const to = end === undefined ? -1 : rest.indexOf(end);
   return to === -1 ? rest : rest.slice(0, to);
@@ -58,33 +58,33 @@ function assertSameSet(what: string, actual: Set<string>, documented: Set<string
   const stale = [...documented].filter((c) => !actual.has(c)).sort();
   assert.ok(
     undocumented.length === 0 && stale.length === 0,
-    `${what} drifted from ADR-007 (update the ADR with a superseding ADR, or revert):\n` +
+    `${what} drifted from ADR-009 (update the ADR with a superseding ADR, or revert):\n` +
       `  emitted by src/ but missing from the ADR: ${undocumented.join(', ') || '(none)'}\n` +
       `  listed in the ADR but not emitted by src/: ${stale.join(', ') || '(none)'}`,
   );
 }
 
-test('contract: validate finding codes match ADR-007', async () => {
+test('contract: validate finding codes match ADR-009', async () => {
   const adr = await readFile(ADR, 'utf8');
   const table = adrSection(adr, '### `validate`', '### `comments`');
   const documented = new Set(backticked(table, /^[a-z0-9]+(-[a-z0-9]+)+$/));
-  assert.ok(documented.size > 0, 'ADR-007 lists no validate finding codes');
+  assert.ok(documented.size > 0, 'ADR-009 lists no validate finding codes');
 
   const files = await tsFiles(path.join(ROOT, 'src', 'validate'));
   assertSameSet('validate finding codes', await literalsFor('rule', files), documented);
 });
 
-test('contract: comments finding kinds match ADR-007', async () => {
+test('contract: comments finding kinds match ADR-009', async () => {
   const adr = await readFile(ADR, 'utf8');
   const para = adrSection(adr, 'Finding kinds:', '### `.wolven-harness.json`');
   const documented = new Set(backticked(para, /^[a-z]+(-[a-z]+)*$/));
-  assert.ok(documented.size > 0, 'ADR-007 lists no comments finding kinds');
+  assert.ok(documented.size > 0, 'ADR-009 lists no comments finding kinds');
 
   const files = ['rules.ts', 'leak-rules.ts'].map((f) => path.join(ROOT, 'src', 'comments', f));
   assertSameSet('comments finding kinds', await literalsFor('kind', files), documented);
 });
 
-test('contract: setup flags match ADR-007', async () => {
+test('contract: setup flags match ADR-009', async () => {
   const adr = await readFile(ADR, 'utf8');
   const table = adrSection(adr, 'Flags. Each value flag', '- Any other argument');
   const documented = new Set(backticked(table, /^--[a-z-]+$/));
@@ -98,27 +98,27 @@ test('contract: setup flags match ADR-007', async () => {
   const stale = [...documented].filter((flag) => !actual.has(flag)).sort();
   assert.ok(
     undocumented.length === 0 && stale.length === 0,
-    `setup flags drifted from ADR-007:\n  in options.ts but missing from the ADR: ${undocumented.join(', ') || '(none)'}\n  in the ADR but not in options.ts: ${stale.join(', ') || '(none)'}`,
+    `setup flags drifted from ADR-009:\n  in options.ts but missing from the ADR: ${undocumented.join(', ') || '(none)'}\n  in the ADR but not in options.ts: ${stale.join(', ') || '(none)'}`,
   );
 });
 
-test('contract: runtime ids match ADR-007', async () => {
+test('contract: runtime ids match ADR-009', async () => {
   const adr = await readFile(ADR, 'utf8');
   const list = adrSection(adr, '### Runtime ids', 'Each id names');
   const documented = new Set(backticked(list, /^[a-z][a-z0-9-]*$/));
-  assert.ok(documented.size > 0, 'ADR-007 lists no runtime ids');
+  assert.ok(documented.size > 0, 'ADR-009 lists no runtime ids');
 
   const actual = new Set(RUNTIME_REGISTRY.map((row) => row.id));
   assertSameSet('runtime ids', actual, documented);
 });
 
-test('contract: config keys match ADR-007', async () => {
+test('contract: config keys match ADR-009', async () => {
   const adr = await readFile(ADR, 'utf8');
   const table = adrSection(adr, '### `.wolven-harness.json`, schema `version: 1`', '### Not contract');
   const documented = new Set(
     [...table.matchAll(/^\| `([A-Za-z.]+)` \|/gm)].map((match) => match[1]).filter((key) => !key.includes('.')),
   );
-  assert.ok(documented.size > 0, 'ADR-007 lists no config keys');
+  assert.ok(documented.size > 0, 'ADR-009 lists no config keys');
 
   const source = await readFile(path.join(ROOT, 'src', 'setup', 'config.ts'), 'utf8');
   const block = /const KNOWN_KEYS = new Set\(\[([\s\S]*?)\]\);/.exec(source);
@@ -186,16 +186,15 @@ test('proof-install-experience-contract: the successor carries wiring forward an
   for (const key of ['packageManager', 'harnessHome', 'codeRepo', 'commitConvention']) {
     assert.ok(adr.includes(`| \`${key}\` |`), `config key ${key} is documented`);
   }
-  const predecessor = path.join(
-    path.dirname(ADR),
-    (await readdir(path.dirname(ADR))).find(
-      (name) =>
-        name.startsWith('adr-') && name !== path.basename(ADR) && name.includes('install-check-and-repair-contract'),
-    ) ?? '',
-  );
-  const old = await readFile(predecessor, 'utf8');
+  const adrs = path.dirname(ADR);
+  const first = (await readdir(adrs)).find((name) => name.includes('install-check-and-repair-contract')) ?? '';
+  const old = await readFile(path.join(adrs, first), 'utf8');
   assert.match(old, /^status: deprecated$/m);
-  assert.ok(old.includes(`superseded_by: ${path.basename(ADR, '.md')}`));
+  const next = /^superseded_by: (\S+)$/m.exec(old)?.[1];
+  assert.ok(next, `${first} names no successor`);
+  const middle = await readFile(path.join(adrs, `${next}.md`), 'utf8');
+  assert.match(middle, /^status: deprecated$/m);
+  assert.ok(middle.includes(`superseded_by: ${path.basename(ADR, '.md')}`));
   assert.match(adr, /doctor-rules-stale/);
   assert.match(adr, /without writing files or using the network/);
   const dir = await makeRepo({});
@@ -205,7 +204,7 @@ test('proof-install-experience-contract: the successor carries wiring forward an
   assert.doesNotMatch(result.stderr, /unknown command/);
 });
 
-test('contract: doctor finding codes and levels match ADR-007', async () => {
+test('contract: doctor finding codes and levels match ADR-009', async () => {
   const adr = await readFile(ADR, 'utf8');
   const section = adrSection(adr, '### `doctor`', '### `skills`');
   const documented = new Set(backticked(section, /^doctor-[a-z-]+$/));
@@ -222,6 +221,7 @@ test('contract: doctor finding codes and levels match ADR-007', async () => {
       'doctor-drift-missing',
       'doctor-drift-stale',
       'doctor-drift-edited',
+      'doctor-secrets',
     ].includes(code)
       ? 'warn'
       : 'error';
@@ -239,8 +239,11 @@ test('proof-quiet-install-contract: quiet install records its fixed map and setu
   assert.match(setup, /path-token start/);
   assert.match(setup, /untracked and unignored/);
   assert.match(setup, /writes `\.wolven-harness\/AGENTS\.md` directly, with no `WOLVEN\.md`/);
-  assert.match(adr, /No deprecation-warning release/);
-  assert.match(adr, /carries `BREAKING CHANGE:`/);
+  // why: the quiet-install default change and its waiver are recorded only by the superseded record.
+  const quiet = await readFile(path.join(path.dirname(ADR), 'adr-007-quiet-install-contract.md'), 'utf8');
+  assert.match(quiet, /No deprecation-warning release/);
+  assert.match(quiet, /carries `BREAKING CHANGE:`/);
+  assert.match(adr, /includes the Human's decision to waive\s+that step/);
   assert.match(adr, /offers no separate choice to\s*commit them/);
   assert.match(adr, /offers no layout question and no switch/);
   assert.match(adr, /`\.wolven-harness\/wiring\.json`/);

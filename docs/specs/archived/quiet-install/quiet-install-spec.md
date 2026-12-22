@@ -8,7 +8,7 @@ status: deprecated
 # Quiet install
 
 **Source:** `docs/prds/archived/quiet-install/quiet-install-prd.md` (status `stable`).
-**Contract:** ADR-007 (`docs/adrs/adr-007-quiet-install-contract.md`, `stable`), amended in place by wave 1 (see ADR).
+**Contract:** the quiet-install contract record, amended in place by wave 1 (see ADR) and since superseded by ADR-009 (`docs/adrs/adr-009-silent-score-contract.md`).
 **Next:** After the Human approves → `code-plan` → `code-execute`, waves
 **1 → 2 → 3 → 4**, in one PR.
 **Named proof (this spec's own structural gate):** `proof-quiet-install-spec-obligations`
@@ -17,7 +17,7 @@ status: deprecated
 
 | Term | Resolution |
 |------|------------|
-| Quiet install | The `linked` layout whose `harnessHome` is `.wolven-harness`, a plain folder inside the git top-level with no git of its own. Detected as `layout: "linked"` with `harnessHome` resolving inside the top-level. The PRD and the dated notes call it the "in-repo install"; that name stays there as history, and wave 1 renames the term in ADR-007. |
+| Quiet install | The `linked` layout whose `harnessHome` is `.wolven-harness`, a plain folder inside the git top-level with no git of its own. Detected as `layout: "linked"` with `harnessHome` resolving inside the top-level. The PRD and the dated notes call it the "in-repo install"; that name stays there as history, and wave 1 renames the term in the quiet-install contract record. |
 | Harness home | The existing contract term, kept: the folder holding `.agents/`, `docs/`, `.qmd/` and the harness `AGENTS.md`. |
 | Entry points | First used here: the ignored paths in the repository root that point into the harness home so a runtime loads it (`CLAUDE.local.md`, one `.claude/skills/<name>` link per skill, one `.claude/rules/<name>` link per rule, `.claude/settings.local.json`, `.worktreeinclude`, `.qmd`, each runtime's own). Not the contract's single "entry file". |
 | Bootstrap link | First used here: the one entry point setup creates itself, `<runtime skills folder>/harness-init`, a link to the home's `harness-init` skill, for each selected runtime with a skills folder. It is not ignored, so `git status` shows it as untracked until harness-init's wiring ignores it. That is deliberate: it prompts the person to set up the harness or remove it. |
@@ -126,7 +126,7 @@ Glossary for text people read:
 | `templates/.agents/hooks/worktree-parity.mjs` | no | New `SessionStart` check |
 | `site/layout.md`, `site/install.md` | yes | Gain the quiet-install layout and the uninstall guide |
 | `docs/deferrals/docs-root/docs-root-deferral.md` | yes | Its trigger fires with a fixed path; narrowed by this initiative |
-| `test/contract.test.ts` | yes | Pins ADR-007's config keys and codes; fails until the ADR and code agree |
+| `test/contract.test.ts` | yes | Pins ADR-009's config keys and codes; fails until the ADR and code agree |
 | `harness:validate`, `pnpm test`, `pnpm lint`, `pnpm comments` | yes | Gates reused |
 
 ## Surface walk
@@ -135,7 +135,7 @@ Glossary for text people read:
   templates listed above, `templates/.agents/skills/harness-init/**`,
   `templates/.agents/skills/harness-doctor/**` (refresh applies the fixed
   path map), `templates/.agents/skills/{code-commit,code-pr}/SKILL.md`,
-  `site/{layout,install}.md`, `docs/deferrals/docs-root/`, ADR-007's text,
+  `site/{layout,install}.md`, `docs/deferrals/docs-root/`, the quiet-install contract record's text,
   and the tests that pin each.
 - **Out of mutate scope (unchanged):** `src/comments/**` (comment judging
   reads root-relative diffs and needs no home); `src/setup/package-manager.ts`
@@ -148,7 +148,7 @@ Glossary for text people read:
 
 ```mermaid
 flowchart TD
-  A[Wave 1: config, validate and doctor read a quiet install; ADR-007 amended] --> G1{gates PASS}
+  A[Wave 1: config, validate and doctor read a quiet install; contract record amended] --> G1{gates PASS}
   G1 -->|abort| X[Stop — fix before continuing]
   G1 -->|pass| B[Wave 2: setup writes the quiet install by default]
   B --> G2{gates PASS}
@@ -174,7 +174,7 @@ naming the new default, so release-please's changelog flags it.
 | ID | Obligation | Named proof | Evidence shape |
 |----|------------|--------------|------------------|
 | R1.1 | The quiet-install path map is fixed in code as two literal prefixes, `docs/` → `.wolven-harness/docs/` and `.agents/` → `.wolven-harness/.agents/`. It applies only to a quiet install, and no config key records it | `proof-quiet-install-fixed-map` | Unit test: the map holds exactly those two entries, and applying it for a `home` install returns the text unchanged |
-| R1.2 | ADR-007 records the fixed map and leaves its config table unchanged, and `test/contract.test.ts` passes with the code's key list | `proof-quiet-install-contract` | `pnpm test` runs `contract.test.ts` green |
+| R1.2 | The quiet-install contract record records the fixed map and leaves its config table unchanged, and `test/contract.test.ts` passes with the code's key list | `proof-quiet-install-contract` | `pnpm test` runs `contract.test.ts` green |
 | R1.3 | One function applies the fixed map to skill text. Setup's install and restore (R4.1, R4.5), doctor's drift (R3.4) and harness-doctor's refresh all call it. It replaces a key only where the key starts a path token, meaning the key sits at the start of a line or follows whitespace, a backtick, a quote or `(`. Any other occurrence stays as written | `proof-quiet-install-pathmap-boundary` | Unit test: a `docs/` key rewrites `` `docs/adrs/` `` and `(docs/specs/x)`, and leaves `site/docs/`, `https://example.com/docs/` and `mydocs/` unchanged |
 
 ### R2 — Validate reads a quiet install from its home (wave 1)
@@ -322,7 +322,7 @@ there too.
 ## Pragmatic-guard refuses
 
 - A deprecation-warning release before the default flips. The Human ruled
-  on 2026-11-03 that the one consumer is aware, and ADR-007 is amended to
+  on 2026-11-03 that the one consumer is aware, and the quiet-install contract record is amended to
   match. The `BREAKING CHANGE:` footer on wave 2's commit is the only
   notice.
 - A `wire` command or a second setup pass: setup writes what is fixed;
@@ -426,7 +426,7 @@ there too.
 
 ## ADR
 
-ADR-007 holds. Wave 1 amends it in place with the `adr` skill and the
+The quiet-install contract record holds. Wave 1 amends it in place with the `adr` skill and the
 Human's confirmation, before the branch merges, because no release has
 shipped it yet:
 

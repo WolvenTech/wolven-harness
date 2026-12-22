@@ -67,9 +67,6 @@ jobs:
       - name: Check comments
         run: pnpm comments
 
-      - name: Score harness
-        run: pnpm score
-
       # why: the site deploys from a release tag, or from main only for a docs
       # hotfix, so a page that breaks the build has to fail here before it ships.
       - name: Build the site
@@ -152,12 +149,11 @@ jobs:
 
       # why: installs the packed tarball into an empty repo, which catches files
       # the published package omits and the in-repo tests cannot see. A new repo
-      # gets the quiet layout, so the first leg scores it and the second leg
+      # gets the quiet layout, so the first leg keeps it and the second leg
       # flips the config setup wrote to the full layout.
       - name: Smoke test the packed CLI
         run: |
           set -euo pipefail
-          score_version="$(node -p "require('$GITHUB_WORKSPACE/package.json').devDependencies['harness-score']")"
           smoke_repo() {
             cd "$(mktemp -d)"
             git init --quiet
@@ -165,7 +161,6 @@ jobs:
             # why: validate unions untracked non-ignored paths; node_modules must stay gitignored.
             echo 'node_modules/' > .gitignore
             pnpm add --save-dev "$RUNNER_TEMP/package.tgz"
-            pnpm add --save-dev --save-exact "harness-score@$score_version"
           }
           (
             smoke_repo
@@ -173,9 +168,6 @@ jobs:
             [[ "$version" == "@wolven-tech/harness "* ]]
             pnpm exec wolven-harness setup --git-host gh --runtimes claude,codex --skills ship < /dev/null
             pnpm exec wolven-harness validate
-            # why: a quiet install keeps its score config inside the harness home, and the root must stay clean.
-            pnpm exec harness-score --config .wolven-harness/.harness-score.json
-            [[ ! -e .harness-score.json ]]
           )
           (
             smoke_repo
@@ -185,7 +177,6 @@ jobs:
             node -e "const fs=require('fs');const c=JSON.parse(fs.readFileSync('.wolven-harness.json','utf8'));c.layout='home';delete c.harnessHome;fs.writeFileSync('.wolven-harness.json',JSON.stringify(c,null,2)+'\\n')"
             pnpm exec wolven-harness setup --git-host gh --runtimes claude,codex --skills ship < /dev/null
             pnpm exec wolven-harness validate
-            pnpm harness:score
           )
 
   # why: branch protection reads the newest Actions suite for the check name CI.

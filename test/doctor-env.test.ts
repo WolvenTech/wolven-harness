@@ -359,7 +359,7 @@ test('proof-install-experience-doctor-checks (environment): the repaired shape e
   const result = await runEnvDoctor(dir, { PATH: bin });
 
   assert.equal(result.code, 0, result.stdout);
-  assert.equal(result.stdout.trimEnd(), 'doctor: ok');
+  assert.match(result.stdout, /^score: L\d [^\n]+\ndoctor: ok\n$/);
 });
 
 test('proof-install-experience-pm-global: the PATH lookup accepts a binary any manager installed', async () => {

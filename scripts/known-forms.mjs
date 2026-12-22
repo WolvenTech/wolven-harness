@@ -9,10 +9,10 @@ import { parseSkillFrontmatter, renderQmdIndex, renderRouter } from '../src/setu
 import { SKILL_SETS, skillFolders } from '../src/setup/skill-sets.ts';
 
 /** Release tags whose templates `setup` once copied into consumer repos. */
-export const TAGS = ['v0.1.0', 'v0.1.1', 'v0.2.0', 'v0.3.0', 'v0.3.1', 'v0.3.2', 'v0.4.0'];
+export const TAGS = ['v0.1.0', 'v0.1.1', 'v0.2.0', 'v0.3.0', 'v0.3.1', 'v0.3.2', 'v0.4.0', 'v0.4.1'];
 
 /** The release tags whose `setup` could write a quiet install. */
-const QUIET_TAGS = new Set(['v0.4.0']);
+const QUIET_TAGS = new Set(['v0.4.0', 'v0.4.1']);
 
 /** Where the table lives; it ships through `"files"` in `package.json`. */
 export const TABLE_PATH = 'known-forms.json';

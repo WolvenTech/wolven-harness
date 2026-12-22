@@ -41,12 +41,6 @@ qmd query "<question>"
 - `.agents/rules/comments.md` — comment style for added lines; run `harness:comments` before handing work back
 - `.agents/rules/project-skill-precedence.md` — before using a skill, check `.agents/skills/<name>/SKILL.md` and `.claude/skills/<name>/SKILL.md`; follow an available project copy, use the user-level copy only when neither exists, and resolve relative references from the selected skill directory
 
-## Harness score
-
-`harness:score` rates this repo's agent harness from its files alone, from L0
-to L4. Checks the repo chooses not to build are dropped in
-`.harness-score.json`, and every drop shows in the report.
-
 ## Architecture claims
 
 Referencing an ADR as `ADR-NNN` or `adr-NNN-<slug>` anywhere in a tracked file

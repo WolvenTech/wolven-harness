@@ -18,7 +18,8 @@ export function classifyFrontmatter(content: string): FrontmatterRead {
 
   let parsed: unknown;
   try {
-    parsed = parse(match[1]);
+    // why: the default level prints warnings with the source line, which may hold a credential.
+    parsed = parse(match[1], { logLevel: 'error' });
   } catch {
     return { kind: 'unparseable' };
   }

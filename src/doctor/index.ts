@@ -9,6 +9,8 @@ import { runEnvChecks } from './env-checks.js';
 import type { DoctorFinding } from './report.js';
 import { exitCode, formatFinding, summaryLine } from './report.js';
 import { runRuntimeChecks } from './runtime-checks.js';
+import { scoreLine } from './score.js';
+import { runSecretChecks } from './secrets.js';
 
 const USAGE = 'Usage: wolven-harness doctor [--dir <path>]';
 
@@ -38,7 +40,7 @@ export function isQuietInstall(ctx: DoctorContext): boolean {
 export type DoctorCheck = (ctx: DoctorContext) => Promise<DoctorFinding[]> | DoctorFinding[];
 
 /** The checks a default run executes, in output order. */
-export const DEFAULT_CHECKS: readonly DoctorCheck[] = [runRuntimeChecks, runEnvChecks, runDriftChecks];
+export const DEFAULT_CHECKS: readonly DoctorCheck[] = [runRuntimeChecks, runEnvChecks, runDriftChecks, runSecretChecks];
 
 /** Resolves `templates/` the way `setup` does: two directories below the package root. */
 function resolveTemplatesDir(): string {
@@ -101,8 +103,8 @@ async function readDoctorConfig(root: string): Promise<{ config: Config } | { fi
 
 /**
  * Runs `doctor`: parses the one flag, reads the config, runs the checks in
- * order, prints each finding then the summary line, and returns the exit
- * code. A missing or invalid config prints only `doctor-config` and stops.
+ * order, prints each finding, the score line and the summary line, and returns
+ * the exit code. A missing or invalid config prints only `doctor-config` and stops.
  */
 export async function runDoctor(
   argv: string[],
@@ -117,6 +119,7 @@ export async function runDoctor(
 
   const root = path.resolve(io.cwd, parsed.dir ?? '.');
   const findings: DoctorFinding[] = [];
+  let score: string | undefined;
   const read = await readDoctorConfig(root);
 
   if ('finding' in read) {
@@ -139,11 +142,13 @@ export async function runDoctor(
     for (const check of checks) {
       findings.push(...(await check(ctx)));
     }
+    score = await scoreLine(ctx);
   }
 
   for (const finding of findings) {
     io.stdout.write(`${formatFinding(finding).join('\n')}\n`);
   }
+  if (score !== undefined) io.stdout.write(`${score}\n`);
   io.stdout.write(`${summaryLine(findings)}\n`);
 
   return exitCode(findings);

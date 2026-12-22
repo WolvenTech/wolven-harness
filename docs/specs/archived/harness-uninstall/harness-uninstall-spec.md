@@ -14,7 +14,7 @@ status: deprecated
 ## Terms
 
 - **Local landscape:** The target folder (`--dir`, defaulting to current working directory), its immediate parent, child or nested git repositories, any linked `harnessHome` or `codeRepo` paths, and global skill load paths (`~/.claude/skills/`, `~/.agents/skills/`).
-- **New landscape (quiet install / linked layout):** Installs following [ADR-007](../../../adrs/adr-007-quiet-install-contract.md) where `.wolven-harness.json` records `layout: "linked"` and `harnessHome: ".wolven-harness"` (or custom path). Harness scaffolding lives inside `.wolven-harness/`, accompanied by root bootstrap links/symlinks.
+- **New landscape (quiet install / linked layout):** Installs following [ADR-009](../../../adrs/adr-009-silent-score-contract.md) where `.wolven-harness.json` records `layout: "linked"` and `harnessHome: ".wolven-harness"` (or custom path). Harness scaffolding lives inside `.wolven-harness/`, accompanied by root bootstrap links/symlinks.
 - **Old landscape (full install / home layout / standalone skills):** Installs where `.wolven-harness.json` records `layout: "home"` or no layout, scaffolding harness directories (`.agents/`, `.qmd/`, `WOLVEN.md`, runtime wiring) directly in the repository root or parent folder, or standalone skill copies in global/project load paths.
 - **Intertwined edits:** Files shared between user code and harness configuration (`package.json`, root `AGENTS.md`, `.gitignore`, CI workflow files) that contain harness references alongside user-authored content.
 - **`harness-remove`:** An ask-only skill installed into a chosen runtime at the end of CLI uninstall to guide human-supervised removal of intertwined edits, cleaning up its own folder upon completion.
@@ -48,7 +48,7 @@ status: deprecated
   - `templates/.agents/skills/harness-remove/SKILL.md` and `.agents/skills/harness-remove/SKILL.md`
   - Unit and integration tests under `test/`
 - **Out of mutate scope (unchanged):**
-  - `src/setup/**` (scaffolding and installation logic remains create-only per ADR-007)
+  - `src/setup/**` (scaffolding and installation logic remains create-only per ADR-009)
   - `src/validate/**` (profile and claim verification rules unchanged)
   - `src/doctor/**` (drift and diagnostic checks unchanged)
   - `src/comments/**` (comment enforcement unchanged)
@@ -188,13 +188,13 @@ Traces to PRD US-2 (AC-2.1, AC-2.2) and US-3 (AC-3.1, AC-3.2).
 
 | Leak | Refuse |
 |------|--------|
-| Modifying `setup` to support uninstall flags | `setup` is strictly create-only per ADR-007; uninstall lives in `uninstall` command |
+| Modifying `setup` to support uninstall flags | `setup` is strictly create-only per ADR-009; uninstall lives in `uninstall` command |
 | Editing shared files automatically without human confirmation | Handed off to `harness-remove` skill for supervised editing |
 | An executable plan from this skill | `code-plan` only |
 
 ## ADR
 
-A superseding ADR (`ADR-NNN` / `adr-NNN-uninstall-command-contract`) will be recorded to add `uninstall` to the public CLI contract commands established in [ADR-007](../../../adrs/adr-007-quiet-install-contract.md).
+A superseding ADR (`ADR-NNN` / `adr-NNN-uninstall-command-contract`) will be recorded to add `uninstall` to the public CLI contract commands established in [ADR-009](../../../adrs/adr-009-silent-score-contract.md).
 
 ## Section checklist
 

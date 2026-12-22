@@ -143,7 +143,7 @@ None.
 
 ## ADR
 
-None needed. Under `ADR-007` (`docs/adrs/adr-007-quiet-install-contract.md`, `status: stable`), human-readable setup messages are outside the breaking CLI contract.
+None needed. Under `ADR-009` (`docs/adrs/adr-009-silent-score-contract.md`, `status: stable`), human-readable setup messages are outside the breaking CLI contract.
 
 ## Section checklist
 

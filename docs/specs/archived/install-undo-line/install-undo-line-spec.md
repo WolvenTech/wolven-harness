@@ -21,14 +21,14 @@ status: deprecated
 | `src/cli.ts`, `src/uninstall/**` | yes | `wolven-harness uninstall` is already wired in the CLI; referenced in copy, behavior unchanged. |
 | `templates/.agents/skills/harness-init/SKILL.md` | yes | Step 6 closing hand-back (lines 333–350) gains tracked-files-changed reporting and the closing undo line. |
 | `.agents/skills/harness-init/SKILL.md` | yes | Repo's own mirror of the template skill (`.claude/skills` symlinks to `../.agents/skills`); must stay byte-identical to `templates/.agents/skills/harness-init/SKILL.md`. |
-| `known-forms.json`, `scripts/known-forms.mjs` | yes | Append-only template hash table updated via `pnpm gen:known-forms` so prior `harness-init/SKILL.md` hashes remain classified as stale (`ADR-007`). |
+| `known-forms.json`, `scripts/known-forms.mjs` | yes | Append-only template hash table updated via `pnpm gen:known-forms` so prior `harness-init/SKILL.md` hashes remain classified as stale (`ADR-009`). |
 | `test/setup-quiet-install.test.ts` | yes | Pins plain stdout snapshot of quiet `setup` and checks no `linked`/`home` jargon; updated snapshot plus new `quietSummary` unit tests. |
 | `test/setup-quiet-output.test.ts` | yes | Guards that quiet `setup` stdout/stderr contains zero backticks; unchanged regression guard. |
 | `test/skill-harness-init.test.ts` | yes | Pins Step 6 three-part hand-back (`proof-handback-three-parts`, `proof-handback-next-work`); extended with tracked-files and undo-line assertions. |
 | `test/quiet-install-copy.test.ts` | yes | Guards against banned terms in double-quoted questions across `harness-init`; unchanged regression guard. |
 | `test/skill-copies.test.ts` | yes | Guards byte parity between `templates/.agents/skills/**` and `.agents/skills/**`; unchanged regression guard. |
 | `test/known-forms.test.ts` | yes | Guards that `known-forms.json` equals `pnpm gen:known-forms` output and retains prior forms; unchanged regression guard. |
-| `docs/adrs/adr-007-quiet-install-contract.md` | yes (`status: stable`) | `ADR-007` confirms human-readable messages and skill text are outside the breaking contract and defines append-only `known-forms.json` drift classification. |
+| `docs/adrs/adr-009-silent-score-contract.md` | yes (`status: stable`) | `ADR-009` confirms human-readable messages and skill text are outside the breaking contract and defines append-only `known-forms.json` drift classification. |
 
 ## Surface walk
 
@@ -113,7 +113,7 @@ After updating `templates/.agents/skills/harness-init/SKILL.md`, run `pnpm gen:k
 | idempotency and retry | obligation ↔ proof | R1.2 / `proof-install-undo-line-quiet-summary-no-links` — on a rerun where bootstrap links already exist (`bootstrap.created` is empty), the undo line omits "and the links listed above" instead of referring to links not printed |
 | authorization | n/a | Unchanged surface: `src/setup/index.ts` and `src/uninstall/**` — copy-only change to summary output and skill instructions; no permission, credential, or network boundary changes |
 | concurrency and ordering | obligation ↔ proof | R1.1 / `proof-install-undo-line-quiet-summary-with-links` — undo notice is the last entry of `summary.notes` so `src/setup/ui.ts` (unchanged) always prints it last; R2.2 / `proof-install-undo-line-init-undo-lines` — undo line ends the Step 6 closing message after the three parts |
-| data lifecycle | obligation ↔ proof | R2.3 / `proof-install-undo-line-template-sync-and-forms` — `known-forms.json` is append-only so upgrading consumers' earlier `harness-init/SKILL.md` files classify as stale rather than edited (`ADR-007`) |
+| data lifecycle | obligation ↔ proof | R2.3 / `proof-install-undo-line-template-sync-and-forms` — `known-forms.json` is append-only so upgrading consumers' earlier `harness-init/SKILL.md` files classify as stale rather than edited (`ADR-009`) |
 | external-dependency failure | n/a | Unchanged surface: `src/setup/index.ts` and `src/uninstall/**` — no runtime dependency added and no network or subprocess call changed |
 | state transitions | obligation ↔ proof | R2.1 / `proof-install-undo-line-init-tracked-files` — Step 6 closing hand-back explicitly covers both tracked-changes-present and no-tracked-changes ("none") end states regardless of whether a commit offer ran |
 | observability | obligation ↔ proof | R1.1–R1.2 / `proof-install-undo-line-quiet-summary-with-links`, `proof-install-undo-line-quiet-summary-no-links` — removal instructions are visible at the end of `setup` summary output; R2.1–R2.2 / `proof-install-undo-line-init-tracked-files`, `proof-install-undo-line-init-undo-lines` — tracked changes and removal instructions are visible in `harness-init`'s closing message |
@@ -175,7 +175,7 @@ None.
 
 ## ADR
 
-None needed this initiative. Under `ADR-007` (`docs/adrs/adr-007-quiet-install-contract.md`, `status: stable`), human-readable setup messages and template skill text are outside the breaking CLI contract, and `known-forms.json` already provides the append-only upgrade-drift mechanism.
+None needed this initiative. Under `ADR-009` (`docs/adrs/adr-009-silent-score-contract.md`, `status: stable`), human-readable setup messages and template skill text are outside the breaking CLI contract, and `known-forms.json` already provides the append-only upgrade-drift mechanism.
 
 ## Section checklist
 

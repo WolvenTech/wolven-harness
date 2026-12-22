@@ -2,7 +2,7 @@
 type: deferral
 title: Quiet-aware harness-score
 description: Making harness-score understand quiet installs waits until a Human asks for it.
-status: stable
+status: deprecated
 ---
 
 # Quiet-aware harness-score
@@ -30,3 +30,7 @@ expect harness files at the root may fail or pass for the wrong reason, and
 
 A Human asks for a full score report on a quiet install, or `harness-score`
 ships quiet-install support.
+
+Resolved 2026-12-22: `wolven-harness doctor` computes the score itself and
+reads a quiet install's home. See
+[the silent-score spec](../../../specs/silent-score/silent-score-spec.md).

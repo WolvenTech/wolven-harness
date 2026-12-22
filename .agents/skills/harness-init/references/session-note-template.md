@@ -62,10 +62,6 @@ status: <status>
 
 <the stubs written for your picks>
 
-## Harness score
-
-<the level and score before and after, each dimension question with your answer, and every check dropped in `.harness-score.json` with its reason>
-
 ## Validate wiring
 
 <the wiring question as asked, the option recommended and why, your answer recorded label first with the option in brackets, as in "On every pull request (CI job)", and what was written — or "nothing written"; or "later — see Left for later" when Quick setup left the wiring question for later>

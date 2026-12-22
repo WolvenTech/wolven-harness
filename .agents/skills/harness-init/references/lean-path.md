@@ -53,9 +53,6 @@ It asks no goal question, in either install.
 - In a quiet install, the questions above, then the hand-back.
 - The session note: `draft` at step 0 (or right after the path question in a
   quiet install), `stable` at hand-back.
-- The safety audit question from step 6 of `SKILL.md`, as the last step,
-  before the commit offer. It runs only on a yes, and no other part of the
-  score is recorded or asked about.
 - The hand-back at the end of step 6.
 
 ## What the lean path does not run
@@ -67,7 +64,6 @@ in the hand-back:
 - Step 2, discovery: neither reading the repo nor its questions.
 - Step 3, research.
 - Steps 4 and 5, skill proposals and stubs.
-- Step 6's score-gap questions.
 - Step 6's question about how to check the harness.
 
 ## What the lean path writes

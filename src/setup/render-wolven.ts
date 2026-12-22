@@ -112,10 +112,7 @@ export function renderRouter(
 ): string {
   const rendered = applySetMarkers(template.split(SKILLS_TABLE_PLACEHOLDER).join(renderSkillsTable(skills)), sets);
   if (!quiet) return rendered;
-  return mapQuietInstallPaths(rendered.slice(rendered.indexOf('<!-- wolven-harness:start -->'))).replaceAll(
-    '`.harness-score.json`',
-    '`.wolven-harness/.harness-score.json`',
-  );
+  return mapQuietInstallPaths(rendered.slice(rendered.indexOf('<!-- wolven-harness:start -->')));
 }
 
 /**

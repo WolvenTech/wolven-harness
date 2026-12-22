@@ -20,7 +20,7 @@ status: deprecated
 | `.agents/skills/code-review/SKILL.md` and `code-pr/references/pr-body-template.md` in both trees | Yes | Review verdict and finding severities already exist. The three-section PR body has an optional Task field under Summary. |
 | `src/setup/skill-sets.ts`, `src/setup/apply.ts`, `test/skills-command.test.ts` | Yes | `code-spec` and `code-plan` are core. `create-prd` is optional and can be installed by itself. |
 | `test/helpers/skill-contract.ts`, `test/skill-copies.test.ts`, and `test/skill-*.test.ts` | Yes | Test skill instructions, file links and repo/template parity. The link helper already permits one specific shared reference between skill folders. |
-| `scripts/known-forms.mjs`, `known-forms.json` | Yes | Record shipped template forms for offline drift classification under ADR-007. |
+| `scripts/known-forms.mjs`, `known-forms.json` | Yes | Record shipped template forms for offline drift classification under ADR-009. |
 | [Native progress tools research](../../../notes/native-progress-tools/native-progress-tools-note.md) | Yes | Documents the callable session tools and the client notifications separately. Local CLI probes observed Claude and Cursor updates. |
 
 ## Surface walk

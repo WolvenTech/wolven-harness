@@ -49,6 +49,8 @@ export interface RuntimeRegistryRow {
   entryFile?: { path: string; content: string };
   /** Project hook config that runs the secret-path guard before reads and shell commands. */
   hookConfig?: { path: string; content: string };
+  /** Hook config files doctor reads, and which of their events can block or report back. */
+  hookEvents?: { files: readonly string[]; blocking: readonly string[]; feedback: readonly string[] };
 }
 
 const GUARD_SCRIPT = '.agents/hooks/secret-path-guard.mjs';
@@ -128,6 +130,11 @@ export const RUNTIME_REGISTRY: readonly RuntimeRegistryRow[] = [
     rules: { kind: 'link', path: '.claude/rules', target: '../.agents/rules' },
     entryFile: { path: 'CLAUDE.md', content: '@AGENTS.md\n' },
     hookConfig: { path: '.claude/settings.json', content: claudeSettingsJson },
+    hookEvents: {
+      files: ['.claude/settings.json', '.claude/settings.local.json'],
+      blocking: ['PreToolUse', 'PermissionRequest'],
+      feedback: ['PostToolUse', 'PostToolUseFailure', 'PostToolBatch', 'Stop', 'StopFailure'],
+    },
   },
   {
     id: 'codex',
@@ -153,6 +160,11 @@ export const RUNTIME_REGISTRY: readonly RuntimeRegistryRow[] = [
     skills: { kind: 'direct', path: '.agents/skills' },
     rules: { kind: 'per-rule', pattern: '.cursor/rules/wolven-{rule}.mdc', frontmatter: 'alwaysApply: true' },
     hookConfig: { path: '.cursor/hooks.json', content: cursorHooksJson },
+    hookEvents: {
+      files: ['.cursor/hooks.json'],
+      blocking: ['beforeShellExecution', 'beforeMCPExecution', 'beforeReadFile', 'preToolUse'],
+      feedback: ['afterFileEdit', 'postToolUse', 'afterShellExecution', 'stop', 'afterAgentResponse'],
+    },
   },
   {
     id: 'opencode',

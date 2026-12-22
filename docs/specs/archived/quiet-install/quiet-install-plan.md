@@ -40,7 +40,7 @@ fails on any difference. Owns lists the template path only.
 
 | # | Unit | Depends | Owns | Subagent | Model | Done when |
 |---|------|---------|------|----------|-------|-----------|
-| 01 | Amend ADR-007 in place | — | `docs/adrs/adr-007-quiet-install-contract.md`, `test/contract.test.ts` | `inline` | — | [x] ADR-007 carries every item in the spec's ADR section: the quiet-install term, the fixed map, the home `AGENTS.md`, the bootstrap link, no deprecation release, the dropped entry-point commit choice, and the wiring record. The Human confirms through the `adr` skill. Its config table is unchanged, and `contract.test.ts` passes (`proof-quiet-install-contract`) |
+| 01 | Amend the quiet-install contract record in place | — | the quiet-install contract record under `docs/adrs/`, `test/contract.test.ts` | `inline` | — | [x] The quiet-install contract record carries every item in the spec's ADR section: the quiet-install term, the fixed map, the home `AGENTS.md`, the bootstrap link, no deprecation release, the dropped entry-point commit choice, and the wiring record. The Human confirms through the `adr` skill. Its config table is unchanged, and `contract.test.ts` passes (`proof-quiet-install-contract`) |
 | 02 | Fixed path map | — | `src/setup/path-map.ts` (new), `test/path-map.test.ts` (new) | `spawn` | sol | [x] One function maps the `docs/` and `.agents/` prefixes only where a path token starts, returns text unchanged for a `home` install, and has an inverse for the layout switch (`proof-quiet-install-fixed-map`, `proof-quiet-install-pathmap-boundary`) |
 | 03 | Validate roots a quiet install at its home | — | `src/validate/{index,repo,profile,claims,adr-folders,config}.ts`, `test/validate-quiet-install.test.ts` (new) | `spawn` | sol | [x] Run anywhere in a quiet-install fixture, validate checks only files under `.wolven-harness/`, ignored ones included, prints home-prefixed paths, and ignores client claims and the client's `docs/`. `ignore` entries are home-relative, and other layouts validate as before (`proof-quiet-install-validate-root`, `-validate-scan`, `-client-claims`, `-client-docs`, `-ignore-entries`, `-validate-unchanged`) |
 | 04 | `harness-ignored` scope and `harness-misplaced` | 03 | `src/validate/spine.ts`, `src/validate/report.ts`, `test/validate-quiet-install.test.ts` | `spawn` | sol | [x] `harness-ignored` checks only the re-included paths and names a root rule that hides them. A profile-typed `.md` outside the home raises one `harness-misplaced` warning, exit 0, that names the home path (`proof-quiet-install-ignored-scope`, `proof-quiet-install-misplaced`) |
@@ -117,16 +117,16 @@ Models: every builder uses `gpt-6.1-sol`, low reasoning effort, as requested.
 Commit cadence: `autocommit: true`, `autocommit-rule: wave`, both from
 `.agents/code-commit.config.yml`. Active batch: Wave 2, units 09–12. Stop after unit 12; no push or PR.
 
-### Unit 01 — Amend ADR-007 in place
+### Unit 01 — Amend the quiet-install contract record in place
 
 | Field | Value |
 |-------|-------|
-| Unit identifier | 01 — Amend ADR-007 in place; Wave 1 frontier |
+| Unit identifier | 01 — Amend the quiet-install contract record in place; Wave 1 frontier |
 | Spec/plan paths | `docs/specs/archived/quiet-install/quiet-install-spec.md` / `docs/specs/archived/quiet-install/quiet-install-plan.md` |
 | Obligation / proof status | R1.2 / proof-quiet-install-contract — done; Human confirmed amendment on 2026-11-03; contract tests and Wave 1 gate PASS |
 | `HEAD` commit | `e8a5878` |
 | `git status` summary | dirty — proven Wave 1 Owns, spec acceptance and plan only; reconciled at gate before commit |
-| Intended diff scope | `docs/adrs/adr-007-quiet-install-contract.md`, `test/contract.test.ts` |
+| Intended diff scope | the quiet-install contract record under `docs/adrs/`, `test/contract.test.ts` |
 | Decision on every discrepancy | Resolved: model selection authorized; parallel units isolated to Owns; parent owns plan |
 
 ### Unit 02 — Fixed path map

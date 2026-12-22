@@ -34,7 +34,7 @@ wolven-harness doctor
 
 `npx @wolven-tech/harness <command>` works without a global install; `setup` then names the global install command for the recorded package manager. From a source checkout, build first with `pnpm build`, then run `node /path/to/wolven-harness/dist/cli.js <command>`.
 
-When `setup` adds the package scripts, the `harness:validate`, `harness:comments` and `harness:score` scripts run the same commands through the package manager the install recorded (`npm run harness:validate`, `yarn harness:validate`, `pnpm harness:validate`, or the bare binaries when there is no `package.json`).
+When `setup` adds the package scripts, the `harness:validate` and `harness:comments` scripts run the same commands through the package manager the install recorded (`npm run harness:validate`, `yarn harness:validate`, `pnpm harness:validate`, or the bare binaries when there is no `package.json`).
 
 ## Command overview
 
@@ -80,6 +80,25 @@ wolven-harness doctor [--dir <path>]
 | `doctor-drift-edited` | warning | An installed file differs from every recognized template form. |
 | `doctor-drift-stale` | warning | An installed file matches an earlier recognized template form. |
 | `doctor-drift-missing` | warning | An expected installed file is missing. |
+| `doctor-secrets` | warning | Git does not ignore an env file; only `.env.example` is exempt. The check goes by the file name and does not search file contents for keys; use a secret scanner for that. The printed path shows a file name ending only when it is plain words, such as `.env.development.local`, and hides long folder names that hold a digit. A name made only of letters can still print, because `doctor` cannot tell it from an ordinary name. |
+
+Just before its last line, `doctor` prints how mature the harness is:
+
+```text
+score: L<n> <Name> (<pct>%), next: <gap>
+```
+
+The score is a rough guide from simple file signals, not proof that anything works. It never changes the counts or the exit code. `, next: <gap>` is left out when nothing is missing, and the whole line is left out on a config error or when Git cannot list the project. Hooks count only from `.claude/settings.json`, `.claude/settings.local.json` and `.cursor/hooks.json` in the open folder. A pipeline counts by its name at the top of the project: `.github/workflows/*.yml` or `*.yaml`, `.gitlab-ci.yml`, `.circleci/config.yml`, `bitbucket-pipelines.yml`, `azure-pipelines.yml` or `.yaml`, or `Jenkinsfile`. Each level also needs every level below it.
+
+| Level | Name | Needs |
+| --- | --- | --- |
+| L0 | Unharnessed | Nothing. |
+| L1 | Documented | Context 40%. |
+| L2 | Guided | Context 60%; Skills or Hooks 30%; Hygiene 50%. |
+| L3 | Sensing | Sensors 60%; CI 50%. |
+| L4 | Self-correcting | Hooks 70%; total 80%. |
+
+An older install's `harness-score` package, `harness:score` script and `.harness-score.json` are unused and can be deleted.
 
 For a linked layout, `.wolven-harness.json` in the open folder may set `"layout": "linked"` and `"harnessHome"` to the path of the harness home, the folder that holds the harness, relative to that folder. The linked harness home holds the shared skills, rules, and search index; runtime links in the open folder make them reachable. The config also supports `"layout": "home"` when the harness lives in the open folder. `doctor` reads wiring from the open folder and follows its links.
 
@@ -91,7 +110,7 @@ wolven-harness setup [options]
 
 `setup` generates the harness scaffold, with skills, rules and hooks, adding only what is missing, and connects the coding agents you choose. A full install also adds check scripts to an existing `package.json` when those scripts are absent.
 
-**Modes.** At a Git top level it installs quietly, and asks no package-manager question. The `.agents/` skills and rules tree, the document folders, the local search index and `.harness-score.json` go inside `.wolven-harness/`; `.wolven-harness.json` and one untracked link per runtime skills folder sit at the root. It adds no `package.json` scripts. A full install, with those paths at the repo root and the `harness:validate`, `harness:comments` and `harness:score` scripts added, comes only from the route in [Files and validation](./layout#two-layouts). Outside a Git top level, from a folder outside any repository, setup writes only the core skills under `.agents/skills/`, each selected runtime's skills wiring, and `.wolven-harness.json`, then exits 0 and points at `harness-init`. A repository subfolder exits 1 without writing files. A minimal install writes no `docs/`, `.agents/rules/`, `.qmd/`, `.harness-score.json` or `package.json` scripts.
+**Modes.** At a Git top level it installs quietly, and asks no package-manager question. The `.agents/` skills and rules tree, the document folders and the local search index go inside `.wolven-harness/`; `.wolven-harness.json` and one untracked link per runtime skills folder sit at the root. It adds no `package.json` scripts. A full install, with those paths at the repo root and the `harness:validate` and `harness:comments` scripts added, comes only from the route in [Files and validation](./layout#two-layouts). Outside a Git top level, from a folder outside any repository, setup writes only the core skills under `.agents/skills/`, each selected runtime's skills wiring, and `.wolven-harness.json`, then exits 0 and points at `harness-init`. A repository subfolder exits 1 without writing files. A minimal install writes no `docs/`, `.agents/rules/`, `.qmd/` or `package.json` scripts.
 
 You can safely run setup again: it leaves existing files and scripts in place. It never creates or edits your `AGENTS.md`, installs dependencies, or commits to your repo. After a successful run, `.wolven-harness.json` records your choices and the installed package version.
 
@@ -130,9 +149,8 @@ At a Git top level, a quiet install writes these inside `.wolven-harness/`, and 
 
 - The `.agents/` skills and rules tree and documentation folders; a full install also writes `WOLVEN.md`.
 - `.qmd/index.yml` and the local index ignore file.
-- `.harness-score.json`, the starter configuration for harness scoring.
 - `.wolven-harness.json`, with the resolved Git host, runtimes, selected skill sets, package manager and package version.
-- In a full install, missing `harness:validate`, `harness:comments`, and `harness:score` scripts in an existing `package.json`.
+- In a full install, missing `harness:validate` and `harness:comments` scripts in an existing `package.json`.
 - Each selected runtime's skills wiring and native rules wiring, created only if missing; a quiet install links them into `.wolven-harness/`. See [Agent runtimes](./runtimes) for the paths.
 
 Outside any Git repository:
@@ -141,7 +159,7 @@ Outside any Git repository:
 - Each selected runtime's skills wiring.
 - `.wolven-harness.json`.
 
-Existing files and scripts are preserved. Setup does not install `harness-score`. A quiet install prints the pinned `harness-score` command with `--config .wolven-harness/.harness-score.json`; a full install prints the command to add it when it is absent, using the recorded package manager. When setup runs from a local copy or a package-manager cache, it also prints the global install command. If there is no `package.json`, no scripts are added.
+Existing files and scripts are preserved. When setup runs from a local copy or a package-manager cache, it also prints the global install command. If there is no `package.json`, no scripts are added.
 
 ## `skills`
 
@@ -183,7 +201,7 @@ wolven-harness validate [--verbose]
 Run validation from anywhere inside a Git repository. It scans tracked files, except paths excluded by valid `ignore` entries, and reports findings from four areas:
 
 1. **Document profile:** ADR naming and layout; required frontmatter; document type, slug folder, and status; required main documents; deprecated ADR successors.
-2. **ADR claims:** References such as `ADR-007` must resolve to one valid, stable ADR. A claim that points to a draft, deprecated, invalid, missing, duplicate, or slug-mismatched decision fails.
+2. **ADR claims:** References such as `ADR-009` must resolve to one valid, stable ADR. A claim that points to a draft, deprecated, invalid, missing, duplicate, or slug-mismatched decision fails.
 3. **Legacy decisions:** ADRs outside `docs/adrs/` and decision folders the harness cannot interpret are reported as warnings so they can be migrated.
 4. **Harness structure:** Skill frontmatter, cited rules, the `AGENTS.md` harness section marker, and whether required harness paths are hidden by Git ignore rules.
 
@@ -302,7 +320,6 @@ Common setup problems:
 
 - **Missing `--git-host` or `--runtimes`** — add the missing values to the setup command in your script, for example `wolven-harness setup --git-host=gh --runtimes=claude,codex`, or run setup in a terminal to answer its questions.
 - **Several lockfiles and no terminal** — pass `--package-manager npm`, `--package-manager yarn` or `--package-manager pnpm`.
-- **`harness-score` is missing** — install the version-specific command printed by setup before using `harness:score`.
 
 Common check problems:
 

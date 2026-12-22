@@ -1,6 +1,6 @@
 ---
 name: harness-init
-description: "Guides a repo through initial harness setup: folds the entry file into AGENTS.md, offers legacy ADR migration, discovers the repo, researches its decided tools, suggests skills, writes stubs, scores the harness, and closes with a session note. Use when a repo has just run `wolven-harness setup`, or has only a bare `.agents/skills/` tree."
+description: "Guides a repo through initial harness setup: folds the entry file into AGENTS.md, offers legacy ADR migration, discovers the repo, researches its decided tools, suggests skills, writes stubs, and closes with a session note. Use when a repo has just run `wolven-harness setup`, or has only a bare `.agents/skills/` tree."
 ---
 
 # Harness Init
@@ -8,8 +8,8 @@ description: "Guides a repo through initial harness setup: folds the entry file 
 One guided session that takes a repo from a fresh `wolven-harness setup` (or a
 bare `.agents/skills/` tree) to a working setup: the entry file folded into
 `AGENTS.md`, any legacy ADRs migrated into `docs/adrs/`, the repo understood,
-a short list of suggested skills stubbed out, the harness scored, and a
-session note recording what happened. The Human steers every write.
+a short list of suggested skills stubbed out, and a session note recording
+what happened. The Human steers every write.
 
 Before the first question, say this to the Human:
 
@@ -181,7 +181,6 @@ The options are "Run it" and "Skip it".
 | Migration | 1 | Copy your old decision records into the harness; your files are not changed |
 | Research | 3 | Look up the tools your repo uses on the web, up to five pages |
 | Skill suggestions | 4 and 5 | Suggest template skills for this repo and write the ones you pick |
-| Score | 6, the score and its questions | Score the harness and go over the gaps |
 
 The checks question closes the phases and carries its own "Skip it", so it
 gets no guided step question (see step 6). A skipped step is never asked
@@ -282,53 +281,15 @@ ending on a checkable done. The write is done when both rendered files
 exist, no existing skill folder was overwritten, and `harness:validate`
 warns `skill-stub-open` once for that `SKILL.md`.
 
-### 6. Score, session note and hand-back
+### 6. Validate wiring, session note and hand-back
 
-When the Human runs the
-score step, run `harness:score` again and record the
-level and score. For each dimension with a failing check, ask one question
-in plain language: state what the repo lacks and what building it means, with check IDs as supporting references,
-and spell out any maturity cap dropping them would cause. Keep its checks as
-gaps to build later, or drop them in `.harness-score.json`. Never build a check
-in this run, and never drop one without the Human's yes. Score again and record
-the level, the score and every drop. See
-[references/harness-score.md](references/harness-score.md).
-
-Then, in guided setup, put the checks question to the Human, with its own
+In guided setup, put the checks question to the Human, with its own
 skip: how should `harness:validate` be wired —
 (a) as a CI job on pull requests, (b) chained into the repo's existing
 `validate` or `test` script, or (c) local only? Detect the CI config and the
 existing scripts first, frame the options with that evidence, and list the
 recommended option first. Nothing is written without the Human's yes. See
 [references/validate-wiring.md](references/validate-wiring.md).
-
-Then, on both paths, offer the safety audit as the last step of setup, before
-the commit offer. Ask:
-
-> Last step: do you want a safety audit? The harness never opens your `.env`
-> or key files, and it blocks your agent from opening them. This audit checks
-> that protection is in place: that git ignores your `.env` files, and that no
-> key was pasted into your MCP config or harness files, which your agent loads
-> anyway. It reports file names, never values.
-
-For a runtime with no secret guard hook, or when the wiring was declined, say
-"and its rules tell your agent not to open them" in place of "and it blocks
-your agent from opening them". Options: "Run the audit (recommended)" and
-"Skip it". Never run it unasked. On a yes, run the pinned `harness-score`
-command `setup` printed (in a quiet install it ends in
-`--config .wolven-harness/.harness-score.json`; in a full install it is
-`harness:score`) and read only `HYG-03`, `HYG-04` and `HYG-06`. Never open a
-`.env` or key file, a flagged file or a secret-shaped file yourself, and never
-print a value. When it finds nothing, say so in one line of the closing
-message. A finding never stops the run; say:
-
-> The safety audit found a gap: <file and check>. Setup didn't cause this, and
-> the audit changed nothing. Next: have git ignore that file, or move the key
-> out of it.
-
-Leave any path with a finding out of the commit offer, and say so. "Skip it"
-lists "safety audit not run" under **Left for later**. See
-[references/harness-score.md](references/harness-score.md).
 
 Then add the note's final sections, set it `stable`, make the one commit
 offer (see "Commit offer"), and hand the run back to the Human in one closing
@@ -358,9 +319,9 @@ When the Human names new work that needs a spec, the run ends and `code-spec`
 starts as separate work on its own branch. Nothing starts without a yes. See
 [references/session-note-template.md](references/session-note-template.md).
 
-The run ends at hand-back. Defining stubs or building score gaps is a
-separate change on its own branch, not a commit on the harness-init branch.
-If the Human asks for it in the same session, say so and stop.
+The run ends at hand-back. Defining stubs is a separate change on its own
+branch, not a commit on the harness-init branch. If the Human asks for it in
+the same session, say so and stop.
 
 ## Anti-patterns
 

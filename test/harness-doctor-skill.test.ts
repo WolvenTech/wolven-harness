@@ -23,6 +23,7 @@ const DOCTOR_CODES = [
   'doctor-drift-edited',
   'doctor-drift-stale',
   'doctor-drift-missing',
+  'doctor-secrets',
 ];
 
 test('skill-harness-doctor: passes the shared skill contract checks', async () => {
@@ -123,4 +124,13 @@ test('proof-install-experience-doctor-migrate: a mention-only entry file is rout
   assert.match(flat, /Route to the `harness-init` skill, step 0/i);
   assert.match(flat, /Full or Light/);
   assert.match(flat, /After the fold lands, verify `<!-- wolven-harness:start -->` and `<!-- wolven-harness:end -->`/);
+});
+
+test('proof-silent-score-secrets: a path with a key is never shown or diffed, and that comes before any fix', async () => {
+  const flat = flatten((await readSkill('harness-doctor')).body);
+
+  assert.match(flat, /Before handling any finding, collect the paths that `doctor-secrets` names/);
+  assert.match(flat, /never show their contents or a diff in step 3 or step 4/);
+  assert.match(flat, /remove and rotate the key first, then rerun `doctor`/);
+  assert.ok(flat.indexOf('collect the paths that `doctor-secrets`') < flat.indexOf('Take the first finding'));
 });

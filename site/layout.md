@@ -40,7 +40,6 @@ The table shows the main paths and how `wolven-harness validate` treats them.
 | `docs/maps/<slug>/` | With the `discovery` set: a `wayfinder` map named `<slug>-map.md`, plus one file per ticket. | Required main document, frontmatter, slug, and type are checked; map findings only warn. |
 | `docs/WRITING-PROFILE.md` | The writing and naming rules used for profile documents. | Informational; the validator reads its own profile rules. |
 | `.qmd/index.yml` | QMD collection configuration for local document search. | Its contents are not checked, but `.qmd/` must not be hidden by a repository ignore rule. Setup does not install QMD itself. |
-| `.harness-score.json` | The starter set of harness-score checks this repository can adjust. | Not checked by `validate`; consumed by `harness-score`. |
 | `.wolven-harness.json` | Setup choices, package version, optional ignore rules, and preserved extra config such as comment settings. | Ignore entries are validated. `docs/` and `.agents/` cannot be excluded from the scan. |
 | `.claude/skills` and `CLAUDE.md` | Created only when Claude Code is selected and each path is absent. The first links to `.agents/skills/`; the second imports `AGENTS.md`. | The skills link is a required harness path. Existing paths are preserved. |
 

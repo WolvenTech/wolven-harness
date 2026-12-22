@@ -53,7 +53,7 @@ one `n/a` cites the unchanged `wiring.json` format.
 | 13 | Voice and one home per passage | 12 | `templates/.agents/skills/harness-init/SKILL.md`, `references/{layout,entry-modes,harness-score,lean-path,stub-template}.md` | `spawn` | sonnet | [x] Each T2 passage has one home, by grep count, and the listed voice lines read as the spec says: `proof-iter1-init-voice`, `proof-iter1-one-home` |
 | 14 | Refresh by delete and rerun | 10 | `templates/.agents/skills/harness-doctor/SKILL.md`, `test/doctor-drift.test.ts` | `spawn` | sonnet | [x] Deleting a stale quiet file and rerunning setup restores its mapped bytes, and no skill text asks an agent to rewrite paths: `proof-iter1-refresh-rerun` |
 | 15 | Parity warning | 10 | `templates/.agents/hooks/worktree-parity.mjs`, its repo copy if one exists, `test/worktree-parity.test.ts` | `spawn` | sonnet | [x] The hook prints `systemMessage` JSON with the spec's row: `proof-iter1-parity-message` |
-| 16 | Amend ADR-007 | 11, 12 | `docs/adrs/adr-007-quiet-install-contract.md`, `test/contract.test.ts` | `inline` | — | [x] The `adr` skill lands each item in I5.2, and validate passes: `proof-iter1-adr` |
+| 16 | Amend the quiet-install contract record | 11, 12 | the quiet-install contract record under `docs/adrs/`, `test/contract.test.ts` | `inline` | — | [x] The `adr` skill lands each item in I5.2, and validate passes: `proof-iter1-adr` |
 | 17 | Guides | 11, 12 | `README.md`, `AGENTS.md`, `site/commands.md`, `site/install.md`, `site/layout.md`, `test/full-install-route.test.ts` (new) | `spawn` | sonnet | [x] B10's lines match the shipped default, `harness-misplaced` is listed, and a test runs the **Full install guide** steps and validates: `proof-iter1-guides`, `proof-iter1-switch-cut` (guide half) |
 | 17a | Cursor guard in a quiet install | 13 | `templates/.agents/skills/harness-init/references/layout.md`, `src/setup/runtimes.ts`, `src/doctor/runtime-checks.ts`, `test/doctor-runtime.test.ts`, `test/harness-init-layout.test.ts` | `spawn` | sonnet | [x] A quiet install's `.cursor/hooks.json` runs the guard from the home, `layout.md` gives its content, and doctor reports it missing or different, while a full install's config is unchanged: `proof-iter1-cursor-guard` |
 | 18 | Wave 3 gate | 13–17a | `known-forms.json`, spec boxes, plan marks | `inline` | — | [x] `pnpm gen:known-forms` is run, the full gate exits 0, the diffs are read, and the wave is committed |
@@ -113,7 +113,7 @@ with a proof name, commit or reason.
 | V11 | 11 | fixed | `proof-iter1-switch-cut`, `proof-iter1-hooks-tracked` |
 | T1 | 22 | fixed | `proof-iter1-test-trim`: three test files from 1165 to 829 lines |
 | T2 | 13 | fixed | `proof-iter1-one-home` |
-| T3 | 25 | no_change_needed | `stable-contract-doc-deferral.md` keeps ADR-007 as it is |
+| T3 | 25 | no_change_needed | `stable-contract-doc-deferral.md` keeps the quiet-install contract record as it is |
 | Y1 | 19 | fixed | `proof-iter1-one-predicate` |
 | Y2 | 19 | fixed | `proof-iter1-yagni-cuts` |
 | Y3 | 20 | fixed | `proof-iter1-misplaced` |
@@ -174,7 +174,7 @@ trimmed tests may touch. Wave 5 stays inline.
 | `HEAD` commit | `3a2460c` |
 | `git status` summary | clean before this section |
 | Intended diff scope | The Owns paths of units 11–17, their `.agents/skills/` mirrors, `known-forms.json`, and this plan |
-| Decision on every discrepancy | Resolved: the Human added B12 and unit 17a, and narrowed the audit row. Owns widened by the parent for pinned tests in `test/path-map.test.ts`, `test/quiet-install-copy.test.ts`, `test/skill-harness-init.test.ts` and `test/harness-doctor-skill.test.ts`, for `validate-wiring.md`, for the `doctor-drift-stale` message in `src/doctor/drift.ts`, and for `templates/.agents/hooks/README.md`. ADR-007's no-record doctor sentence was corrected beside the I5.2 items. Unit 11 needed no edit to `lean-path.md`, `templates/.wolven-harness/` or `src/setup/runtimes.ts` |
+| Decision on every discrepancy | Resolved: the Human added B12 and unit 17a, and narrowed the audit row. Owns widened by the parent for pinned tests in `test/path-map.test.ts`, `test/quiet-install-copy.test.ts`, `test/skill-harness-init.test.ts` and `test/harness-doctor-skill.test.ts`, for `validate-wiring.md`, for the `doctor-drift-stale` message in `src/doctor/drift.ts`, and for `templates/.agents/hooks/README.md`. The quiet-install contract record's no-record doctor sentence was corrected beside the I5.2 items. Unit 11 needed no edit to `lean-path.md`, `templates/.wolven-harness/` or `src/setup/runtimes.ts` |
 
 The Human narrowed the audit row on 2026-11-04: a traced `harness-score` run on a fixture with fake secrets opened no `.env` or key file, but `HYG-03` matches only `.env`, so "those files" overclaimed for key files. The spec's **Wording** row now says "your `.env` files".
 
@@ -188,4 +188,4 @@ The Human narrowed the audit row on 2026-11-04: a traced `harness-score` run on 
 | `HEAD` commit | `4ec616e` |
 | `git status` summary | clean before this section |
 | Intended diff scope | The Owns paths of units 19–22, `known-forms.json`, and this plan |
-| Decision on every discrepancy | Resolved: `TemplateWriter` stays, because `runSetup` takes it and `test/setup-quiet-install.test.ts` proves the write order through it. `wiring.json` outcomes are plain `string`, so no type needed trimming. `harness-misplaced` stays for a repo whose root `docs/` folders predate its quiet install, and now reads only those folders. Owns widened for `src/doctor/runtime-checks.ts`, `src/setup/render-wolven.ts`, `src/setup/config.ts`, `scripts/known-forms.mjs`, `site/commands.md` and ADR-007's `harness-misplaced` sentence. the stale map-page line in `jury-verdict-journeys-note.md` is removed with the `U-sibling-verdict` decision |
+| Decision on every discrepancy | Resolved: `TemplateWriter` stays, because `runSetup` takes it and `test/setup-quiet-install.test.ts` proves the write order through it. `wiring.json` outcomes are plain `string`, so no type needed trimming. `harness-misplaced` stays for a repo whose root `docs/` folders predate its quiet install, and now reads only those folders. Owns widened for `src/doctor/runtime-checks.ts`, `src/setup/render-wolven.ts`, `src/setup/config.ts`, `scripts/known-forms.mjs`, `site/commands.md` and the quiet-install contract record's `harness-misplaced` sentence. the stale map-page line in `jury-verdict-journeys-note.md` is removed with the `U-sibling-verdict` decision |

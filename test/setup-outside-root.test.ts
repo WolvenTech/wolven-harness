@@ -57,7 +57,7 @@ test('proof-install-experience-outside-root: outside a repository setup writes o
   assert.equal((await lstat(skillsLink)).isSymbolicLink(), true);
   assert.equal(await readlink(skillsLink), '../.agents/skills');
 
-  for (const absent of ['WOLVEN.md', '.agents/rules', '.qmd', '.harness-score.json', 'CLAUDE.md', 'docs']) {
+  for (const absent of ['WOLVEN.md', '.agents/rules', '.qmd', 'CLAUDE.md', 'docs']) {
     await assert.rejects(lstat(path.join(dir, absent)), `${absent} must not exist`);
   }
 
@@ -171,7 +171,7 @@ test('proof-install-experience-root-unchanged: a recorded home at a git top-leve
   const result = await run(['setup', '--git-host', 'gh', '--runtimes', 'claude'], { cwd: dir });
 
   assert.equal(result.code, 0, result.stderr);
-  for (const rel of ['WOLVEN.md', '.agents/rules/qmd-first.md', '.qmd/index.yml', '.harness-score.json']) {
+  for (const rel of ['WOLVEN.md', '.agents/rules/qmd-first.md', '.qmd/index.yml']) {
     assert.ok((await lstat(path.join(dir, rel))).isFile(), `${rel} is scaffolded`);
   }
   assert.equal((await lstat(path.join(dir, '.claude', 'rules'))).isSymbolicLink(), true);
