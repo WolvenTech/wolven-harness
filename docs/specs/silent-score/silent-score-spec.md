@@ -49,9 +49,9 @@ Points and level gates follow harness-score 1.12.5 (MIT), written fresh and cut 
 - A heading is a line that starts with 1 to 6 `#` and then white space or a line break, also inside a code fence. Underlined headings are not counted.
 - A pipeline is recognised only by these names at the top of the project: `.github/workflows/*.yml` or `*.yaml`, `.gitlab-ci.yml`, `.circleci/config.yml`, `bitbucket-pipelines.yml`, `azure-pipelines.yml` or `.yaml`, `Jenkinsfile`. It is never opened, and what it runs is not read.
 - A tool is recognised only by the script names, dependency names, configuration keys, `pyproject.toml` tool tables and file names in `src/doctor/score.ts`. A script or dependency needs a nonblank string, the `prettier` key a nonblank string or an object, and a script that holds `no test specified` earns nothing.
-- A Makefile target is read only from `Makefile` at the top of the project. It is recognised only when it is alone before the colon, indented by spaces at most, and something follows it: a prerequisite, a variable or a recipe that is not blank. A `|` with nothing after it is nothing.
-- Project files are the ones git lists, without vendored, built, harness and runtime folders. `package.json`, `pyproject.toml` and `Makefile` are read from disk at the top of the project.
-- Files over 1 MiB are not read.
+- A Makefile target is read only from `Makefile` at the top of the project. It counts by name when it is alone before the colon and indented by spaces at most, also when it does nothing.
+- Project files are the ones git lists, without vendored, built and runtime folders and the harness home. `package.json`, `pyproject.toml` and `Makefile` are read from disk at the top of the project.
+- Files over 1 MiB are not read. The size is checked once, before reading.
 - Env files are those git lists in the open folder, the project and the harness home, each file once. A folder git cannot list is skipped, and the files of a repository nested inside one of them are not seen.
 - Secret-shaped names, in any case, are `.env*` (`.env.example` included), `.npmrc`, `.netrc`, `id_rsa*`, `id_ed25519*`, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `*.keystore`, and any path through a `.ssh`, `.aws` or `.config/gcloud` folder. A linked folder is judged by its own path and where it resolves, not by the links in between.
 
@@ -103,7 +103,8 @@ There is no drop list. A repo that does not build a dimension sees one line and 
 ## Out of scope
 
 - Searching file contents for keys. A dedicated secret scanner does that job.
-- Interpreting CI and hook commands. Reading what they run needs shell and pipeline interpreters, and partial ones scored wrongly.
+- Interpreting CI commands, hook commands and Makefile recipes. Reading what they run needs shell, pipeline and make interpreters, and partial ones scored wrongly.
+- Exact scores for odd inputs. The line is a rough guide that changes no finding and no exit code, so more parsing costs more than it gives. The Human confirmed this on 2026-12-22.
 - A `--score` flag, JSON output, a CI threshold, a drop list, and per-check output.
 
 ## Acceptance

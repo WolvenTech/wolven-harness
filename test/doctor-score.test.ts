@@ -171,14 +171,31 @@ test('proof-silent-score-line: Cursor events count, and Python, Go, Rust and mak
   assert.match(make ?? '', /^score: L4 .*next: no type checker configured$/);
 });
 
-test('proof-silent-score-line: codeRepo supplies sensors and CI while rules come from the harness home', async () => {
-  const project = Object.fromEntries(Object.entries(COMPLETE).map(([name, text]) => [`client/${name}`, text]));
-  const open = Object.fromEntries(
-    Object.entries({ ...CONTEXT, ...HOOKS, '.agents/skills/adr/SKILL.md': SKILL }).filter(([n]) => n !== 'README.md'),
-  );
-  const dir = await repo({ ...project, ...open }, { ...CONFIG, codeRepo: 'client' });
+test('proof-silent-score-line: each signal is read only from its own folder', async () => {
+  const under = (folder: string, files: Record<string, string>) =>
+    Object.fromEntries(Object.entries(files).map(([name, text]) => [`${folder}/${name}`, text]));
+  const { 'AGENTS.md': agents = '', '.agents/rules/a.md': rule = '' } = CONTEXT;
+  const client = without('AGENTS.md', '.agents/rules/a.md', '.agents/skills/adr/SKILL.md', ...Object.keys(HOOKS));
+  const files = {
+    ...HOOKS,
+    'AGENTS.md': agents,
+    ...under('home', { '.agents/rules/a.md': rule, '.agents/skills/adr/SKILL.md': SKILL }),
+    ...under('client', client),
+  };
+  const config = { ...CONFIG, layout: 'linked', harnessHome: 'home', codeRepo: 'client' };
 
-  assert.match((await doctor(dir)).stdout, /^score: L4 Self-correcting \(100%\)\n/);
+  assert.equal(await percent(files, config), 100);
+});
+
+test('proof-silent-score-line: files in a configured harness home are not project source', async () => {
+  const files = {
+    ...without('test/a.test.js'),
+    'home/.agents/rules/a.md': 'Rule.\n',
+    'home/.agents/skills/adr/SKILL.md': SKILL,
+    'home/test/a.test.js': '',
+  };
+
+  assert.equal(await percent(files, { ...CONFIG, layout: 'linked', harnessHome: 'home' }), 96);
 });
 
 test('proof-silent-score-quiet: a quiet install is read from disk and its ignored hooks count', async () => {
@@ -448,29 +465,47 @@ test('proof-silent-score-secrets: a directory at a tracked path is not a listed 
   assert.doesNotMatch((await doctor(dir)).stdout, /doctor-secrets/);
 });
 
+test('proof-silent-score-secrets: a listed env file whose name is not valid UTF-8 warns', async () => {
+  const dir = await repo({ 'a.txt': '' });
+  const git = (command: string) => promisify(execFile)('sh', ['-c', command], { cwd: dir });
+  // why: some file systems refuse such a name, so it goes into the index only.
+  await git('printf \'100644 %s\\t.env.\\377\\0\' "$(git hash-object -w a.txt)" | git update-index -z --index-info');
+
+  assert.match((await doctor(dir)).stdout, /^warn \[doctor-secrets\] \.env\.\uFFFD is an env file/m);
+});
+
 test('proof-silent-score-secrets: only the example name the shipped secret guard allows is exempt', () => {
   const names = ['.env.example', '.ENV.EXAMPLE', '.env.production.defaults', '.env.sample', '.env.local.example'];
 
   for (const name of names) assert.equal(isEnvFile(name), isSecretPath(name), name);
 });
 
-test('proof-silent-score-line: a Makefile target counts only with a prerequisite or a recipe line', async () => {
-  const base = without('package.json');
-  const line = async (makefile: string) => (await score({ ...base, Makefile: makefile })) ?? '';
-  const empty = ['test:\n', 'test: # later\n\nlint:\n\ttrue\n', 'test:\n\t# later\n\n'];
-  empty.push('test: ;\n', 'test:; \r\n', 'test: ; # later\n', '\ttest: unit\n', 'test: |\n', 'test: | # later\r\n');
-  const real = ['test: unit\n', 'test:\n\n# why\n\t# note\n\tgo test\n', 'test::\r\n\tgo test\r\n'];
-  real.push(
-    'test: | dep\n',
-    'test: |\n\tgo test\n',
-    '  test: unit\n',
-    'test: ; go test\n',
-    'test:;go test\n',
-    'test: ;\n\tgo test\n',
-  );
+test('proof-silent-score-line: a Makefile target counts by name and an assignment does not', async () => {
+  const line = async (makefile: string) => (await score({ ...without('package.json'), Makefile: makefile })) ?? '';
 
-  for (const makefile of empty) assert.match(await line(makefile), /next: no script runs the tests$/, makefile);
-  for (const makefile of real) assert.doesNotMatch(await line(makefile), /no script runs the tests/, makefile);
+  for (const makefile of ['test := x\n', 'test ::= x\n', 'test :::= x\n', '\ttest: unit\n', '# test:\n', 'tests:\n']) {
+    assert.match(await line(makefile), /next: no script runs the tests$/, makefile);
+  }
+  for (const makefile of ['test:\n', 'test: unit\n', '  test ::\r\n\tgo test\r\n']) {
+    assert.doesNotMatch(await line(makefile), /no script runs the tests/, makefile);
+  }
+});
+
+test('proof-silent-score-line: a pyproject table counts by its exact tool name', async () => {
+  const unlinted = JSON.stringify({ scripts: { ...SCRIPTS, lint: '' } });
+  const cases: [string, number][] = [
+    ['[tool.ruff]\n', 100],
+    ['  [tool.ruff.lint]\n', 100],
+    ['[tool.ruff-plugin]\n', 92],
+  ];
+
+  for (const [pyproject, expected] of cases) {
+    assert.equal(
+      await percent({ ...COMPLETE, 'package.json': unlinted, 'pyproject.toml': pyproject }),
+      expected,
+      pyproject,
+    );
+  }
 });
 
 /** Each `.env` warning's path, sorted. */
@@ -708,6 +743,12 @@ test('proof-silent-score-secrets: a link chain with a secret-shaped hop is never
 
     assert.match((await doctor(dir)).stdout, UNREAD_RULE, hop);
   }
+  const linked = await repo({ ...without('.agents/rules/a.md'), '.aws/rules/b.txt': '', 'local.txt': 'Rule.\n' });
+  await linkTo(linked, '.aws/rules/a.md', 'local.txt');
+  await linkTo(linked, '.agents/rules', '.aws/rules');
+
+  assert.match((await doctor(linked)).stdout, UNREAD_RULE);
+
   const dir = await repo({ ...without('.agents/rules/a.md'), 'local.txt': 'Rule.\n' });
   await linkTo(dir, 'alias', 'local.txt');
   await linkTo(dir, '.agents/rules/a.md', 'alias');

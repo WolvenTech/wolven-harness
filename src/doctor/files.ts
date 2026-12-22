@@ -25,7 +25,8 @@ async function presentFiles(cwd: string, files: string[]): Promise<string[]> {
       batch.map((file) =>
         lstat(path.join(cwd, file)).then(
           (info) => info.isFile() || info.isSymbolicLink(),
-          () => false,
+          // why: a name that is not valid UTF-8 cannot be looked up once decoded, and git did list it.
+          () => file.includes('\uFFFD'),
         ),
       ),
     );
@@ -73,10 +74,12 @@ function isSecretShaped(file: string): boolean {
 async function hasSecretHop(file: string): Promise<boolean> {
   let hop = file;
   for (let count = 0; count <= MAX_LINK_HOPS; count++) {
-    if (isSecretShaped(hop)) return true;
-    const target = await readlink(hop).catch(() => undefined);
+    const parent = await realpath(path.dirname(hop));
+    const entry = path.join(parent, path.basename(hop));
+    if (isSecretShaped(hop) || isSecretShaped(entry)) return true;
+    const target = await readlink(entry).catch(() => undefined);
     if (target === undefined) return false;
-    hop = path.resolve(await realpath(path.dirname(hop)), target);
+    hop = path.resolve(parent, target);
   }
   return true;
 }

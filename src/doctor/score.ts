@@ -139,6 +139,7 @@ async function gather(ctx: DoctorContext, listed: string[]): Promise<Facts> {
   const project = projectRoot(ctx);
   const read = async (file: string) => (await readSafe(path.join(project, file))) ?? '';
   const home = (folder: string) => path.join(ctx.harnessHome, folder);
+  const homePrefix = `${path.relative(project, ctx.harnessHome).split(path.sep).join('/')}/`;
 
   const inside = async (folder: string) =>
     (await readdir(home(folder)).catch(() => [])).map((name) => path.join(home(folder), name));
@@ -148,6 +149,7 @@ async function gather(ctx: DoctorContext, listed: string[]): Promise<Facts> {
   return {
     files: listed.filter(
       (file) =>
+        !file.startsWith(homePrefix) &&
         !file
           .split('/')
           .slice(0, -1)
@@ -174,21 +176,19 @@ function hasDependency(facts: Facts, names: readonly string[]): boolean {
   return [dependencies, devDependencies].some((set) => names.some((name) => isText(record(set)[name])));
 }
 
-/** A `package.json` script, or a Makefile target that has a prerequisite or a recipe, under one of `names`. */
+/** A `package.json` script or a Makefile target under one of `names`. */
 function hasScript(facts: Facts, names: readonly string[]): boolean {
   const scripts = record(facts.packageJson.scripts);
   return names.some((name) => {
     const script = scripts[name];
     if (typeof script === 'string' && script.trim() !== '' && !script.includes('no test specified')) return true;
-    // why: a target with neither a prerequisite nor a recipe line runs nothing.
-    const body =
-      '(?:[ \\t]*(?:\\|[ \\t]*)?(?:[^\\s#:;|]|;[ \\t]*[^\\s#])|[^\\n]*\\n(?:[ \\t]*(?:#[^\\n]*)?\\r?\\n)*\\t[ \\t]*[^\\s#])';
-    return new RegExp(`^ *${name}[ \\t]*::?(?!=)${body}`, 'm').test(facts.makefile);
+    // why: `:=`, `::=` and `:::=` assign a variable.
+    return new RegExp(`^ *${name}[ \\t]*:(?!:{0,2}=)`, 'm').test(facts.makefile);
   });
 }
 
 function hasPyTool(facts: Facts, names: string): boolean {
-  return new RegExp(`^\\[tool\\.(${names})\\b`, 'm').test(facts.pyproject);
+  return new RegExp(`^[ \\t]*\\[tool\\.(${names})[\\].]`, 'm').test(facts.pyproject);
 }
 
 const GO_OR_RUST = /(^|\/)(go\.mod|Cargo\.toml)$/;
