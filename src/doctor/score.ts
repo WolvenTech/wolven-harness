@@ -1,4 +1,4 @@
-import { readdir } from 'node:fs/promises';
+import { lstat, readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { parseFrontmatter, skillIdentity } from '../frontmatter.js';
 import { RUNTIME_REGISTRY } from '../setup/runtimes.js';
@@ -20,7 +20,8 @@ interface Facts {
   makefile: string;
   ci: boolean;
   entries: string[];
-  rules: string[];
+  /** One entry per rule file; `undefined` when it cannot be read. */
+  rules: (string | undefined)[];
   skills: { name?: string; description?: string }[];
   hooks: Hooks;
   envFiles: string[];
@@ -38,7 +39,7 @@ function record(value: unknown): Record<string, unknown> {
 
 function json(text: string | undefined): Record<string, unknown> {
   try {
-    return record(JSON.parse((text ?? '').replace(/^\uFEFF/, '')));
+    return record(JSON.parse(text ?? ''));
   } catch {
     return {};
   }
@@ -60,7 +61,9 @@ function handlers(entries: unknown): Record<string, unknown>[] {
     .map(record)
     .flatMap((entry) => (Array.isArray(entry.hooks) ? entry.hooks.map(record) : [entry]))
     .filter((handler) => {
-      const value = handler[HANDLER_FIELDS.get(handler.type) ?? ''];
+      const field = HANDLER_FIELDS.get(handler.type);
+      if (field === undefined) return false;
+      const value = handler[field];
       return typeof value === 'string' && value.trim() !== '';
     });
 }
@@ -103,6 +106,32 @@ async function texts(files: string[]): Promise<string[]> {
   return read.filter((text) => text !== undefined);
 }
 
+/** False only when nothing is at `file`, so an entry that cannot be read still counts. */
+function isPresent(file: string): Promise<boolean> {
+  return lstat(file).then(
+    () => true,
+    (error: NodeJS.ErrnoException) => error.code !== 'ENOENT' && error.code !== 'ENOTDIR',
+  );
+}
+
+function isFolder(file: string): Promise<boolean> {
+  return stat(file).then(
+    (info) => info.isDirectory(),
+    () => false,
+  );
+}
+
+async function readRuleFiles(files: string[]): Promise<Facts['rules']> {
+  const folders = await Promise.all(files.map(isFolder));
+  return Promise.all(files.filter((file, index) => file.endsWith('.md') && !folders[index]).map(readSafe));
+}
+
+async function readSkills(files: string[]): Promise<Facts['skills']> {
+  const present = await Promise.all(files.map(isPresent));
+  const read = await Promise.all(files.filter((_, index) => present[index]).map(readSafe));
+  return read.map((text) => skillIdentity(parseFrontmatter((text ?? '').replaceAll('\r\n', '\n')) ?? {}));
+}
+
 async function gather(ctx: DoctorContext, listed: string[]): Promise<Facts> {
   const project = projectRoot(ctx);
   const read = async (file: string) => (await readSafe(path.join(project, file))) ?? '';
@@ -126,10 +155,8 @@ async function gather(ctx: DoctorContext, listed: string[]): Promise<Facts> {
     makefile: await read('Makefile'),
     ci: listed.some((file) => CI_FILE.test(file)),
     entries: await texts(entries),
-    rules: await texts((await inside('.agents/rules')).filter((file) => file.endsWith('.md'))),
-    skills: (await texts(skillFiles)).map((text) =>
-      skillIdentity(parseFrontmatter(text.replaceAll('\r\n', '\n')) ?? {}),
-    ),
+    rules: await readRuleFiles(await inside('.agents/rules')),
+    skills: await readSkills(skillFiles),
     hooks: await readHooks(ctx.root),
     envFiles: await unignoredEnvFiles(ctx),
   };
@@ -152,8 +179,8 @@ function hasScript(facts: Facts, names: readonly string[]): boolean {
     const script = scripts[name];
     if (typeof script === 'string' && script.trim() !== '' && !script.includes('no test specified')) return true;
     // why: a target with neither a prerequisite nor a recipe line runs nothing.
-    const body = '(?:[ \\t]*[^\\s#:]|[^\\n]*\\n(?:[ \\t]*(?:#[^\\n]*)?\\r?\\n)*\\t[ \\t]*[^\\s#])';
-    return new RegExp(`^${name}[ \\t]*::?(?!=)${body}`, 'm').test(facts.makefile);
+    const body = '(?:[ \\t]*(?:[^\\s#:;]|;[ \\t]*[^\\s#])|[^\\n]*\\n(?:[ \\t]*(?:#[^\\n]*)?\\r?\\n)*\\t[ \\t]*[^\\s#])';
+    return new RegExp(`^ *${name}[ \\t]*::?(?!=)${body}`, 'm').test(facts.makefile);
   });
 }
 
@@ -176,6 +203,11 @@ function check(dimension: Dimension, points: number, gap: string, passes: Check[
   return { dimension, points, gap, passes };
 }
 
+/** Physical lines; the final line terminator does not start another one. */
+function lineCount(text: string): number {
+  return text.split('\n').length - (text.endsWith('\n') ? 1 : 0);
+}
+
 /** Table order breaks ties between gaps of equal points. */
 const CHECKS: readonly Check[] = [
   check('context', 4, 'no agent instructions file such as AGENTS.md', (f) => f.entries.length > 0),
@@ -190,8 +222,8 @@ const CHECKS: readonly Check[] = [
   check(
     'context',
     2,
-    'a standing rule longer than 500 lines',
-    (f) => f.rules.length > 0 && f.rules.every((text) => text.trimEnd().split('\n').length <= 500),
+    'a standing rule that is over 500 lines or cannot be read',
+    (f) => f.rules.length > 0 && f.rules.every((text) => text !== undefined && lineCount(text) <= 500),
   ),
   check('context', 1, 'no README', (f) => hasFile(f, /^readme(\.\w+)?$/i)),
   check('skills', 4, 'no skill in .agents/skills', (f) => f.skills.length > 0),
@@ -199,13 +231,13 @@ const CHECKS: readonly Check[] = [
     'skills',
     3,
     'a skill without a name or description',
-    (f) => f.skills.length > 0 && f.skills.every((skill) => skill.name && skill.description),
+    (f) => f.skills.length > 0 && f.skills.every((skill) => skill.name?.trim() && skill.description?.trim()),
   ),
   check(
     'skills',
     2,
     'a skill description under 40 characters',
-    (f) => f.skills.length > 0 && f.skills.every((skill) => (skill.description?.length ?? 0) >= 40),
+    (f) => f.skills.length > 0 && f.skills.every((skill) => (skill.description?.trim().length ?? 0) >= 40),
   ),
   check('hooks', 4, 'no agent hooks config', (f) => f.hooks.configured),
   check('hooks', 4, 'no hook that can block an action', (f) => f.hooks.blocking),

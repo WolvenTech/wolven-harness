@@ -1,3 +1,4 @@
+import { realpath } from 'node:fs/promises';
 import path from 'node:path';
 import { folderFiles, projectRoot } from './files.js';
 import type { DoctorContext } from './index.js';
@@ -12,7 +13,9 @@ export function isEnvFile(file: string): boolean {
 
 /** A path on one line with long runs that hold a digit removed, so a file name cannot forge output or leak a key. */
 function printable(file: string): string {
-  return file.replace(/[A-Za-z0-9_-]{20,}/g, (run) => (/\d/.test(run) ? '[redacted]' : run)).replace(/\p{Cc}/gu, '?');
+  return file
+    .replace(/[\p{L}\p{M}\p{N}_-]{20,}/gu, (run) => (/\p{N}/u.test(run) ? '[redacted]' : run))
+    .replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, '?');
 }
 
 /**
@@ -20,13 +23,18 @@ function printable(file: string): string {
  * from the open folder. A folder git cannot list is skipped.
  */
 export async function unignoredEnvFiles(ctx: DoctorContext): Promise<string[]> {
-  const found = new Set<string>();
+  const found = new Map<string, string>();
   for (const folder of new Set([ctx.root, projectRoot(ctx), ctx.harnessHome])) {
     for (const file of (await folderFiles(ctx, folder)) ?? []) {
-      if (isEnvFile(file)) found.add(path.resolve(folder, file));
+      if (!isEnvFile(file)) continue;
+      const full = path.resolve(folder, file);
+      // why: only the folder is resolved, so linked folders name one entry and a dangling env link still counts.
+      const parent = await realpath(path.dirname(full)).catch(() => path.dirname(full));
+      const entry = path.join(parent, path.basename(full));
+      if (!found.has(entry)) found.set(entry, full);
     }
   }
-  return [...found].map((file) => path.relative(ctx.root, file).split(path.sep).join('/'));
+  return [...found.values()].map((file) => path.relative(ctx.root, file).split(path.sep).join('/'));
 }
 
 /** `doctor-secrets`: env files git does not ignore, judged by name and never opened. */

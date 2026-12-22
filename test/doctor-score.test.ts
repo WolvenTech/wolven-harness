@@ -43,6 +43,10 @@ function without(...names: string[]): Record<string, string> {
   return Object.fromEntries(Object.entries(COMPLETE).filter(([name]) => !names.includes(name)));
 }
 
+/** The score of a complete project whose one rule was not read. */
+const UNREAD_RULE =
+  /^score: L4 Self-correcting \(96%\), next: a standing rule that is over 500 lines or cannot be read$/m;
+
 function repo(files: Record<string, string>, config: object = CONFIG, git = true): Promise<string> {
   return makeRepo({ '.wolven-harness.json': JSON.stringify(config), ...files }, { git });
 }
@@ -247,7 +251,7 @@ test('proof-silent-score-secrets: env files are judged by name from the git list
 
 test('proof-silent-score-secrets: a file secret-shaped by its own name or its target is never opened', async () => {
   const credentials = '.config/gcloud/application_default_credentials.json';
-  const targets = { '.gitignore': '.env\n', '.env': 'Rule.\n', 'local.txt': 'Rule.\n', [credentials]: 'Rule.\n' };
+  const targets = { '.gitignore': '.env*\n', '.env': 'Rule.\n', 'local.txt': 'Rule.\n', [credentials]: 'Rule.\n' };
   const links = [
     ['.agents/rules/.env.md', 'local.txt'],
     ['.agents/rules/a.md', '.env'],
@@ -255,11 +259,11 @@ test('proof-silent-score-secrets: a file secret-shaped by its own name or its ta
   ];
 
   for (const [name = '', target = ''] of links) {
-    const dir = await repo({ 'AGENTS.md': AGENTS, ...targets });
+    const dir = await repo({ ...without('.agents/rules/a.md'), ...targets });
     await mkdir(path.join(dir, '.agents/rules'), { recursive: true });
     await symlink(path.join(dir, target), path.join(dir, name));
 
-    assert.match((await doctor(dir)).stdout, /next: no standing rule in \.agents\/rules$/m, `${name} -> ${target}`);
+    assert.match((await doctor(dir)).stdout, UNREAD_RULE, `${name} -> ${target}`);
   }
 });
 
@@ -342,6 +346,7 @@ test('proof-silent-score-line: a hook handler counts only with its required fiel
     { type: 'agent', prompt: '' },
     { type: 'http' },
     { type: 'other', command: 'true' },
+    ...['other', 'toString', '__proto__', null, 1].map((type) => ({ type, '': 'x', command: 'true' })),
   ];
 
   for (const handler of valid) assert.match((await hookScore(handler)) ?? '', /\(100%\)$/, JSON.stringify(handler));
@@ -389,11 +394,11 @@ test('proof-silent-score-secrets: a rule linked to a key file or into .ssh is ne
   ];
 
   for (const { target, link, to } of cases) {
-    const dir = await repo({ 'AGENTS.md': AGENTS, [target]: 'Rule.\n' });
+    const dir = await repo({ ...without('.agents/rules/a.md'), [target]: 'Rule.\n' });
     await mkdir(path.dirname(path.join(dir, link)), { recursive: true });
     await symlink(path.join(dir, to), path.join(dir, link));
 
-    assert.match((await doctor(dir)).stdout, /next: no standing rule in \.agents\/rules$/m, `${link} -> ${to}`);
+    assert.match((await doctor(dir)).stdout, UNREAD_RULE, `${link} -> ${to}`);
   }
 });
 
@@ -421,11 +426,11 @@ test('proof-silent-score-secrets: a secret-shaped name with a newline is never o
   ];
 
   for (const [name = '', target = ''] of links) {
-    const dir = await repo({ 'AGENTS.md': AGENTS, [target]: 'Rule.\n' });
+    const dir = await repo({ ...without('.agents/rules/a.md'), '.gitignore': '.env*\n', [target]: 'Rule.\n' });
     await mkdir(path.join(dir, '.agents/rules'), { recursive: true });
     await symlink(path.join(dir, target), path.join(dir, name));
 
-    assert.match((await doctor(dir)).stdout, /next: no standing rule in \.agents\/rules$/m, JSON.stringify(name));
+    assert.match((await doctor(dir)).stdout, UNREAD_RULE, JSON.stringify(name));
   }
 });
 
@@ -448,7 +453,9 @@ test('proof-silent-score-line: a Makefile target counts only with a prerequisite
   const base = without('package.json');
   const line = async (makefile: string) => (await score({ ...base, Makefile: makefile })) ?? '';
   const empty = ['test:\n', 'test: # later\n\nlint:\n\ttrue\n', 'test:\n\t# later\n\n'];
+  empty.push('test: ;\n', 'test:; \r\n', 'test: ; # later\n', '\ttest: unit\n');
   const real = ['test: unit\n', 'test:\n\n# why\n\t# note\n\tgo test\n', 'test::\r\n\tgo test\r\n'];
+  real.push('  test: unit\n', 'test: ; go test\n', 'test:;go test\n', 'test: ;\n\tgo test\n');
 
   for (const makefile of empty) assert.match(await line(makefile), /next: no script runs the tests$/, makefile);
   for (const makefile of real) assert.doesNotMatch(await line(makefile), /no script runs the tests/, makefile);
@@ -519,7 +526,9 @@ test('proof-silent-score-line: points and limits hold at their boundaries', asyn
   const agents = (headings: number, lines: number) => ({
     'AGENTS.md': `${'# h\n\n'.repeat(headings)}${'x\n\n'.repeat(lines - headings)}`,
   });
-  const rule = (lines: number) => ({ '.agents/rules/a.md': 'r\n'.repeat(lines) });
+  const rule = (lines: number, eol = '\n', tail = '') => ({
+    '.agents/rules/a.md': `${`r${eol}`.repeat(lines)}${tail}`,
+  });
   const skill = (fields: string, eol = '\n') => ({
     '.agents/skills/adr/SKILL.md': ['---', ...fields.split('|'), '---', ''].join(eol),
   });
@@ -539,9 +548,16 @@ test('proof-silent-score-line: points and limits hold at their boundaries', asyn
     ['1 heading', complete(agents(1, 20)), 95],
     ['500 rule lines', complete(rule(500)), 100],
     ['501 rule lines', complete(rule(501)), 96],
+    ['a blank 501st line', complete(rule(500, '\n', '\n')), 96],
+    ['501 lines, the last unterminated', complete(rule(500, '\n', 'r')), 96],
+    ['500 CRLF lines', complete(rule(500, '\r\n')), 100],
+    ['a blank 501st CRLF line', complete(rule(500, '\r\n', '\r\n')), 96],
+    ['byte-order mark on instructions', complete({ 'AGENTS.md': `\uFEFF${agents(2, 20)['AGENTS.md']}` }), 100],
+    ['byte-order mark on a skill', complete({ '.agents/skills/adr/SKILL.md': `\uFEFF${SKILL}` }), 100],
     ['39 characters', complete(skill(`name: a|${description(39)}`)), 96],
     ['40 characters', complete(skill(`name: a|${description(40)}`)), 100],
     ['no skill name', complete(skill(description(40))), 95],
+    ['blank skill name', complete(skill(`name: "  "|${description(40)}`)), 95],
     ['CRLF frontmatter', complete(skill(`name: a|${description(40)}`, '\r\n')), 100],
     ['npm placeholder test', complete(pkg({ scripts: { ...SCRIPTS, test: 'echo "no test specified"' } })), 90],
     ['Makefile assignment', complete({ ...pkg({ scripts: untested }), Makefile: 'test := x\n' }), 90],
@@ -579,4 +595,82 @@ test('proof-silent-score-secrets: credential files are never read, whatever thei
 
   for (const name of names) assert.equal(await readSafe(path.join(dir, name)), undefined, name);
   assert.equal(await readSafe(path.join(dir, 'plain.txt')), 'x');
+});
+
+test('proof-silent-score-secrets: redaction covers any script and no name can forge output', async () => {
+  const redacted = [`${'é'.repeat(19)}1`, `${'ж'.repeat(19)}\u0663`];
+  const letters = 'é'.repeat(20);
+  const forged = ['\u2028', '\u2029', '\u200b', '\u202e'];
+  const files = [...redacted, letters, ...forged.map((mark, index) => `${index}${mark}x`)].map(
+    (name) => `${name}/.env`,
+  );
+
+  const { stdout } = await doctor(await repo(Object.fromEntries(files.map((file) => [file, '']))));
+
+  const masked = ['[redacted]/.env', '[redacted]/.env', ...forged.map((_, index) => `${index}?x/.env`)];
+  assert.deepEqual(envWarnings(stdout), [...masked, `${letters}/.env`].sort());
+});
+
+test('proof-silent-score-secrets: an env file reached through a linked folder warns once', async () => {
+  const cases: { name: string; config: object; open: string; link: [string, string]; env: string }[] = [
+    { name: 'codeRepo', config: { codeRepo: 'link' }, open: '.', link: ['link', 'client'], env: 'client/.env' },
+    {
+      name: 'harness home',
+      config: { layout: 'linked', harnessHome: 'link' },
+      open: '.',
+      link: ['link', 'client'],
+      env: 'client/.env',
+    },
+    {
+      name: 'open folder',
+      config: { codeRepo: '../real/client' },
+      open: '../link',
+      link: ['../link', 'real'],
+      env: 'client/.env',
+    },
+  ];
+
+  for (const { name, config, open, link, env } of cases) {
+    const base = await makeRepo({
+      'real/.wolven-harness.json': JSON.stringify({ ...CONFIG, ...config }),
+      'real/client/a.txt': '',
+    });
+    const dir = path.join(base, 'real');
+    await git(dir);
+    // why: a dangling env link must still warn, so the file itself is never resolved.
+    await symlink('nowhere', path.join(dir, env));
+    await symlink(path.join(dir, link[1] === 'real' ? '' : link[1]), path.join(dir, link[0]));
+
+    assert.deepEqual(envWarnings((await doctor(path.join(dir, open))).stdout), [env], name);
+  }
+});
+
+test('proof-silent-score-line: a file that exists but cannot be read is not dropped', async () => {
+  const large = 'x'.repeat(1024 * 1024 + 1);
+  const cases: [string, Record<string, string>, number][] = [
+    ['oversized skill', { '.agents/skills/zz/SKILL.md': large }, 92],
+    ['binary skill', { '.agents/skills/zz/SKILL.md': `${SKILL}\0` }, 92],
+    ['folder without SKILL.md', { '.agents/skills/zz/notes.md': '' }, 100],
+    ['file beside the skills', { '.agents/skills/zz': '' }, 100],
+    ['oversized rule', { '.agents/rules/b.md': large }, 96],
+    ['binary rule', { '.agents/rules/b.md': '\0' }, 96],
+    ['folder named like a rule', { '.agents/rules/b.md/notes.txt': '' }, 100],
+    ['oversized instructions', { 'AGENTS.md': large }, 89],
+  ];
+
+  for (const [label, files, expected] of cases) {
+    assert.equal(await percent({ ...COMPLETE, ...files }), expected, label);
+  }
+  for (const [name, expected] of [
+    ['.agents/skills/zz/SKILL.md', 92],
+    ['.agents/rules/b.md', 96],
+  ] as const) {
+    for (const target of ['nowhere', '../../../.env']) {
+      const dir = await repo({ ...COMPLETE, '.gitignore': '.env\n', '.env': SKILL });
+      await mkdir(path.dirname(path.join(dir, name)), { recursive: true });
+      await symlink(name.endsWith('SKILL.md') ? `../${target}` : target.replace('../', ''), path.join(dir, name));
+
+      assert.match((await doctor(dir)).stdout, new RegExp(`\\(${expected}%\\)`), `${name} -> ${target}`);
+    }
+  }
 });

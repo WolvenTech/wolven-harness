@@ -86,7 +86,7 @@ export async function readSafe(file: string): Promise<string | undefined> {
   if (real === undefined) return undefined;
   try {
     const text = await readFile(real, 'utf8');
-    return text.includes('\0') ? undefined : text;
+    return text.includes('\0') ? undefined : text.replace(/^\uFEFF/, '');
   } catch {
     return undefined;
   }

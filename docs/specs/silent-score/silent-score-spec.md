@@ -34,7 +34,7 @@ status: stable
 | R4 (AC-2.1) | `doctor` prints `score: L<n> <Name> (<pct>%), next: <gap>` immediately before the last line. `, next: …` is left out when nothing is missing. | `proof-silent-score-line` — doctor test |
 | R5 (AC-2.2) | Rules and skills are read from the harness home. README, sensors, CI and lockfile are read from the project: `codeRepo` when set, else the open folder. | `proof-silent-score-quiet` — doctor test |
 | R6 (AC-2.3) | No score line on a config error or when `git ls-files` fails. Scoring never throws. | `proof-silent-score-none` — doctor test |
-| R7 (AC-3.1) | `doctor-secrets` (warn), one per env file git does not ignore, judged by name only. `.env.example` is the only exempt name, as in the shipped secret guard. No file is searched for keys. In the printed path, a run of 20 or more letters, digits, `_` or `-` that holds a digit reads `[redacted]`. The score and the env-file warning never open a file that is secret-shaped by its own name or its target. | `proof-silent-score-secrets` — doctor tests |
+| R7 (AC-3.1) | `doctor-secrets` (warn), one per env file git does not ignore, judged by name only. `.env.example` is the only exempt name, as in the shipped secret guard. No file is searched for keys. In the printed path, a run of 20 or more letters, digits, `_` or `-` that holds a digit reads `[redacted]`. A name made only of letters still prints, because `doctor` cannot tell it from an ordinary name; the Human accepted that limit on 2026-12-22. The score and the env-file warning never open a file that is secret-shaped by its own name or its target. | `proof-silent-score-secrets` — doctor tests |
 | R8 | No tracked file outside history (`docs/**`, `CHANGELOG.md`, known forms, uninstall and its tests, `harness-remove`) names `harness-score` or `harness:score`, except the guide's one note on older installs' leftovers in `site/commands.md` and the test that asserts the reference file is gone. | `proof-silent-score-grep` — grep |
 
 ## The score
@@ -43,7 +43,7 @@ Points and level gates follow harness-score 1.12.5 (MIT), written fresh and cut 
 
 | Dimension | Checks (points) |
 |---|---|
-| Context | entry file present (4); it has 20 or more lines and 2 or more headings (3); a standing rule exists (4); every rule is at most 500 lines (2); README (1) |
+| Context | entry file present (4); it has 20 or more non-blank lines and 2 or more headings (3); a standing rule exists (4); every rule is at most 500 lines (2); README (1) |
 | Skills | a skill exists (4); every skill has a name and description (3); every description is 40 or more characters (2) |
 | Hooks | a valid hooks config (4); a hook that can block an action (4); a hook that gives feedback after one (2) |
 | Sensors | test runner (6); linter (5); type check (4); formatter (3); test files (2) |
@@ -60,9 +60,9 @@ Points and level gates follow harness-score 1.12.5 (MIT), written fresh and cut 
 
 The next gap is the highest-point failing check in the dimension that blocks the next level, or over all dimensions when only the total blocks or the level is L4. The percent is points earned over points possible, rounded down.
 
-The score checks that a pipeline and hooks exist, not what they run. A pipeline is recognised by its file name in the git file list and is never opened. A hook handler is recognised by its fields. An empty or blank script earns nothing. A Makefile target is recognised only when it is alone before the colon and something follows it: a prerequisite, a variable or a recipe line. Files over 1 MiB are not read. Env files are looked for in the open folder, the project and the harness home, each file once, and a folder git cannot list is skipped.
+The score checks that a pipeline and hooks exist, not what they run. A pipeline is recognised by its file name in the git file list and is never opened. A hook handler is recognised by its fields. An empty or blank script earns nothing. A Makefile target is recognised only when it is alone before the colon, indented by spaces at most, and something follows it: a prerequisite, a variable or a recipe that is not blank. Files over 1 MiB are not read. Env files are looked for in the open folder, the project and the harness home, each file once, and a folder git cannot list is skipped.
 
-A skill is a direct child folder of the skills folder that holds `SKILL.md`. A rule is a markdown file directly in the rules folder.
+A skill is a direct child folder of the skills folder that holds `SKILL.md`. A rule is a markdown file directly in the rules folder. A skill or rule file that exists but cannot be read still counts and fails the metadata or length checks, and an instructions file that cannot be read earns nothing.
 
 There is no drop list. A repo that does not build a dimension sees one line and no failure.
 
