@@ -2,12 +2,12 @@
 type: spec
 title: Docs written for their reader, spec
 description: Freezes how the two writing skills ship as core, which flow names which skill, where In short blocks appear, and which templates lose their em dashes.
-status: stable
+status: deprecated
 ---
 
 # Docs written for their reader
 
-**Source:** `docs/prds/docs-audience-flows/docs-audience-flows-prd.md` (status `stable`).
+**Source:** `docs/prds/archived/docs-audience-flows/docs-audience-flows-prd.md` (status `deprecated`, archived).
 **Next:** `code-plan`, then `code-execute`, wave **1 → 2**.
 **Run ID:** `daf-20261222-67cd668`
 **Named proof (this spec's own structural gate):** `proof-docs-audience-flows-spec-obligations`

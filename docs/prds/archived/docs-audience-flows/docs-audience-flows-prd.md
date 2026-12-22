@@ -2,7 +2,7 @@
 type: prd
 title: Docs written for their reader
 description: Ships docs-for-agents and docs-for-humans to every consumer as core skills and routes each doc-writing harness flow through the one that matches the doc's reader, so a doc a flow writes can be read cold.
-status: stable
+status: deprecated
 ---
 
 # Docs written for their reader

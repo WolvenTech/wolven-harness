@@ -2,12 +2,12 @@
 type: spec
 title: Docs written for their reader, plan
 description: Orders the work in two waves. The first ships both writing skills as core, the second routes the flows through them and cleans the templates.
-status: stable
+status: deprecated
 ---
 
 # Docs written for their reader: plan
 
-**Spec:** `docs/specs/docs-audience-flows/docs-audience-flows-spec.md`
+**Spec:** `docs/specs/archived/docs-audience-flows/docs-audience-flows-spec.md`
 **Run ID:** `daf-20261222-67cd668`
 
 ## Structural gate
@@ -53,7 +53,7 @@ Unit 01, then gate 02. Units 03, 04 and 05 run in parallel because their paths d
 | Field | Value |
 |-------|-------|
 | Unit identifier | 01, first on the frontier |
-| Spec/plan paths | `docs/specs/docs-audience-flows/docs-audience-flows-spec.md` / `docs/specs/docs-audience-flows/docs-audience-flows-plan.md` |
+| Spec/plan paths | `docs/specs/archived/docs-audience-flows/docs-audience-flows-spec.md` / `docs/specs/archived/docs-audience-flows/docs-audience-flows-plan.md` |
 | Obligation / proof status | R1.1 to R1.7, R2.5, R3.1, R3.2: pass |
 | `HEAD` commit | `67cd668` |
 | `git status` summary | dirty: this run's PRD, spec and plan only |
@@ -65,7 +65,7 @@ Unit 01, then gate 02. Units 03, 04 and 05 run in parallel because their paths d
 | Field | Value |
 |-------|-------|
 | Unit identifier | 03, wave 2, parallel |
-| Spec/plan paths | `docs/specs/docs-audience-flows/docs-audience-flows-spec.md` / `docs/specs/docs-audience-flows/docs-audience-flows-plan.md` |
+| Spec/plan paths | `docs/specs/archived/docs-audience-flows/docs-audience-flows-spec.md` / `docs/specs/archived/docs-audience-flows/docs-audience-flows-plan.md` |
 | Obligation / proof status | R2.1, R2.4, R3.3, R4.1: pass |
 | `HEAD` commit | `6678808` |
 | `git status` summary | dirty: spec, plan and the shared test helper |
@@ -77,7 +77,7 @@ Unit 01, then gate 02. Units 03, 04 and 05 run in parallel because their paths d
 | Field | Value |
 |-------|-------|
 | Unit identifier | 04, wave 2, parallel |
-| Spec/plan paths | `docs/specs/docs-audience-flows/docs-audience-flows-spec.md` / `docs/specs/docs-audience-flows/docs-audience-flows-plan.md` |
+| Spec/plan paths | `docs/specs/archived/docs-audience-flows/docs-audience-flows-spec.md` / `docs/specs/archived/docs-audience-flows/docs-audience-flows-plan.md` |
 | Obligation / proof status | R2.1, R2.4, R4.1: pass |
 | `HEAD` commit | `6678808` |
 | `git status` summary | dirty: spec, plan and the shared test helper |
@@ -89,7 +89,7 @@ Unit 01, then gate 02. Units 03, 04 and 05 run in parallel because their paths d
 | Field | Value |
 |-------|-------|
 | Unit identifier | 05, wave 2, parallel |
-| Spec/plan paths | `docs/specs/docs-audience-flows/docs-audience-flows-spec.md` / `docs/specs/docs-audience-flows/docs-audience-flows-plan.md` |
+| Spec/plan paths | `docs/specs/archived/docs-audience-flows/docs-audience-flows-spec.md` / `docs/specs/archived/docs-audience-flows/docs-audience-flows-plan.md` |
 | Obligation / proof status | R2.2, R2.3, R2.4, R4.1: pass |
 | `HEAD` commit | `6678808` |
 | `git status` summary | dirty: spec, plan and the shared test helper |
