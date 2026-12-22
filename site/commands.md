@@ -88,7 +88,7 @@ Just before its last line, `doctor` prints how mature the harness is:
 score: L<n> <Name> (<pct>%), next: <gap>
 ```
 
-The line never changes the counts or the exit code. `, next: <gap>` is left out when nothing is missing, and the whole line is left out on a config error or when Git cannot list the files. Each level also needs every level below it. The score checks that a pipeline and hooks exist, not what they run. An empty script earns nothing. Hooks are read from `.claude/settings.json`, `.claude/settings.local.json` and `.cursor/hooks.json` in the open folder, so only Claude Code and Cursor hook files count. A pipeline is recognised as `.github/workflows/*.yml` or `*.yaml`, `.gitlab-ci.yml`, `.circleci/config.yml`, `bitbucket-pipelines.yml`, `azure-pipelines.yml` or `.yaml`, or `Jenkinsfile`, at the top of the project.
+The score is a rough guide from simple file signals, not proof that anything works. It never changes the counts or the exit code. `, next: <gap>` is left out when nothing is missing, and the whole line is left out on a config error or when Git cannot list the project. Hooks count only from `.claude/settings.json`, `.claude/settings.local.json` and `.cursor/hooks.json` in the open folder. A pipeline counts by its name at the top of the project: `.github/workflows/*.yml` or `*.yaml`, `.gitlab-ci.yml`, `.circleci/config.yml`, `bitbucket-pipelines.yml`, `azure-pipelines.yml` or `.yaml`, or `Jenkinsfile`. Each level also needs every level below it.
 
 | Level | Name | Needs |
 | --- | --- | --- |

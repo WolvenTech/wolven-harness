@@ -8,7 +8,8 @@ description: "Checks a wired harness install with `wolven-harness doctor`, then 
 `wolven-harness doctor` answers one question: does this install work for every
 runtime it says it wires? It reads `.wolven-harness.json`, then checks the entry
 chain, the rules and the skills for each wired runtime, followed by `docs/`,
-`qmd`, the code repository, the global CLI, version drift and template drift.
+`qmd`, the code repository, the global CLI, version drift, template drift and env
+files git does not ignore.
 This skill turns those findings into repairs the Human approves, one at a time.
 
 **Consult:** `harness-init` (step 0 for a mention-only entry file), `qmd`,
@@ -48,9 +49,9 @@ current folder. Keep the whole output; the last line is the baseline.
   `.wolven-harness.json`: run `wolven-harness setup` here (or fix the named
   key), then rerun. Repair nothing else until the config reads.
 - The `score:` line rates the harness from L0 (Unharnessed) through Documented,
-  Guided and Sensing to L4 (Self-correcting). It checks that a CI pipeline
-  and hooks exist, not what they run. It never changes the result; mention its
-  next gap only when the Human asks.
+  Guided and Sensing to L4 (Self-correcting). It is a rough guide from simple
+  file signals, not proof that anything works. It never changes the result;
+  mention its next gap only when the Human asks.
 
 ### 2. Propose one fix
 
@@ -78,7 +79,7 @@ finding.
 | `doctor-drift-stale` | warn | Offer the template refresh in step 3. |
 | `doctor-drift-edited` | warn | Show the diff in step 3 and change nothing. |
 | `doctor-drift-missing` | warn | Offer to recreate the missing file from its template. |
-| `doctor-secrets` | warn | Have git ignore the named env file. If it was ever committed, have the Human rotate what it held. Never open the file or print the value. |
+| `doctor-secrets` | warn | Have git ignore the named env file; if git already tracks it, run `git rm --cached` on it too. If it was ever committed, have the Human rotate what it held. Never open the file or print the value. |
 
 ### 3. Template drift
 

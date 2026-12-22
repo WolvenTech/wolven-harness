@@ -1,4 +1,4 @@
-import { lstat, readFile, realpath, stat } from 'node:fs/promises';
+import { lstat, readFile, readlink, realpath, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { execGit } from '../git.js';
 import type { DoctorContext } from './index.js';
@@ -6,6 +6,7 @@ import type { DoctorContext } from './index.js';
 const MAX_TEXT_BYTES = 1024 * 1024;
 const MAX_LISTING_BYTES = 256 * 1024 * 1024;
 const STAT_BATCH = 256;
+const MAX_LINK_HOPS = 40;
 
 /** The folder whose code is scored: `codeRepo` when set, else the open folder. */
 export function projectRoot(ctx: DoctorContext): string {
@@ -68,11 +69,23 @@ function isSecretShaped(file: string): boolean {
   );
 }
 
-/** The resolved path of a file that is safe to open: regular, within the text limit, secret-shaped by neither name. */
+/** True when `file`, or any link in its own chain, has a secret-shaped path, or the chain is too long to follow. */
+async function hasSecretHop(file: string): Promise<boolean> {
+  let hop = file;
+  for (let count = 0; count <= MAX_LINK_HOPS; count++) {
+    if (isSecretShaped(hop)) return true;
+    const target = await readlink(hop).catch(() => undefined);
+    if (target === undefined) return false;
+    hop = path.resolve(await realpath(path.dirname(hop)), target);
+  }
+  return true;
+}
+
+/** The resolved path of a file that is safe to open: regular, within the text limit, with no secret-shaped hop. */
 async function safeRealPath(file: string): Promise<string | undefined> {
   try {
     const real = await realpath(file);
-    if (isSecretShaped(file) || isSecretShaped(real)) return undefined;
+    if (isSecretShaped(real) || (await hasSecretHop(file))) return undefined;
     const info = await stat(real);
     return info.isFile() && info.size <= MAX_TEXT_BYTES ? real : undefined;
   } catch {

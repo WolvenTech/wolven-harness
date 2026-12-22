@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { mkdir, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { PassThrough } from 'node:stream';
 import { test } from 'node:test';
@@ -49,6 +49,14 @@ const UNREAD_RULE =
 
 function repo(files: Record<string, string>, config: object = CONFIG, git = true): Promise<string> {
   return makeRepo({ '.wolven-harness.json': JSON.stringify(config), ...files }, { git });
+}
+
+/** Links `name` to `target` inside `dir`, and proves the link lands there so no case passes on a dangling one. */
+async function linkTo(dir: string, name: string, target: string): Promise<void> {
+  const [from, to] = [path.join(dir, name), path.join(dir, target)];
+  await mkdir(path.dirname(from), { recursive: true });
+  await symlink(path.relative(path.dirname(from), to), from);
+  assert.equal(await realpath(from), await realpath(to), `${name} -> ${target}`);
 }
 
 async function doctor(dir: string) {
@@ -260,8 +268,7 @@ test('proof-silent-score-secrets: a file secret-shaped by its own name or its ta
 
   for (const [name = '', target = ''] of links) {
     const dir = await repo({ ...without('.agents/rules/a.md'), ...targets });
-    await mkdir(path.join(dir, '.agents/rules'), { recursive: true });
-    await symlink(path.join(dir, target), path.join(dir, name));
+    await linkTo(dir, name, target);
 
     assert.match((await doctor(dir)).stdout, UNREAD_RULE, `${name} -> ${target}`);
   }
@@ -395,8 +402,7 @@ test('proof-silent-score-secrets: a rule linked to a key file or into .ssh is ne
 
   for (const { target, link, to } of cases) {
     const dir = await repo({ ...without('.agents/rules/a.md'), [target]: 'Rule.\n' });
-    await mkdir(path.dirname(path.join(dir, link)), { recursive: true });
-    await symlink(path.join(dir, to), path.join(dir, link));
+    await linkTo(dir, link, to);
 
     assert.match((await doctor(dir)).stdout, UNREAD_RULE, `${link} -> ${to}`);
   }
@@ -427,8 +433,7 @@ test('proof-silent-score-secrets: a secret-shaped name with a newline is never o
 
   for (const [name = '', target = ''] of links) {
     const dir = await repo({ ...without('.agents/rules/a.md'), '.gitignore': '.env*\n', [target]: 'Rule.\n' });
-    await mkdir(path.join(dir, '.agents/rules'), { recursive: true });
-    await symlink(path.join(dir, target), path.join(dir, name));
+    await linkTo(dir, name, target);
 
     assert.match((await doctor(dir)).stdout, UNREAD_RULE, JSON.stringify(name));
   }
@@ -453,9 +458,16 @@ test('proof-silent-score-line: a Makefile target counts only with a prerequisite
   const base = without('package.json');
   const line = async (makefile: string) => (await score({ ...base, Makefile: makefile })) ?? '';
   const empty = ['test:\n', 'test: # later\n\nlint:\n\ttrue\n', 'test:\n\t# later\n\n'];
-  empty.push('test: ;\n', 'test:; \r\n', 'test: ; # later\n', '\ttest: unit\n');
+  empty.push('test: ;\n', 'test:; \r\n', 'test: ; # later\n', '\ttest: unit\n', 'test: |\n', 'test: | # later\r\n');
   const real = ['test: unit\n', 'test:\n\n# why\n\t# note\n\tgo test\n', 'test::\r\n\tgo test\r\n'];
-  real.push('  test: unit\n', 'test: ; go test\n', 'test:;go test\n', 'test: ;\n\tgo test\n');
+  real.push(
+    'test: | dep\n',
+    'test: |\n\tgo test\n',
+    '  test: unit\n',
+    'test: ; go test\n',
+    'test:;go test\n',
+    'test: ;\n\tgo test\n',
+  );
 
   for (const makefile of empty) assert.match(await line(makefile), /next: no script runs the tests$/, makefile);
   for (const makefile of real) assert.doesNotMatch(await line(makefile), /no script runs the tests/, makefile);
@@ -563,6 +575,15 @@ test('proof-silent-score-line: points and limits hold at their boundaries', asyn
     ['Makefile assignment', complete({ ...pkg({ scripts: untested }), Makefile: 'test := x\n' }), 90],
     ['linter dependency', complete(pkg({ scripts: unlinted, devDependencies: { eslint: '1' } })), 100],
     ['prettier key', complete(pkg({ scripts: unformatted, prettier: {} })), 100],
+    ['prettier shared config', complete(pkg({ scripts: unformatted, prettier: '@x/config' })), 100],
+    ['prettier number', complete(pkg({ scripts: unformatted, prettier: 42 })), 95],
+    ['prettier array', complete(pkg({ scripts: unformatted, prettier: [] })), 95],
+    ['prettier blank', complete(pkg({ scripts: unformatted, prettier: ' ' })), 95],
+    ...[null, ' ', 1, {}].map((spec): [string, Record<string, string>, number] => [
+      `linter dependency ${JSON.stringify(spec)}`,
+      complete(pkg({ scripts: unlinted, devDependencies: { eslint: spec } })),
+      92,
+    ]),
     ['prettier null', complete(pkg({ scripts: unformatted, prettier: null })), 95],
     ['prettier false', complete(pkg({ scripts: unformatted, prettier: false })), 95],
     ['byte-order mark', complete(pkg({ scripts: SCRIPTS }, '\uFEFF')), 100],
@@ -639,7 +660,7 @@ test('proof-silent-score-secrets: an env file reached through a linked folder wa
     await git(dir);
     // why: a dangling env link must still warn, so the file itself is never resolved.
     await symlink('nowhere', path.join(dir, env));
-    await symlink(path.join(dir, link[1] === 'real' ? '' : link[1]), path.join(dir, link[0]));
+    await linkTo(dir, link[0], link[1] === 'real' ? '.' : link[1]);
 
     assert.deepEqual(envWarnings((await doctor(path.join(dir, open))).stdout), [env], name);
   }
@@ -651,6 +672,7 @@ test('proof-silent-score-line: a file that exists but cannot be read is not drop
     ['oversized skill', { '.agents/skills/zz/SKILL.md': large }, 92],
     ['binary skill', { '.agents/skills/zz/SKILL.md': `${SKILL}\0` }, 92],
     ['folder without SKILL.md', { '.agents/skills/zz/notes.md': '' }, 100],
+    ['folder named SKILL.md', { '.agents/skills/zz/SKILL.md/notes.md': '' }, 100],
     ['file beside the skills', { '.agents/skills/zz': '' }, 100],
     ['oversized rule', { '.agents/rules/b.md': large }, 96],
     ['binary rule', { '.agents/rules/b.md': '\0' }, 96],
@@ -665,12 +687,51 @@ test('proof-silent-score-line: a file that exists but cannot be read is not drop
     ['.agents/skills/zz/SKILL.md', 92],
     ['.agents/rules/b.md', 96],
   ] as const) {
-    for (const target of ['nowhere', '../../../.env']) {
+    for (const target of ['nowhere', '.env']) {
       const dir = await repo({ ...COMPLETE, '.gitignore': '.env\n', '.env': SKILL });
-      await mkdir(path.dirname(path.join(dir, name)), { recursive: true });
-      await symlink(name.endsWith('SKILL.md') ? `../${target}` : target.replace('../', ''), path.join(dir, name));
+      if (target === '.env') await linkTo(dir, name, target);
+      else {
+        await mkdir(path.dirname(path.join(dir, name)), { recursive: true });
+        await symlink(target, path.join(dir, name));
+      }
 
       assert.match((await doctor(dir)).stdout, new RegExp(`\\(${expected}%\\)`), `${name} -> ${target}`);
     }
   }
+});
+
+test('proof-silent-score-secrets: a link chain with a secret-shaped hop is never opened', async () => {
+  for (const hop of ['.env', 'certs/server.pem', '.ssh/alias']) {
+    const dir = await repo({ ...without('.agents/rules/a.md'), '.gitignore': '.env\n', 'local.txt': 'Rule.\n' });
+    await linkTo(dir, hop, 'local.txt');
+    await linkTo(dir, '.agents/rules/a.md', hop);
+
+    assert.match((await doctor(dir)).stdout, UNREAD_RULE, hop);
+  }
+  const dir = await repo({ ...without('.agents/rules/a.md'), 'local.txt': 'Rule.\n' });
+  await linkTo(dir, 'alias', 'local.txt');
+  await linkTo(dir, '.agents/rules/a.md', 'alias');
+
+  assert.match((await doctor(dir)).stdout, /\(100%\)$/m);
+});
+
+test('proof-silent-score-line: the stated limits of the score hold', async () => {
+  const handler = [{ hooks: [{ type: 'command', command: 'true' }] }];
+  const settings = (value: object) => ({ ...COMPLETE, '.claude/settings.json': JSON.stringify(value) });
+  const agents = (heading: string) => ({ ...COMPLETE, 'AGENTS.md': `${heading}${'x\n'.repeat(20)}` });
+  const { '.claude/settings.json': _claude, ...unhooked } = COMPLETE;
+
+  const cases: [string, Record<string, string>, number][] = [
+    ['any event name is a config', settings({ hooks: { Typo: handler } }), 90],
+    [
+      'switched-off hooks count',
+      settings({ disableAllHooks: true, hooks: { PreToolUse: handler, Stop: handler } }),
+      100,
+    ],
+    ['Codex hooks are not read', { ...unhooked, '.codex/hooks.json': SETTINGS }, 84],
+    ['# in a code fence counts', agents('```sh\n# one\n# two\n```\n'), 100],
+    ['underlined headings do not', agents('One\n===\nTwo\n---\n'), 95],
+  ];
+
+  for (const [label, files, expected] of cases) assert.equal(await percent(files), expected, label);
 });

@@ -45,6 +45,10 @@ function json(text: string | undefined): Record<string, unknown> {
   }
 }
 
+function isText(value: unknown): boolean {
+  return typeof value === 'string' && value.trim() !== '';
+}
+
 /** The field each handler type cannot run without; an entry without a type is a command. */
 const HANDLER_FIELDS = new Map<unknown, string>([
   [undefined, 'command'],
@@ -63,8 +67,7 @@ function handlers(entries: unknown): Record<string, unknown>[] {
     .filter((handler) => {
       const field = HANDLER_FIELDS.get(handler.type);
       if (field === undefined) return false;
-      const value = handler[field];
-      return typeof value === 'string' && value.trim() !== '';
+      return isText(handler[field]);
     });
 }
 
@@ -127,7 +130,7 @@ async function readRuleFiles(files: string[]): Promise<Facts['rules']> {
 }
 
 async function readSkills(files: string[]): Promise<Facts['skills']> {
-  const present = await Promise.all(files.map(isPresent));
+  const present = await Promise.all(files.map(async (file) => (await isPresent(file)) && !(await isFolder(file))));
   const read = await Promise.all(files.filter((_, index) => present[index]).map(readSafe));
   return read.map((text) => skillIdentity(parseFrontmatter((text ?? '').replaceAll('\r\n', '\n')) ?? {}));
 }
@@ -168,8 +171,7 @@ function hasFile(facts: Facts, pattern: RegExp): boolean {
 
 function hasDependency(facts: Facts, names: readonly string[]): boolean {
   const { dependencies, devDependencies } = facts.packageJson;
-  const all = { ...record(dependencies), ...record(devDependencies) };
-  return names.some((name) => Object.hasOwn(all, name));
+  return [dependencies, devDependencies].some((set) => names.some((name) => isText(record(set)[name])));
 }
 
 /** A `package.json` script, or a Makefile target that has a prerequisite or a recipe, under one of `names`. */
@@ -179,7 +181,8 @@ function hasScript(facts: Facts, names: readonly string[]): boolean {
     const script = scripts[name];
     if (typeof script === 'string' && script.trim() !== '' && !script.includes('no test specified')) return true;
     // why: a target with neither a prerequisite nor a recipe line runs nothing.
-    const body = '(?:[ \\t]*(?:[^\\s#:;]|;[ \\t]*[^\\s#])|[^\\n]*\\n(?:[ \\t]*(?:#[^\\n]*)?\\r?\\n)*\\t[ \\t]*[^\\s#])';
+    const body =
+      '(?:[ \\t]*(?:\\|[ \\t]*)?(?:[^\\s#:;|]|;[ \\t]*[^\\s#])|[^\\n]*\\n(?:[ \\t]*(?:#[^\\n]*)?\\r?\\n)*\\t[ \\t]*[^\\s#])';
     return new RegExp(`^ *${name}[ \\t]*::?(?!=)${body}`, 'm').test(facts.makefile);
   });
 }
@@ -283,7 +286,8 @@ const CHECKS: readonly Check[] = [
     (f) =>
       hasScript(f, ['format', 'fmt']) ||
       hasDependency(f, ['prettier', '@biomejs/biome', 'oxfmt']) ||
-      Boolean(f.packageJson.prettier) ||
+      isText(f.packageJson.prettier) ||
+      record(f.packageJson.prettier) === f.packageJson.prettier ||
       hasFile(f, /(^|\/)(\.prettierrc(\.\w+)?|prettier\.config\.[cm]?[jt]s|biome\.jsonc?|\.?rustfmt\.toml)$/) ||
       hasFile(f, GO_OR_RUST) ||
       hasPyTool(f, 'black|ruff'),

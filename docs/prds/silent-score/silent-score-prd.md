@@ -78,7 +78,7 @@ Traces to goal: The maturity levels survive.
 
 #### AC-2.3: No score to give
 
-**Given** an unreadable config, or a folder git cannot list
+**Given** an unreadable config, or a project git cannot list
 **When** `doctor` runs
 **Then** no `score:` line prints and the other output is unchanged.
 
@@ -95,7 +95,7 @@ Traces to goal: The env-file warning survives.
 **Given** an env file git does not ignore
 **When** `doctor` runs
 **Then** it prints a `warn [doctor-secrets]` line with the file's path
-**And** the score and the env-file warning never open an env or key file.
+**And** the score and the env-file warning never open a secret-shaped file.
 
 ## Scope
 
