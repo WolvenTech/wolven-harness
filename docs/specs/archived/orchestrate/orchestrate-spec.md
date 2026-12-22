@@ -14,7 +14,7 @@ The [approved PRD](../../../prds/archived/orchestrate/orchestrate-prd.md) govern
 | Surface | Role |
 | --- | --- |
 | `src/setup/skill-sets.ts` | Ship-set membership and standalone skill selection. |
-| `src/setup/runtimes.ts` and `src/setup/path-map.ts` | Existing load paths and quiet-install path mapping under [ADR-007](../../../adrs/adr-007-quiet-install-contract.md). |
+| `src/setup/runtimes.ts` and `src/setup/path-map.ts` | Existing load paths and quiet-install path mapping under [ADR-009](../../../adrs/adr-009-silent-score-contract.md). |
 | `test/ask-only.test.ts` and `test/helpers/skill-contract.ts` | Runtime invocation metadata and link checks. |
 | `code-plan` and `code-execute` | Define the Subagent column and builder brief. |
 | [Model research](../../../notes/orchestrate-models/orchestrate-models-note.md) | Runtime selectors and available IDs. |

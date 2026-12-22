@@ -37,7 +37,7 @@ instructions, rules, hooks and doc writes.
 `<repo>/.wolven-harness/` with no git of its own, holding the harness, and
 ignored entry points in the repo root that point into it. It reuses the
 `linked` layout and harness home of
-[ADR-007](../../adrs/adr-007-quiet-install-contract.md); it does
+[ADR-009](../../adrs/adr-009-silent-score-contract.md); it does
 not add a layout value.
 
 ## Goals
@@ -345,7 +345,7 @@ put it back after the fresh setup.
 
 - Resolved: making the in-repo install the default at a repo root, and
   moving harness docs under `.wolven-harness/docs/`, change setup and
-  `validate` behaviour, so ADR-007 supersedes the previous contract record
+  `validate` behaviour, so the quiet-install contract record supersedes the previous contract record
   under its change policy. — owner: maintainer.
 - Move the docs paths by sweeping the templates or by a link? — owner:
   `code-spec`.

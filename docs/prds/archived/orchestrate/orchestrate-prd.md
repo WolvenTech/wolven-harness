@@ -216,7 +216,7 @@ Traces to goal: Consumers get it from setup.
 
 - `code-loop` and any change to the other code-lane skills.
 - Any CLI code in `setup`, `doctor` or `validate` beyond adding the skill to the ship set's member list.
-- A config key, a new finding code, or any other change to the ADR-007 public contract.
+- A config key, a new finding code, or any other change to the ADR-009 public contract.
 - Orca workers, worktrees, and handoffs to other runtimes.
 
 ## Open questions

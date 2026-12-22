@@ -109,4 +109,4 @@ Traces to goal: The leaked-key checks survive.
 
 ## Open questions
 
-- Confirm the contract record drafted with this change, and its deprecation-release waiver — owner: Human, before merge.
+- Resolved: the Human confirmed the contract record (ADR-009) and its deprecation-release waiver on 2026-12-22. — owner: Human.

@@ -2,7 +2,7 @@
 type: adr
 title: Score the harness inside doctor and drop harness-score from setup
 description: Carry the quiet-install contract forward, remove the harness:score script and the harness-score install hint from setup, and make the maturity score and the leaked-key checks native, read-only doctor output.
-status: draft
+status: stable
 ---
 
 # Score the harness inside doctor and drop harness-score from setup

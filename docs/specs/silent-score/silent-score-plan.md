@@ -28,7 +28,7 @@ status: stable
 
 | Identifier | Decision needed | Owner | Blocking effect | Disposition | Unit |
 |---|---|---|---|---|---|
-| U-contract | Confirm the contract record and the waiver | Human | Merge | Draft now, confirm before merge | 04 |
+| U-contract | Confirm the contract record and the waiver | Human | Merge | Resolved: the Human confirmed both on 2026-12-22 | 04 |
 
 ## Frontier order
 

@@ -52,7 +52,7 @@ a unit, and its closing unit reports each as `fixed`, `skipped` or
 | V11 | The hooks line says "scripts Claude Code runs" for a Cursor-only case, and two layout questions nearly match | `layout.md:101,160,164` | I4.1, I4.3 |
 | T1 | Tests pin prose (about 346 lines) | `harness-init-layout`, `skill-harness-init`, `quiet-install-copy` | I6.1 |
 | T2 | Skill text repeats itself | `entry-modes.md:283-322`, `SKILL.md:63,135,189,294-317`, `harness-score.md:70-91`, `lean-path.md:53,58`, `layout.md:153` | I4.9 |
-| T3 | ADR-007 is long | Nit; `stable-contract-doc-deferral.md` keeps it | none, `no_change_needed` |
+| T3 | The quiet-install contract record is long | Nit; `stable-contract-doc-deferral.md` keeps it | none, `no_change_needed` |
 | Y1 | The quiet predicate exists four times | `drift.ts:108`, `doctor/index.ts:37`, `options.ts:404`, `validate/config.ts:70` | I6.2 |
 | Y2 | Unused or one-caller surfaces | See I6.3 | I6.3 |
 | Y3 | `harness-misplaced` reads every client `.md` | Re-check after rules are mapped | I6.4 |
@@ -100,7 +100,7 @@ Defaults the review left open. The Human confirms these by approving this spec:
 | R5.5, R5.13 | Keep-or-switch, the switch procedure and their wording rows go (I4.1) |
 | Versioning rows of R5 | Hooks leave the checkboxes and are always tracked (I4.3) |
 | Safety audit wording row | Replaced by I4.4 |
-| ADR-007 | Amended in place (I5.2) |
+| Quiet-install contract record | Amended in place (I5.2) |
 
 ## Wording
 
@@ -133,7 +133,7 @@ Every string is exact, except `<placeholders>`.
 
 ## Surface walk
 
-- **In scope:** the paths in **Findings**, the guides, ADR-007, and the planning
+- **In scope:** the paths in **Findings**, the guides, the quiet-install contract record, and the planning
   and note files named in I6.5.
 - **Out of mutate scope (unchanged):** vendor skills (prototype, the-fool,
   the-jury, handoff); the `wiring.json` format; the fixed map's keys; a full
@@ -208,7 +208,7 @@ flowchart TD
 | ID | Obligation | Named proof | Evidence shape |
 |----|------------|--------------|------------------|
 | I5.1 | The guides in B10 match the shipped default, and `site/commands.md` lists `harness-misplaced` | `proof-iter1-guides` | `pnpm docs:build`; read of the lines |
-| I5.2 | ADR-007 is amended through the `adr` skill: rules in the map, no switch, hooks always tracked, the score file, and "quiet-install PRD" for "in-repo harness PRD" | `proof-iter1-adr` | `test/contract.test.ts`; validate |
+| I5.2 | The quiet-install contract record is amended through the `adr` skill: rules in the map, no switch, hooks always tracked, the score file, and "quiet-install PRD" for "in-repo harness PRD" | `proof-iter1-adr` | `test/contract.test.ts`; validate |
 
 ### I6 — Trims (wave 4)
 
@@ -258,7 +258,7 @@ flowchart TD
   `quiet-install-fixture-walk` notes.
 - A `setup --layout` flag or any new CLI surface for a full install.
 - Making `harness-score` understand quiet installs.
-- Shortening ADR-007 (T3).
+- Shortening the quiet-install contract record (T3).
 
 ## Pragmatic-guard refuses
 
@@ -338,4 +338,4 @@ flowchart TD
 
 ## ADR
 
-ADR-007 is amended in place through the `adr` skill (I5.2). No new ADR is needed.
+The quiet-install contract record is amended in place through the `adr` skill (I5.2). No new ADR is needed.

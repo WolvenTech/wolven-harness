@@ -24,14 +24,14 @@ status: deprecated
 | `known-forms.json` | yes | Shipped append-only SHA-256 table of historical template forms used by `src/doctor/drift.ts` to distinguish `doctor-drift-stale` from `doctor-drift-edited` |
 | `scripts/known-forms.mjs` | yes | Generator invoked via `pnpm gen:known-forms`; preserves every existing hash in `known-forms.json` and adds current full + quiet-mapped forms |
 | `src/doctor/drift.ts` | yes | Compares installed bytes against current template (quiet-mapped when applicable) and `known-forms.json` hashes; emits `doctor-drift-stale` on prior hash hit, `doctor-drift-edited` otherwise |
-| `src/setup/path-map.ts` | yes | Rewrites `docs/` and `.agents/` prefixes under quiet installs (`ADR-007`); unchanged invariant checked by `test/quiet-install-qmd.test.ts` |
+| `src/setup/path-map.ts` | yes | Rewrites `docs/` and `.agents/` prefixes under quiet installs (`ADR-009`); unchanged invariant checked by `test/quiet-install-qmd.test.ts` |
 | `test/skill-qmd.test.ts` | yes | Runs `assertSkillBasics('qmd')` (non-empty `description`, no `\|` characters, valid links); target for new `qmd` trigger & `qmd-first` guidance assertions |
 | `test/doctor-drift.test.ts` | yes | Tests `runDriftChecks` clean, stale, edited, and refreshed states; target for `qmd/SKILL.md` and `qmd-first.md` upgrade-drift tests |
 | `test/quiet-install-qmd.test.ts` | yes | Invariant `proof-iter1-rules-mapped`: asserts zero unmapped bare `docs/` paths in quiet-installed `qmd-first.md` and zero drift |
 | `test/rules-frontmatter.test.ts` | yes | Invariants: `alwaysApply: true`, non-empty `description`, no `trigger`, template/live byte parity, and tool-failure reporting wording in `qmd-first.md` |
 | `test/doctor-runtime.test.ts` | yes | Invariant: references exact heading `Search ADRs first, then widen` in `qmd-first.md` |
 | `test/skill-qmd-empty-index.test.ts` | yes | Invariants: template/live byte parity for `qmd/SKILL.md` and `qmd-first.md`, `## Index readiness` preceding `## Search ADRs first` |
-| `docs/adrs/adr-007-quiet-install-contract.md` | yes (`stable`) | Governs quiet-install path mapping and offline drift classification (`ADR-007`) |
+| `docs/adrs/adr-009-silent-score-contract.md` | yes (`stable`) | Governs quiet-install path mapping and offline drift classification (`ADR-009`) |
 
 ## Surface walk
 
@@ -78,7 +78,7 @@ flowchart TD
 |----|------------|--------------|------------------|
 | R2.1 | Update `templates/.agents/rules/qmd-first.md` to replace `Skill: \`qmd\`.` with `Load the \`qmd\` skill before your first search in a session; it holds the query syntax and the anti-patterns.` and add one worked structured `qmd query` example containing `intent:`, `lex:`, `vec:`, and `hyde:` directly under `## Then`, item 1 (without introducing any bare `docs/` path). | `proof-qmd-skill-trigger-rule-guidance` | Test in `test/skill-qmd.test.ts` asserting the skill-load directive, removal of bare `Skill: \`qmd\`.`, and presence of a worked `qmd query` fenced example with `intent:`, `lex:`, `vec:`, and `hyde:` under `## Then` |
 | R2.2 | Keep `.agents/rules/qmd-first.md` byte-identical to `templates/.agents/rules/qmd-first.md`, and keep `.cursor/rules/wolven-qmd-first.mdc` body identical to `templates/.agents/rules/qmd-first.md` (body after YAML frontmatter) while preserving `.cursor/rules/wolven-qmd-first.mdc`'s `alwaysApply: true` frontmatter. | `proof-qmd-skill-trigger-rule-parity` | Test in `test/skill-qmd.test.ts` comparing template vs live `qmd-first.md` bytes and comparing body parity with `.cursor/rules/wolven-qmd-first.mdc` |
-| R2.3 | Preserve all existing `qmd-first.md` contracts: YAML frontmatter (`alwaysApply: true`, non-empty `description`, no `trigger`), `## Index readiness` before `## Search ADRs first, then widen`, item 3 tool-failure reporting wording, and zero unmapped bare `docs/` paths under quiet-install mapping (`ADR-007`). | `proof-qmd-skill-trigger-rule-invariants` | Existing suites pass unchanged: `test/quiet-install-qmd.test.ts` (`proof-iter1-rules-mapped`), `test/rules-frontmatter.test.ts`, `test/doctor-runtime.test.ts`, and `test/skill-qmd-empty-index.test.ts` |
+| R2.3 | Preserve all existing `qmd-first.md` contracts: YAML frontmatter (`alwaysApply: true`, non-empty `description`, no `trigger`), `## Index readiness` before `## Search ADRs first, then widen`, item 3 tool-failure reporting wording, and zero unmapped bare `docs/` paths under quiet-install mapping (`ADR-009`). | `proof-qmd-skill-trigger-rule-invariants` | Existing suites pass unchanged: `test/quiet-install-qmd.test.ts` (`proof-iter1-rules-mapped`), `test/rules-frontmatter.test.ts`, `test/doctor-runtime.test.ts`, and `test/skill-qmd-empty-index.test.ts` |
 
 ### R3 — Append-only `known-forms.json` regeneration and upgrade drift classification
 
@@ -159,7 +159,7 @@ flowchart TD
 
 ## ADR
 
-None needed this initiative. This change updates shipped skill and rule guidance and regenerates `known-forms.json` within the existing quiet-install and offline drift contract established by ADR-007.
+None needed this initiative. This change updates shipped skill and rule guidance and regenerates `known-forms.json` within the existing quiet-install and offline drift contract established by ADR-009.
 
 ## Section checklist
 

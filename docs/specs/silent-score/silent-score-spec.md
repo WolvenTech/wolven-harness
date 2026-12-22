@@ -80,7 +80,7 @@ There is no drop list. A repo that does not build a dimension sees one line and 
 
 | Identifier | Decision needed | Owner | Blocking effect | Disposition |
 |---|---|---|---|---|
-| U-contract | The install contract names the score script and the install hint, so removing them needs a superseding record and a deprecation release or a waiver. | Human | Merge | Draft the record in full; leave the current one stable. The Human confirms the record and the waiver before merge. |
+| U-contract | The install contract names the score script and the install hint, so removing them needs a superseding record and a deprecation release or a waiver. | Human | Merge | Resolved: the Human confirmed the record (ADR-009) and the waiver on 2026-12-22. ADR-009 is `stable` and supersedes the previous record. |
 
 ## Out of scope
 
@@ -93,4 +93,4 @@ There is no drop list. A repo that does not build a dimension sees one line and 
 
 ## ADR
 
-A superseding contract record is drafted with this change (see U-contract).
+ADR-009 is the superseding contract record, confirmed by the Human on 2026-12-22 (see U-contract).

@@ -21,7 +21,7 @@ status: deprecated
 | `src/uninstall/remove.ts` | yes | Resolves `install.harnessHome` and keeps its `docs/`. Unchanged; the undo line now relies on it. |
 | `site/install.md` | yes | "Uninstall a quiet install" and "Remove it by hand" (lines 57–76) cover a custom home, edited skills and rules, docs, links, and ignore lines. Unchanged; the undo line links to it. |
 | `templates/.agents/skills/harness-init/SKILL.md`, `.agents/skills/harness-init/SKILL.md` | yes | Step 6 quiet and full undo lines. Both change; the files stay byte-identical. |
-| `known-forms.json` | yes | Append-only hashes of past template forms (`ADR-007`). Regenerated. |
+| `known-forms.json` | yes | Append-only hashes of past template forms (`ADR-009`). Regenerated. |
 | `test/setup-quiet-install.test.ts`, `test/skill-harness-init.test.ts` | yes | Pin the undo strings. Updated, with one new CLI test for a custom home. |
 
 ## Surface walk
@@ -58,7 +58,7 @@ Both `SKILL.md` copies stay byte-identical, and `pnpm gen:known-forms` appends t
 | I3-R1.1 | `quietSummary` returns the section 1 string as the sole entry of `notes` whether or not links were created, with zero backticks and no `linked`/`home` wording (fixes `F4`, `F5`) | `proof-install-undo-line-iter3-setup-line` | Unit tests and the plain stdout snapshot in `test/setup-quiet-install.test.ts` |
 | I3-R1.2 | Quiet setup with `.wolven-harness.json` setting `layout: "linked"` and `harnessHome: ".client-harness"` installs into `.client-harness/` and prints an undo line that names no `.wolven-harness/` path, on the first run and on a rerun (fixes `F4`) | `proof-install-undo-line-iter3-custom-home-cli` | New CLI test in `test/setup-quiet-install.test.ts` |
 | I3-R2.1 | Step 6 holds the section 2 quiet and full lines after the three hand-back parts, keeping tracked-files reporting and the existing copy guards (fixes `F5`) | `proof-install-undo-line-iter3-init-lines` | Updated test in `test/skill-harness-init.test.ts`, with `test/quiet-install-copy.test.ts` unchanged |
-| I3-R2.2 | The two `SKILL.md` copies are byte-identical and `known-forms.json` is regenerated append-only (`ADR-007`) | `proof-install-undo-line-iter3-template-sync-and-forms` | `test/skill-copies.test.ts` and `test/known-forms.test.ts` |
+| I3-R2.2 | The two `SKILL.md` copies are byte-identical and `known-forms.json` is regenerated append-only (`ADR-009`) | `proof-install-undo-line-iter3-template-sync-and-forms` | `test/skill-copies.test.ts` and `test/known-forms.test.ts` |
 | I3-R3.1 | `pnpm build`, `pnpm test`, `pnpm lint`, `pnpm validate`, `pnpm comments`, and `pnpm score` all exit 0, with `F4` and `F5` marked fixed | `proof-install-undo-line-iter3-gates-pass` | Command output at the Wave 1 ship gate |
 
 ## Nine-dimension landings
@@ -119,7 +119,7 @@ None.
 
 ## ADR
 
-None needed. Under `ADR-007` (`docs/adrs/adr-007-quiet-install-contract.md`, `status: stable`), setup messages and skill text are outside the breaking CLI contract, and `known-forms.json` carries the upgrade drift.
+None needed. Under `ADR-009` (`docs/adrs/adr-009-silent-score-contract.md`, `status: stable`), setup messages and skill text are outside the breaking CLI contract, and `known-forms.json` carries the upgrade drift.
 
 ## Section checklist
 

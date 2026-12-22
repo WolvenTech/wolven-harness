@@ -22,14 +22,14 @@ status: deprecated
 | `src/uninstall/**` | yes | `wolven-harness uninstall` builds a removal manifest that can include previously installed global skills outside the repo, and confirms the whole manifest at once; behavior unchanged, addressed in copy (`F2`). |
 | `templates/.agents/skills/harness-init/SKILL.md` | yes | Step 6 closing hand-back (lines 333–351) holds the quiet-install and full-install undo lines; updated to address `F1` and `F2` while keeping tracked-files reporting and pinned hand-back phrases intact. |
 | `.agents/skills/harness-init/SKILL.md` | yes | Repo mirror of `templates/.agents/skills/harness-init/SKILL.md`; must stay byte-identical. |
-| `known-forms.json`, `scripts/known-forms.mjs` | yes | Append-only template hash table regenerated via `pnpm gen:known-forms` so prior `harness-init/SKILL.md` forms remain recognized as stale (`ADR-007`). |
+| `known-forms.json`, `scripts/known-forms.mjs` | yes | Append-only template hash table regenerated via `pnpm gen:known-forms` so prior `harness-init/SKILL.md` forms remain recognized as stale (`ADR-009`). |
 | `test/setup-quiet-install.test.ts` | yes | Pins plain stdout snapshot of quiet `setup` and unit-tests both `quietSummary` branches; updated for new copy and explicit rerun coverage (`bootstrap.skipped` non-empty, `bootstrap.created` empty). |
 | `test/setup-quiet-output.test.ts` | yes | Guards zero backticks across quiet `setup` stdout/stderr; unchanged regression guard. |
 | `test/skill-harness-init.test.ts` | yes | Pins Step 6 three-part hand-back, tracked-files reporting, and undo lines; updated for revised quiet and full undo lines while preserving existing hand-back and Workflow assertions. |
 | `test/quiet-install-copy.test.ts` | yes | Guards against banned terms in double-quoted questions across `harness-init`; unchanged regression guard. |
 | `test/skill-copies.test.ts` | yes | Guards byte parity between `templates/.agents/skills/**` and `.agents/skills/**`; unchanged regression guard. |
 | `test/known-forms.test.ts` | yes | Guards that `known-forms.json` matches `pnpm gen:known-forms` and retains prior forms; unchanged regression guard. |
-| `docs/adrs/adr-007-quiet-install-contract.md` | yes (`status: stable`) | `ADR-007` establishes that human-readable messages and skill text are outside the breaking CLI contract and governs append-only `known-forms.json` updates. |
+| `docs/adrs/adr-009-silent-score-contract.md` | yes (`status: stable`) | `ADR-009` establishes that human-readable messages and skill text are outside the breaking CLI contract and governs append-only `known-forms.json` updates. |
 
 ## Surface walk
 
@@ -88,7 +88,7 @@ Invariants preserved:
 
 ### 3. Template forms (`known-forms.json`)
 
-After updating `templates/.agents/skills/harness-init/SKILL.md` and mirroring it to `.agents/skills/harness-init/SKILL.md`, run `pnpm gen:known-forms` so `known-forms.json` appends the new full and quiet-mapped hashes while retaining all earlier forms (`ADR-007`).
+After updating `templates/.agents/skills/harness-init/SKILL.md` and mirroring it to `.agents/skills/harness-init/SKILL.md`, run `pnpm gen:known-forms` so `known-forms.json` appends the new full and quiet-mapped hashes while retaining all earlier forms (`ADR-009`).
 
 ## Requirements (obligation ↔ proof)
 
@@ -104,7 +104,7 @@ After updating `templates/.agents/skills/harness-init/SKILL.md` and mirroring it
 | ID | Obligation | Named proof | Evidence shape |
 |----|------------|--------------|------------------|
 | I1-R2.1 | Step 6 in `templates/.agents/skills/harness-init/SKILL.md` specifies the exact updated quiet-install undo line (manifest check for global skills, move docs out of `.wolven-harness/docs/`, delete `.wolven-harness/`, `.wolven-harness.json`, the harness symlinks, and the lines listed above) and full-install undo line (save local docs first, revert tracked files, delete untracked harness files), while preserving tracked-files reporting, pinned three-part hand-back phrases, `Nothing starts without a yes`, zero banned terms in double-quoted questions, and zero `lean` wording in Workflow (fixes `F1`, `F2`) | `proof-install-undo-line-iter1-init-undo-lines` | Updated assertions in `test/skill-harness-init.test.ts` + unchanged `test/quiet-install-copy.test.ts` |
-| I1-R2.2 | `.agents/skills/harness-init/SKILL.md` is byte-identical to `templates/.agents/skills/harness-init/SKILL.md`, and `known-forms.json` is regenerated append-only via `pnpm gen:known-forms` retaining all prior forms (`ADR-007`) | `proof-install-undo-line-iter1-template-sync-and-forms` | Existing `test/skill-copies.test.ts` and `test/known-forms.test.ts` passing |
+| I1-R2.2 | `.agents/skills/harness-init/SKILL.md` is byte-identical to `templates/.agents/skills/harness-init/SKILL.md`, and `known-forms.json` is regenerated append-only via `pnpm gen:known-forms` retaining all prior forms (`ADR-009`) | `proof-install-undo-line-iter1-template-sync-and-forms` | Existing `test/skill-copies.test.ts` and `test/known-forms.test.ts` passing |
 
 ### I1-R3 — Iteration 1 ship gates and finding closeout
 
@@ -121,7 +121,7 @@ After updating `templates/.agents/skills/harness-init/SKILL.md` and mirroring it
 | idempotency and retry | obligation ↔ proof | `I1-R1.2` / `proof-install-undo-line-iter1-quiet-summary-rerun-no-links` — on a setup rerun where bootstrap links already exist in `bootstrap.skipped` and `bootstrap.created` is empty, the undo line tells users to save `.wolven-harness/docs/` and delete "any harness links" so rerun links are not left dangling (`F1`) |
 | authorization | n/a | Unchanged surface: `src/setup/index.ts` and `src/uninstall/**` — copy-only delta to summary output and skill text; no permission, credential, or network boundary changes |
 | concurrency and ordering | obligation ↔ proof | `I1-R1.1` / `proof-install-undo-line-iter1-quiet-summary-with-links` and `I1-R1.2` / `proof-install-undo-line-iter1-quiet-summary-rerun-no-links` keep the undo notice as the sole and final entry of `summary.notes` so `src/setup/ui.ts` (unchanged) prints it last; `I1-R2.1` / `proof-install-undo-line-iter1-init-undo-lines` keeps the undo lines after the three Step 6 hand-back parts |
-| data lifecycle | obligation ↔ proof | `I1-R1.1`, `I1-R1.2`, and `I1-R2.1` (`proof-install-undo-line-iter1-quiet-summary-with-links`, `proof-install-undo-line-iter1-quiet-summary-rerun-no-links`, `proof-install-undo-line-iter1-init-undo-lines`) protect local-only docs under `.wolven-harness/docs/` (and local docs in full installs) and warn users to check the uninstall manifest for global skills before confirming (`F1`, `F2`); `I1-R2.2` (`proof-install-undo-line-iter1-template-sync-and-forms`) keeps `known-forms.json` append-only (`ADR-007`) |
+| data lifecycle | obligation ↔ proof | `I1-R1.1`, `I1-R1.2`, and `I1-R2.1` (`proof-install-undo-line-iter1-quiet-summary-with-links`, `proof-install-undo-line-iter1-quiet-summary-rerun-no-links`, `proof-install-undo-line-iter1-init-undo-lines`) protect local-only docs under `.wolven-harness/docs/` (and local docs in full installs) and warn users to check the uninstall manifest for global skills before confirming (`F1`, `F2`); `I1-R2.2` (`proof-install-undo-line-iter1-template-sync-and-forms`) keeps `known-forms.json` append-only (`ADR-009`) |
 | external-dependency failure | n/a | Unchanged surface: `src/setup/index.ts` and `src/uninstall/**` — no runtime dependency added and no network or subprocess call changed |
 | state transitions | obligation ↔ proof | `I1-R1.2` / `proof-install-undo-line-iter1-quiet-summary-rerun-no-links` covers the rerun state with existing links in `bootstrap.skipped` and empty `bootstrap.created`; `I1-R2.1` / `proof-install-undo-line-iter1-init-undo-lines` covers both quiet-install (including harness symlinks and the newly saved session note in `.wolven-harness/docs/`) and full-install end states |
 | observability | obligation ↔ proof | `I1-R1.1`–`I1-R1.2` (`proof-install-undo-line-iter1-quiet-summary-with-links`, `proof-install-undo-line-iter1-quiet-summary-rerun-no-links`) make the manifest check, doc preservation, and link cleanup visible at the end of `setup` output; `I1-R2.1` (`proof-install-undo-line-iter1-init-undo-lines`) makes the same guidance visible at the end of `harness-init`'s closing message |
@@ -182,7 +182,7 @@ None.
 
 ## ADR
 
-None needed this initiative. Under `ADR-007` (`docs/adrs/adr-007-quiet-install-contract.md`, `status: stable`), human-readable setup messages and template skill text are outside the breaking CLI contract, and `known-forms.json` already provides the append-only upgrade-drift mechanism.
+None needed this initiative. Under `ADR-009` (`docs/adrs/adr-009-silent-score-contract.md`, `status: stable`), human-readable setup messages and template skill text are outside the breaking CLI contract, and `known-forms.json` already provides the append-only upgrade-drift mechanism.
 
 ## Section checklist
 

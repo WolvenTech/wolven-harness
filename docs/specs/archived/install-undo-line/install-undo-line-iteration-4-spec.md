@@ -20,7 +20,7 @@ status: deprecated
 | `src/uninstall/discover.ts` | yes | Lines 310–320 slate every entry of the harness folder except `docs/`, so edited rules under `.agents/rules/` go too. Unchanged. |
 | `src/setup/summary.ts` | yes | `QUIET_UNDO_LINE` says `copy any skill you edited`. Changes to name rules too. |
 | `templates/.agents/skills/harness-init/SKILL.md`, `.agents/skills/harness-init/SKILL.md` | yes | Step 6 quiet line carries the same phrase. Both change; the copies stay byte-identical. |
-| `known-forms.json` | yes | Append-only template hashes (`ADR-007`). Regenerated. |
+| `known-forms.json` | yes | Append-only template hashes (`ADR-009`). Regenerated. |
 | `test/setup-quiet-install.test.ts`, `test/skill-harness-init.test.ts` | yes | Pin the undo strings. Updated; the setup test file gains a guide check. |
 
 ## Surface walk
@@ -50,7 +50,7 @@ Replace `copy any skill you edited before you confirm` with `copy any skill or r
 |----|------------|--------------|------------------|
 | I4-R1.1 | The guide's "Remove it by hand" steps open by reading `harnessHome` from `.wolven-harness.json` before naming any file to remove, and its uninstall paragraph says to copy changed skills and rules (fixes `F6`, `F7`) | `proof-install-undo-line-iter4-guide` | New test in `test/setup-quiet-install.test.ts` reading `site/install.md` |
 | I4-R1.2 | `QUIET_UNDO_LINE` and the Step 6 quiet line say `copy any skill or rule you edited before you confirm`, with the setup line still free of backticks and `linked`/`home` wording (fixes `F7`) | `proof-install-undo-line-iter4-rules-copy` | Updated tests in `test/setup-quiet-install.test.ts` and `test/skill-harness-init.test.ts` |
-| I4-R1.3 | The two `SKILL.md` copies are byte-identical and `known-forms.json` is regenerated append-only (`ADR-007`) | `proof-install-undo-line-iter4-template-sync-and-forms` | `test/skill-copies.test.ts` and `test/known-forms.test.ts` |
+| I4-R1.3 | The two `SKILL.md` copies are byte-identical and `known-forms.json` is regenerated append-only (`ADR-009`) | `proof-install-undo-line-iter4-template-sync-and-forms` | `test/skill-copies.test.ts` and `test/known-forms.test.ts` |
 | I4-R2.1 | `pnpm build`, `pnpm test`, `pnpm lint`, `pnpm validate`, `pnpm comments`, and `pnpm score` all exit 0, with `F6` and `F7` marked fixed | `proof-install-undo-line-iter4-gates-pass` | Command output at the Wave 1 ship gate |
 
 ## Nine-dimension landings
@@ -110,7 +110,7 @@ None.
 
 ## ADR
 
-None needed. Under `ADR-007` (`docs/adrs/adr-007-quiet-install-contract.md`, `status: stable`), setup messages and skill text are outside the breaking CLI contract.
+None needed. Under `ADR-009` (`docs/adrs/adr-009-silent-score-contract.md`, `status: stable`), setup messages and skill text are outside the breaking CLI contract.
 
 ## Section checklist
 

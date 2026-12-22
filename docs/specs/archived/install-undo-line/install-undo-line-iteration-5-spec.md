@@ -20,7 +20,7 @@ status: deprecated
 | `site/install.md` | yes | The uninstall paragraph does not say when to cancel, and "Remove it by hand" step 5 removes the whole harness folder. Both change. |
 | `src/setup/summary.ts` | yes | `QUIET_UNDO_LINE` gains the cancel clause. |
 | `templates/.agents/skills/harness-init/SKILL.md`, `.agents/skills/harness-init/SKILL.md` | yes | The Step 6 quiet line gains the same clause. The copies stay byte-identical. |
-| `known-forms.json` | yes | Append-only template hashes (`ADR-007`). Regenerated. |
+| `known-forms.json` | yes | Append-only template hashes (`ADR-009`). Regenerated. |
 | `test/setup-quiet-install.test.ts`, `test/skill-harness-init.test.ts` | yes | Pin both lines. Updated, with one new guide test. |
 
 ## Surface walk
@@ -49,7 +49,7 @@ status: deprecated
 |----|------------|--------------|------------------|
 | I5-R1.1 | Both undo lines hold the cancel clause, and the setup line stays free of backticks and `linked`/`home` wording (fixes `F8`) | `proof-install-undo-line-iter5-cancel-copy` | Updated pins in `test/setup-quiet-install.test.ts` and `test/skill-harness-init.test.ts` |
 | I5-R1.2 | The guide's uninstall paragraph says when to cancel, and step 5 keeps project files in a shared harness folder (fixes `F8`) | `proof-install-undo-line-iter5-shared-folder-guide` | New test in `test/setup-quiet-install.test.ts` reading `site/install.md` |
-| I5-R1.3 | The two `SKILL.md` copies are byte-identical and `known-forms.json` is regenerated append-only (`ADR-007`) | `proof-install-undo-line-iter5-template-sync-and-forms` | `test/skill-copies.test.ts` and `test/known-forms.test.ts` |
+| I5-R1.3 | The two `SKILL.md` copies are byte-identical and `known-forms.json` is regenerated append-only (`ADR-009`) | `proof-install-undo-line-iter5-template-sync-and-forms` | `test/skill-copies.test.ts` and `test/known-forms.test.ts` |
 | I5-R2.1 | The six repo gates and `pnpm docs:build` exit 0, with `F8` marked fixed | `proof-install-undo-line-iter5-gates-pass` | Command output at the Wave 1 ship gate |
 
 ## Nine-dimension landings
@@ -106,7 +106,7 @@ None.
 
 ## ADR
 
-None needed. Under `ADR-007` (`docs/adrs/adr-007-quiet-install-contract.md`, `status: stable`), setup messages and skill text are outside the breaking CLI contract.
+None needed. Under `ADR-009` (`docs/adrs/adr-009-silent-score-contract.md`, `status: stable`), setup messages and skill text are outside the breaking CLI contract.
 
 ## Section checklist
 
