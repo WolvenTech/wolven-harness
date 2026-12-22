@@ -80,7 +80,7 @@ wolven-harness doctor [--dir <path>]
 | `doctor-drift-edited` | warning | An installed file differs from every recognized template form. |
 | `doctor-drift-stale` | warning | An installed file matches an earlier recognized template form. |
 | `doctor-drift-missing` | warning | An expected installed file is missing. |
-| `doctor-secrets` | warning | Git does not ignore an env file. The check goes by the file name and does not search file contents for keys; use a secret scanner for that. |
+| `doctor-secrets` | warning | Git does not ignore an env file; only `.env.example` is exempt. The check goes by the file name and does not search file contents for keys; use a secret scanner for that. |
 
 Just before its last line, `doctor` prints how mature the harness is:
 
@@ -88,7 +88,7 @@ Just before its last line, `doctor` prints how mature the harness is:
 score: L<n> <Name> (<pct>%), next: <gap>
 ```
 
-The line never changes the counts or the exit code. `, next: <gap>` is left out when nothing is missing, and the whole line is left out on a config error or when Git cannot list the files. Each level also needs every level below it. A tool counts in CI only when a step runs it as a command, and an empty script earns nothing. Only direct commands are recognised, so tests run through a wrapper such as `bash -c` or `docker run`, or through a `uses:` action, are not counted.
+The line never changes the counts or the exit code. `, next: <gap>` is left out when nothing is missing, and the whole line is left out on a config error or when Git cannot list the files. Each level also needs every level below it. The score checks that a pipeline and hooks exist, not what they run. An empty script earns nothing. Hooks are read from `.claude/settings.json`, `.claude/settings.local.json` and `.cursor/hooks.json` in the open folder, so only Claude Code and Cursor hook files count. A pipeline is recognised as `.github/workflows/*.yml` or `*.yaml`, `.gitlab-ci.yml`, `.circleci/config.yml`, `bitbucket-pipelines.yml`, `azure-pipelines.yml` or `.yaml`, or `Jenkinsfile`, at the top of the project.
 
 | Level | Name | Needs |
 | --- | --- | --- |

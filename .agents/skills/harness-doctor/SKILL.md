@@ -48,8 +48,9 @@ current folder. Keep the whole output; the last line is the baseline.
   `.wolven-harness.json`: run `wolven-harness setup` here (or fix the named
   key), then rerun. Repair nothing else until the config reads.
 - The `score:` line rates the harness from L0 (Unharnessed) through Documented,
-  Guided and Sensing to L4 (Self-correcting). It never changes the result;
-  mention its next gap only when the Human asks.
+  Guided and Sensing to L4 (Self-correcting). It checks that a CI pipeline
+  and hooks exist, not what they run. It never changes the result; mention its
+  next gap only when the Human asks.
 
 ### 2. Propose one fix
 

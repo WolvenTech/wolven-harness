@@ -6,8 +6,10 @@ import { PassThrough } from 'node:stream';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { readSafe } from '../src/doctor/files.js';
 import { runDoctor } from '../src/doctor/index.js';
-import { runSecretChecks } from '../src/doctor/secrets.js';
+import { isEnvFile, runSecretChecks } from '../src/doctor/secrets.js';
+import { isSecretPath } from '../templates/.agents/hooks/secret-paths.mjs';
 import { makeRepo, run } from './helpers/fixture.js';
 
 const CONFIG = { version: 1, gitHost: 'gh', runtimes: ['claude'] };
@@ -74,7 +76,7 @@ test('proof-silent-score-line: a complete project scores 100% with no gap, just 
 });
 
 test('proof-silent-score-line: an empty project is L0 and names the first context gap', async () => {
-  assert.equal(await score({}), 'score: L0 Unharnessed (5%), next: no agent instructions file such as AGENTS.md');
+  assert.equal(await score({}), 'score: L0 Unharnessed (6%), next: no agent instructions file such as AGENTS.md');
 });
 
 test('proof-silent-score-line: Documented needs 40% of context', async () => {
@@ -105,17 +107,17 @@ test('proof-silent-score-line: Sensing needs 60% of sensors and 50% of CI', asyn
   const short = await score(sensors({ test: 'x', lint: 'x' }));
   const noTests = await score({ ...without('test/a.test.js'), 'package.json': '{"scripts":{"test":"x","lint":"x"}}' });
   const exact = await score(sensors({ test: 'x', typecheck: 'x' }));
-  const thinCi = await score({ ...COMPLETE, '.github/workflows/ci.yml': 'steps:\n  # - run: npm test\n' });
+  const noCi = await score(without('.github/workflows/ci.yml'));
 
   assert.match(short ?? '', /^score: L4 /);
   assert.match(noTests ?? '', /^score: L2 .*next: no type checker configured$/);
   assert.match(exact ?? '', /^score: L4 /);
-  assert.match(thinCi ?? '', /^score: L2 .*next: no test command found in CI$/);
+  assert.match(noCi ?? '', /^score: L2 .*next: no CI pipeline$/);
 });
 
 test('proof-silent-score-line: Self-correcting needs 70% of hooks and 80% in total', async () => {
   const thinHooks = await score(without('h/guard.mjs', '.claude/settings.json'));
-  const missingScript = await score(without('h/guard.mjs'));
+  const noScript = await score(without('h/guard.mjs'));
   const lowTotal = await score({
     ...without(
       '.agents/skills/adr/SKILL.md',
@@ -129,7 +131,7 @@ test('proof-silent-score-line: Self-correcting needs 70% of hooks and 80% in tot
   });
 
   assert.match(thinHooks ?? '', /^score: L3 Sensing .*next: no agent hooks config$/);
-  assert.match(missingScript ?? '', /^score: L4 /);
+  assert.match(noScript ?? '', /^score: L4 /);
   assert.match(lowTotal ?? '', /^score: L3 Sensing \(\d+%\), next: no skill in \.agents\/skills$/);
 });
 
@@ -238,7 +240,7 @@ test('proof-silent-score-secrets: env files are judged by name from the git list
   const result = await doctor(dir);
   const files = [...result.stdout.matchAll(/^warn \[doctor-secrets\] (\S+)/gm)].map(([, file]) => file);
 
-  assert.deepEqual(files.sort(), ['.env', '.env.untracked', 'app/.env.local']);
+  assert.deepEqual(files.sort(), ['.env', '.env.local.sample', '.env.untracked', 'app/.env.local']);
   assert.equal(result.code, 0);
   assert.match(result.stdout, /\ndoctor: ok\n$/);
 });
@@ -308,93 +310,6 @@ test('proof-silent-score-line: files deleted from the working tree do not count,
   assert.match(linked, /^warn \[doctor-secrets\] \.env is an env file/m);
 });
 
-/** The points a complete project loses when `file` is its pipeline, as a percent left. */
-async function ciPercent(file: string, text: string): Promise<number> {
-  const line = await score({ ...COMPLETE, '.github/workflows/ci.yml': 'on: push\n', [file]: text });
-  return Number(/\((\d+)%\)/.exec(line ?? '')?.[1]);
-}
-
-test('proof-silent-score-line: CI signals come from executed commands, not from names or comments', async () => {
-  const github = '.github/workflows/ci.yml';
-  const quiet = [
-    [github, 'name: Run pytest and lint\njobs:\n  test:\n    name: npm test\n    steps:\n      - run: echo hello\n'],
-    [github, 'jobs:\n  lint:\n    steps:\n      - run: |\n          # npm test && npm run lint\n          echo hi\n'],
-    [github, 'run: "npm test && eslint\n'],
-    [
-      github,
-      `a: &a [x,x,x,x,x,x,x,x,x]\n${'bcdefg'
-        .split('')
-        .map((k, i) => `${k}: &${k} [${Array(9).fill(`*${'abcdef'[i]}`)}]`)
-        .join('\n')}\nrun: npm test\n`,
-    ],
-    [github, 'run: &a [*a]\nx: &b\n  y: *b\n'],
-    [
-      'Jenkinsfile',
-      "stage('npm test and lint') {\n  // sh 'npm test'\n  /* sh 'eslint .' */\n  echo \"sh 'npm test'\"\n  sh 'echo hello'\n}\n",
-    ],
-  ];
-  for (const [file, text] of quiet) assert.equal(await ciPercent(file ?? '', text ?? ''), 90, text);
-
-  const running = [
-    [github, 'jobs:\n  a:\n    steps:\n      - run: npm test\n      - run: npm run lint\n'],
-    ['.circleci/config.yml', 'steps:\n  - run:\n      name: x\n      command: npm test && eslint .\n'],
-    ['.gitlab-ci.yml', 'spec:\n  inputs: {}\n---\njob:\n  before_script: npm test\n  script:\n    - eslint .\n'],
-    ['.gitlab-ci.yml', '.a: &a [npm test]\njob:\n  script:\n    - *a\n    - eslint .\n'],
-    ['azure-pipelines.yml', 'steps:\n  - bash: npm test\n  - pwsh: eslint .\n'],
-    ['Jenkinsfile', "sh '''\n  npm test\n'''\nsh(script: \"eslint .\", returnStdout: true)\n"],
-    ['Jenkinsfile', 'bat label: \'x\', script: \'npm test\'\npowershell("""eslint .""")\n'],
-  ];
-  for (const [file, text] of running) assert.equal(await ciPercent(file ?? '', text ?? ''), 100, text);
-});
-
-test('proof-silent-score-line: CI counts a tool only where it is the command invoked', async () => {
-  const dir = await repo(COMPLETE);
-  const percent = async (script: string) => {
-    const block = script.replaceAll('\n', '\n      ');
-    await writeFile(path.join(dir, '.github/workflows/ci.yml'), `steps:\n  - run: |\n      ${block}\n`);
-    return Number(/\((\d+)%\)/.exec((await doctor(dir)).stdout)?.[1]);
-  };
-  const tests = [
-    'npm test',
-    'npm run test',
-    'CI=1 NODE_ENV="a b" pnpm test',
-    'pnpm --filter x test',
-    'npm -w x run test:unit',
-    'yarn test',
-    'bunx vitest run',
-    'npx --yes jest',
-    'pnpm exec vitest',
-    'pnpm dlx jest',
-    'uv run pytest',
-    'poetry run pytest -q',
-    'python -m pytest',
-    'node --import tsx --test',
-    'make test',
-    'cargo test',
-    './gradlew test',
-    'cd app && npm test',
-    'false || npm test',
-    'npm ci; npm test',
-    'npm ci\nnpm test',
-    'npm \\\ntest',
-  ];
-  const statics = ['pnpm lint', 'pnpm run lint', 'tsc --noEmit', 'ruff check .', 'cargo clippy', 'make build lint'];
-  const neither = [
-    'echo npm test eslint .',
-    'echo "npm test && eslint ."',
-    "echo 'pytest; pnpm lint'",
-    'echo hi # && npm test',
-    'cat <<EOF\nnpm test\neslint .\nEOF',
-    'npm install eslint vitest',
-    'pip install pytest ruff',
-    'test -f eslint',
-  ];
-
-  for (const script of tests) assert.equal(await percent(script), 95, script);
-  for (const script of statics) assert.equal(await percent(script), 94, script);
-  for (const script of neither) assert.equal(await percent(script), 90, script);
-});
-
 test('proof-silent-score-line: an empty or blank script earns nothing', async () => {
   const scored = (value: string) => {
     const scripts = { test: value, lint: value, typecheck: value, format: value };
@@ -411,26 +326,6 @@ function hookScore(handler: object, files: Record<string, string> = {}) {
   const settings = JSON.stringify({ hooks: { PreToolUse: [{ hooks: [handler] }], Stop: [{ hooks: [handler] }] } });
   return score({ ...COMPLETE, ...files, '.claude/settings.json': settings });
 }
-
-test('proof-silent-score-line: quoted and escaped hook script paths are read whole', async () => {
-  const script = 'scripts/equipe ação/guard.mjs';
-  const commands = [
-    `node "./${script}" || exit 2`,
-    `node '${script}'`,
-    'node scripts/equipe\\ ação/guard.mjs;true',
-    `node "\${CLAUDE_PROJECT_DIR}/${script}"`,
-    `bash -c 'node "${script}"'`,
-    `node "$CLAUDE_PROJECT_DIR"/"${script}"`,
-  ];
-
-  for (const command of commands) {
-    const present = await hookScore({ type: 'command', command }, { [script]: '' });
-    const missing = await hookScore({ type: 'command', command });
-    assert.equal(present, 'score: L4 Self-correcting (100%)', command);
-    assert.match(missing ?? '', /next: a hook script that is missing$/, command);
-  }
-  assert.equal(await hookScore({ command: '~/a.sh; $HOME/b.sh' }), 'score: L4 Self-correcting (100%)');
-});
 
 test('proof-silent-score-line: a hook handler counts only with its required field', async () => {
   const valid = [
@@ -463,91 +358,6 @@ test('proof-silent-score-secrets: the default CLI run warns about an env file an
   assert.match(result.stdout, /^warn \[doctor-secrets\] \.env\.\[redacted\] is an env file/m);
   assert.ok(!result.stdout.includes(GITHUB_TOKEN));
   assert.ok(!result.stderr.includes(GITHUB_TOKEN));
-});
-
-test('proof-silent-score-line: a hook script is checked only where the path is certain', async () => {
-  const missing = [
-    './gone.sh',
-    'FOO=1 h/gone.sh --fix',
-    'node h/gone.mjs',
-    'node --import tsx h/gone.ts',
-    'sudo ./gone.sh',
-    'bash -e h/gone.sh',
-    'python3 h/gone.py src/a.py',
-    'sh -c "h/gone.sh"',
-    'true && h/gone.sh; cd h',
-  ];
-  const unchecked = [
-    'npx prettier --write "src/**/*.ts"',
-    '[[ "$f" == *.py ]] && ruff format "$f"',
-    'cd .claude/hooks && ./a.sh',
-    'pushd h; node a.js',
-    'npx eslint --ext .ts src',
-    'ruff format gone.py',
-    'node h/guard.mjs gone.js',
-    'node -e gone.js',
-    'python -m gone.py',
-    'node h/*.mjs',
-    'bash "$HOOKS/gone.sh"',
-    '$(git rev-parse --show-toplevel)/gone.sh',
-    'cat <<EOF\n./gone.sh\nEOF',
-  ];
-
-  for (const command of missing) {
-    assert.match((await hookScore({ command })) ?? '', /next: a hook script that is missing$/, command);
-  }
-  for (const command of unchecked) assert.match((await hookScore({ command })) ?? '', /\(100%\)$/, command);
-});
-
-test('proof-silent-score-line: CI looks through leading words and direct runners only', async () => {
-  const run = (script: string) => `job:\n  script: ${JSON.stringify(script)}\n`;
-  const counted = [
-    'npm run -w web test',
-    'if true; then npm test; fi',
-    'for a in b; do sudo npm test; done',
-    'false || { time env CI=1 npm test; }',
-    'if npm test; then :; else exit 1; fi',
-    'npx jest@29',
-    './mvnw -B verify',
-    'mvn -q test',
-    'turbo run test',
-    'bundle exec rspec',
-  ];
-  const ignored = [
-    'bash -c "npm test"',
-    'docker run x npm test',
-    'mvn verify -DskipTests',
-    'turbo run build --filter test',
-    `${'npx '.repeat(20000)}jest`,
-    'cat <<EOF\nnpm test',
-  ];
-
-  for (const script of counted) assert.equal(await ciPercent('.gitlab-ci.yml', run(script)), 95, script);
-  for (const script of ignored) {
-    assert.equal(await ciPercent('.gitlab-ci.yml', run(script)), 90, script.slice(0, 40));
-  }
-});
-
-test('proof-silent-score-line: CI settings and inputs are not commands', async () => {
-  const steps = '  - run: echo hi\n';
-  const quiet = [
-    `env:\n  run: npm test\nsteps:\n${steps}`,
-    `jobs:\n  a:\n    env:\n      script: npm test\n    steps:\n${steps}`,
-    'steps:\n  - uses: x/y@v1\n    with:\n      command: npm test\n',
-    'variables:\n  script: npm test\njob:\n  script: echo hi\n',
-    `${'#'.repeat(101 * 1024)}\nsteps:\n  - run: npm test\n`,
-  ];
-
-  for (const text of quiet) assert.equal(await ciPercent('.github/workflows/ci.yml', text), 90, text.slice(0, 80));
-});
-
-test('proof-silent-score-line: a 1 MB hostile Jenkinsfile is scored in under 2 seconds', async () => {
-  const dir = await repo({ ...COMPLETE, Jenkinsfile: '"\\'.repeat(512 * 1024) });
-  const started = performance.now();
-  const { stdout } = await doctor(dir);
-
-  assert.match(stdout, /^score: /m);
-  assert.ok(performance.now() - started < 2000);
 });
 
 test('proof-silent-score-line: each listed lockfile and test file name counts', async () => {
@@ -585,4 +395,188 @@ test('proof-silent-score-secrets: a rule linked to a key file or into .ssh is ne
 
     assert.match((await doctor(dir)).stdout, /next: no standing rule in \.agents\/rules$/m, `${link} -> ${to}`);
   }
+});
+
+test('proof-silent-score-line: a pipeline earns its points by name, however large and whatever it holds', async () => {
+  const names = [
+    '.github/workflows/a.yaml',
+    '.gitlab-ci.yml',
+    '.circleci/config.yml',
+    'bitbucket-pipelines.yml',
+    'azure-pipelines.yml',
+    'Jenkinsfile',
+  ];
+  const base = without('.github/workflows/ci.yml');
+
+  for (const name of names) {
+    const line = await score({ ...base, [name]: 'x'.repeat(2 * 1024 * 1024) });
+    assert.equal(line, 'score: L4 Self-correcting (100%)', name);
+  }
+});
+
+test('proof-silent-score-secrets: a secret-shaped name with a newline is never opened', async () => {
+  const links = [
+    ['.agents/rules/.env.\n.md', 'local.txt'],
+    ['.agents/rules/a.md', '.env.local\nbackup'],
+  ];
+
+  for (const [name = '', target = ''] of links) {
+    const dir = await repo({ 'AGENTS.md': AGENTS, [target]: 'Rule.\n' });
+    await mkdir(path.join(dir, '.agents/rules'), { recursive: true });
+    await symlink(path.join(dir, target), path.join(dir, name));
+
+    assert.match((await doctor(dir)).stdout, /next: no standing rule in \.agents\/rules$/m, JSON.stringify(name));
+  }
+});
+
+test('proof-silent-score-secrets: a directory at a tracked path is not a listed file', async () => {
+  const dir = await repo({ '.env': '' });
+  await promisify(execFile)('git', ['add', '-f', '.env'], { cwd: dir });
+  await rm(path.join(dir, '.env'));
+  await mkdir(path.join(dir, '.env'));
+
+  assert.doesNotMatch((await doctor(dir)).stdout, /doctor-secrets/);
+});
+
+test('proof-silent-score-secrets: only the example name the shipped secret guard allows is exempt', () => {
+  const names = ['.env.example', '.ENV.EXAMPLE', '.env.production.defaults', '.env.sample', '.env.local.example'];
+
+  for (const name of names) assert.equal(isEnvFile(name), isSecretPath(name), name);
+});
+
+test('proof-silent-score-line: a Makefile target counts only with a prerequisite or a recipe line', async () => {
+  const base = without('package.json');
+  const line = async (makefile: string) => (await score({ ...base, Makefile: makefile })) ?? '';
+  const empty = ['test:\n', 'test: # later\n\nlint:\n\ttrue\n', 'test:\n\t# later\n\n'];
+  const real = ['test: unit\n', 'test:\n\n# why\n\t# note\n\tgo test\n', 'test::\r\n\tgo test\r\n'];
+
+  for (const makefile of empty) assert.match(await line(makefile), /next: no script runs the tests$/, makefile);
+  for (const makefile of real) assert.doesNotMatch(await line(makefile), /no script runs the tests/, makefile);
+});
+
+/** Each `.env` warning's path, sorted. */
+function envWarnings(stdout: string): string[] {
+  return [...stdout.matchAll(/^warn \[doctor-secrets\] (\S+)/gm)].map(([, file = '']) => file).sort();
+}
+
+const git = (cwd: string) => promisify(execFile)('git', ['init', '-q'], { cwd });
+
+test('proof-silent-score-secrets: env files are found in the open folder, the project and the harness home', async () => {
+  const config = { ...CONFIG, layout: 'linked', harnessHome: '../harness', codeRepo: '../client' };
+  const base = await makeRepo({
+    'open/.wolven-harness.json': JSON.stringify(config),
+    'open/.env': '',
+    'client/.env': '',
+    'harness/.env': '',
+  });
+  const open = path.join(base, 'open');
+  await git(open);
+  await git(path.join(base, 'client'));
+
+  const unlisted = await doctor(open);
+  await git(path.join(base, 'harness'));
+  const listed = await doctor(open);
+
+  assert.deepEqual(envWarnings(unlisted.stdout), ['../client/.env', '.env']);
+  assert.equal(unlisted.code, 0);
+  assert.deepEqual(envWarnings(listed.stdout), ['../client/.env', '../harness/.env', '.env']);
+});
+
+test('proof-silent-score-secrets: nested folders report an env file once, with the path from the open folder', async () => {
+  const dir = await repo({ '.env': '', 'client/.env': '' }, { ...CONFIG, codeRepo: 'client' });
+
+  assert.deepEqual(envWarnings((await doctor(dir)).stdout), ['.env', 'client/.env']);
+});
+
+/** The percent of a repository's score line. */
+async function percent(files: Record<string, string>, config: object = CONFIG): Promise<number> {
+  const { stdout } = await doctor(await repo(files, config));
+  return Number(/^score: [^(]+\((\d+)%\)/m.exec(stdout)?.[1]);
+}
+
+test('proof-silent-score-line: an env file in the open folder or the harness home costs the hygiene points', async () => {
+  const client = Object.fromEntries(Object.entries(COMPLETE).map(([name, text]) => [`client/${name}`, text]));
+  const open = { ...client, ...CONTEXT, ...HOOKS, '.agents/skills/adr/SKILL.md': SKILL, '.env': '' };
+  assert.equal(await percent(open, { ...CONFIG, codeRepo: 'client' }), 93);
+
+  const home = { '.agents/rules/a.md': 'Rule.\n', '.agents/skills/adr/SKILL.md': SKILL };
+  const linked = { ...without('.agents/rules/a.md', '.agents/skills/adr/SKILL.md'), '.gitignore': 'home/\n' };
+  const dir = await repo(linked, { ...CONFIG, layout: 'linked', harnessHome: 'home' });
+  for (const [name, text] of Object.entries({ ...home, '.env': '' })) {
+    await mkdir(path.dirname(path.join(dir, 'home', name)), { recursive: true });
+    await writeFile(path.join(dir, 'home', name), text);
+  }
+  await git(path.join(dir, 'home'));
+
+  const { stdout } = await doctor(dir);
+
+  assert.deepEqual(envWarnings(stdout), ['home/.env']);
+  assert.match(stdout, /^score: [^(]+\(93%\), next: an env file/m);
+});
+
+test('proof-silent-score-line: points and limits hold at their boundaries', async () => {
+  const pkg = (value: object, bom = '') => ({ 'package.json': `${bom}${JSON.stringify(value)}` });
+  const agents = (headings: number, lines: number) => ({
+    'AGENTS.md': `${'# h\n\n'.repeat(headings)}${'x\n\n'.repeat(lines - headings)}`,
+  });
+  const rule = (lines: number) => ({ '.agents/rules/a.md': 'r\n'.repeat(lines) });
+  const skill = (fields: string, eol = '\n') => ({
+    '.agents/skills/adr/SKILL.md': ['---', ...fields.split('|'), '---', ''].join(eol),
+  });
+  const description = (length: number) => `description: ${'d'.repeat(length)}`;
+  const complete = (changes: Record<string, string>) => ({ ...COMPLETE, ...changes });
+  const noTestFile = without('test/a.test.js');
+  const { test: _test, ...untested } = SCRIPTS;
+  const { lint: _lint, ...unlinted } = SCRIPTS;
+  const { format: _format, ...unformatted } = SCRIPTS;
+
+  const cases: [string, Record<string, string>, number][] = [
+    ['CI is 4 points', without('.github/workflows/ci.yml'), 93],
+    ['lockfile is 3 points', without('package-lock.json'), 95],
+    ['test files are 2 points', noTestFile, 96],
+    ['19 lines', complete(agents(2, 19)), 95],
+    ['20 lines', complete(agents(2, 20)), 100],
+    ['1 heading', complete(agents(1, 20)), 95],
+    ['500 rule lines', complete(rule(500)), 100],
+    ['501 rule lines', complete(rule(501)), 96],
+    ['39 characters', complete(skill(`name: a|${description(39)}`)), 96],
+    ['40 characters', complete(skill(`name: a|${description(40)}`)), 100],
+    ['no skill name', complete(skill(description(40))), 95],
+    ['CRLF frontmatter', complete(skill(`name: a|${description(40)}`, '\r\n')), 100],
+    ['npm placeholder test', complete(pkg({ scripts: { ...SCRIPTS, test: 'echo "no test specified"' } })), 90],
+    ['Makefile assignment', complete({ ...pkg({ scripts: untested }), Makefile: 'test := x\n' }), 90],
+    ['linter dependency', complete(pkg({ scripts: unlinted, devDependencies: { eslint: '1' } })), 100],
+    ['prettier key', complete(pkg({ scripts: unformatted, prettier: {} })), 100],
+    ['prettier null', complete(pkg({ scripts: unformatted, prettier: null })), 95],
+    ['prettier false', complete(pkg({ scripts: unformatted, prettier: false })), 95],
+    ['byte-order mark', complete(pkg({ scripts: SCRIPTS }, '\uFEFF')), 100],
+    ['azure .yaml', { ...without('.github/workflows/ci.yml'), 'azure-pipelines.yaml': '' }, 100],
+    ['node_modules', { ...noTestFile, 'node_modules/x/a.test.js': '' }, 96],
+    ['vendor', { ...noTestFile, 'vendor/x/a.test.js': '' }, 96],
+    ['.agents', { ...noTestFile, '.agents/x/a.test.js': '' }, 96],
+  ];
+
+  for (const [label, files, expected] of cases) assert.equal(await percent(files), expected, label);
+});
+
+test('proof-silent-score-line: feedback without blocking meets no L4 hooks gate', async () => {
+  const hooks = { PostToolUse: [{ hooks: [{ type: 'command', command: 'true' }] }] };
+
+  assert.match((await score({ ...COMPLETE, '.claude/settings.json': JSON.stringify({ hooks }) })) ?? '', /^score: L3 /);
+});
+
+test('proof-silent-score-line: the harness-home AGENTS.md is an instructions file', async () => {
+  const { 'AGENTS.md': agents = '', ...rest } = COMPLETE;
+  const moved = Object.entries(rest).map(([name, text]) => [name.replace(/^\.agents\//, 'home/.agents/'), text]);
+  const config = { ...CONFIG, layout: 'linked', harnessHome: 'home' };
+
+  assert.equal(await percent({ ...Object.fromEntries(moved), 'home/AGENTS.md': agents }, config), 100);
+});
+
+test('proof-silent-score-secrets: credential files are never read, whatever their case', async () => {
+  const names = ['.npmrc', '.aws/credentials', 'a/.ENV', 'b/.Env.Local', 'ID_RSA', 'SERVER.PEM', '.NETRC'];
+  const dir = await makeRepo(Object.fromEntries([...names, 'plain.txt'].map((name) => [name, 'x'])));
+
+  for (const name of names) assert.equal(await readSafe(path.join(dir, name)), undefined, name);
+  assert.equal(await readSafe(path.join(dir, 'plain.txt')), 'x');
 });

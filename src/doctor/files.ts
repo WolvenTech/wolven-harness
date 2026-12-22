@@ -12,7 +12,7 @@ export function projectRoot(ctx: DoctorContext): string {
   return ctx.config.codeRepo === undefined ? ctx.root : path.resolve(ctx.root, ctx.config.codeRepo);
 }
 
-const listings = new WeakMap<DoctorContext, Promise<string[] | undefined>>();
+const listings = new WeakMap<DoctorContext, Map<string, Promise<string[] | undefined>>>();
 
 /** The listed files still in the working tree, links included, without opening any. */
 async function presentFiles(cwd: string, files: string[]): Promise<string[]> {
@@ -23,7 +23,7 @@ async function presentFiles(cwd: string, files: string[]): Promise<string[]> {
     const found = await Promise.all(
       batch.map((file) =>
         lstat(path.join(cwd, file)).then(
-          () => true,
+          (info) => info.isFile() || info.isSymbolicLink(),
           () => false,
         ),
       ),
@@ -43,14 +43,17 @@ async function listFiles(cwd: string): Promise<string[] | undefined> {
   }
 }
 
-/** Tracked and unignored files of the project, listed once per run; `undefined` when git cannot list them. */
-export function projectFiles(ctx: DoctorContext): Promise<string[] | undefined> {
-  let listing = listings.get(ctx);
-  if (listing === undefined) {
-    listing = listFiles(projectRoot(ctx));
-    listings.set(ctx, listing);
-  }
+/** Tracked and unignored files of `folder`, listed once per run; `undefined` when git cannot list them. */
+export function folderFiles(ctx: DoctorContext, folder: string): Promise<string[] | undefined> {
+  const cached = listings.get(ctx) ?? new Map<string, Promise<string[] | undefined>>();
+  listings.set(ctx, cached);
+  const listing = cached.get(folder) ?? listFiles(folder);
+  cached.set(folder, listing);
   return listing;
+}
+
+export function projectFiles(ctx: DoctorContext): Promise<string[] | undefined> {
+  return folderFiles(ctx, projectRoot(ctx));
 }
 
 /** True when a path names a file that may hold credentials, so it must not be opened. */
@@ -58,7 +61,7 @@ function isSecretShaped(file: string): boolean {
   const segments = file.toLowerCase().split(path.sep);
   const base = segments.at(-1) ?? '';
   return (
-    /^(\.env.*|\.npmrc|\.netrc|id_rsa.*|id_ed25519.*|.*\.(pem|key|p12|pfx|keystore))$/.test(base) ||
+    /^(\.env.*|\.npmrc|\.netrc|id_rsa.*|id_ed25519.*|.*\.(pem|key|p12|pfx|keystore))$/s.test(base) ||
     segments.includes('.ssh') ||
     segments.includes('.aws') ||
     segments.some((segment, i) => segment === '.config' && segments[i + 1] === 'gcloud')
@@ -66,7 +69,7 @@ function isSecretShaped(file: string): boolean {
 }
 
 /** The resolved path of a file that is safe to open: regular, within the text limit, secret-shaped by neither name. */
-export async function safeRealPath(file: string): Promise<string | undefined> {
+async function safeRealPath(file: string): Promise<string | undefined> {
   try {
     const real = await realpath(file);
     if (isSecretShaped(file) || isSecretShaped(real)) return undefined;
