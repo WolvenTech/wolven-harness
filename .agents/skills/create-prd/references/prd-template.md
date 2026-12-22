@@ -12,11 +12,11 @@ status: draft
 - **Who:** <the users who hurt>
 - **Pain:** <what is wrong or missing today>
 - **Why now:** <why this matters at this moment>
-- **Evidence:** <links, data, or "none — assumption">
+- **Evidence:** <links, data, or "none, assumption">
 
 ## Goals
 
-- <goal> — success signal: <how you would observe it working>
+- <goal>. Success signal: <how you would observe it working>
 
 **Non-goals**
 
@@ -56,7 +56,7 @@ Traces to goal: <goal this story serves>
 
 ## Open questions
 
-- <unresolved item> — owner: <who resolves it>
+- <unresolved item>. Owner: <who resolves it>
 
 ## Handoff
 

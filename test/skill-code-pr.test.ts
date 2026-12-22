@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { parse as parseYaml } from 'yaml';
 import { assertSkillBasics, readSkill } from './helpers/skill-contract.js';
+import { assertNoEmDash, assertWritingSkill } from './helpers/writing-skill.js';
 
 test('skill-code-pr: passes the shared skill contract checks', async () => {
   await assertSkillBasics('code-pr', { requireHarnessValidate: true });
@@ -400,4 +401,29 @@ test('proof-pr-body-readable-layout: template and example have matching readable
       assert.ok(before.indexOf('Pre-merge closure') < before.indexOf('### Manual test'));
     }
   }
+});
+
+test('proof-daf-human-routing: the Draft step follows docs-for-humans and ends on its plain-speech list', async () => {
+  const skill = await readSkill('code-pr');
+  const flat = skill.body.replace(/\s+/g, ' ');
+  const draft = flat.slice(flat.indexOf('6. **Draft**'), flat.indexOf('7. **Create or amend**'));
+
+  assertWritingSkill('code-pr/SKILL.md', draft, 'docs-for-humans');
+  assert.match(draft, /follow it while drafting the description/);
+  assert.match(draft, /plain-speech list as the last writing pass; the body template's headings and limits stay/);
+});
+
+test('proof-daf-absent-skill: code-pr says what to do when docs-for-humans is absent', async () => {
+  const skill = await readSkill('code-pr');
+
+  assertWritingSkill('code-pr/SKILL.md', skill.body, 'docs-for-humans');
+});
+
+test('proof-daf-templates-clean: the PR body template and the filled example hold no em dash', async () => {
+  const skill = await readSkill('code-pr');
+  const template = await skill.read('references/pr-body-template.md');
+  const example = markdownFence(skill.body.slice(skill.body.indexOf('## EXAMPLE — filled body')));
+
+  assertNoEmDash('code-pr/references/pr-body-template.md', template);
+  assertNoEmDash('code-pr/SKILL.md filled body', example);
 });

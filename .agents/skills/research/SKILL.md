@@ -8,7 +8,7 @@ description: "Investigates a question against primary sources, cites every claim
 Investigates a question against high-trust primary sources and lands the
 answer as a cited note.
 
-**Consult:** `qmd`.
+**Consult:** `qmd`, `docs-for-agents`.
 **Output:** `docs/notes/<slug>/<slug>-note.md` (frontmatter `type: note`).
 
 **References (read when):**
@@ -56,6 +56,11 @@ Draft the note from [note-template.md](references/note-template.md) at
 `docs/notes/<slug>/<slug>-note.md`, every claim with an inline citation
 (gate 3). Saved excerpts or other supporting material may sit
 beside the note in its folder — they are extras, not the main doc.
+
+When the session skill list (the skills the runtime lists for this session)
+includes `docs-for-agents`, follow it while writing. When `docs-for-agents` is
+absent from the session skill list, write the doc by this skill's own steps and
+say in the reply that `docs-for-agents` did not run.
 
 ### 5. Verify
 

@@ -22,6 +22,10 @@ description: "Enforces strict YAGNI — challenges over-build, refuses additions
    `status` (`draft`, `stable`, or `deprecated`). Include trigger checkboxes
    (`- [ ]`) — concrete, observable conditions that would justify revisiting
    the work. `<slug>`: kebab-case, ASCII.
+   When the session skill list (the skills the runtime lists for this session)
+   includes `docs-for-agents`, follow it while writing. When `docs-for-agents`
+   is absent from the session skill list, write the doc by this skill's own
+   steps and say in the reply that `docs-for-agents` did not run.
 
 Never expand scope silently: every addition gets a verdict, and deferred work
 gets a deferral file.

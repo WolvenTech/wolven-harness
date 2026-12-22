@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
+import { section } from './helpers/markdown.js';
+import { flatten } from './helpers/prose.js';
 import { assertSkillBasics, readSkill } from './helpers/skill-contract.js';
+import { assertWritingSkill } from './helpers/writing-skill.js';
 
 test('builder-brief: passes the shared skill contract checks', async () => {
   await assertSkillBasics('code-execute', { requireHarnessValidate: true });
@@ -227,5 +230,37 @@ test('proof-execution-chat-checkpoint', async () => {
     assert.match(text, /Unidade \/ Quem executa \/ Estado \/ Última atividade ou resultado/);
     assert.match(text, /Prefix the validated state with ✅ after its proof gate passes/);
     assert.match(text, /observed gate outcome when known and what comes next or stays blocked/);
+  }
+});
+
+test('proof-daf-execute-routing: the skill and the builder brief route README, agent and mixed docs', async () => {
+  const skill = await readSkill('code-execute');
+  const files = {
+    'code-execute/SKILL.md': skill.body,
+    'code-execute/references/builder-brief.md': await skill.read('references/builder-brief.md'),
+  };
+  for (const [file, body] of Object.entries(files)) {
+    assertWritingSkill(file, body, 'docs-for-humans');
+    assertWritingSkill(file, body, 'docs-for-agents');
+    const flat = body.replace(/\s+/g, ' ');
+    assert.match(flat, /writes a README follows `docs-for-humans`/);
+    assert.match(
+      flat,
+      /agent doc or a mixed doc \(PRD, spec, plan, ADR, note, deferral, map\) follows `docs-for-agents`/,
+    );
+  }
+  assert.match(files['code-execute/references/builder-brief.md'], /\*\*Writing skills:\*\*.*did not run/);
+});
+
+test('proof-daf-execute-routing: plan edits are routed before step 1, one fallback per writing skill', async () => {
+  const { body } = await readSkill('code-execute');
+  const writing = flatten(section(body, '## Writing skills'));
+
+  assert.match(writing, /every plan edit you make follows `docs-for-agents`, on a code-only unit too/);
+  assert.ok(body.indexOf('## Writing skills') < body.indexOf('### 1. Pull unit'), 'routing comes before step 1');
+  assert.match(section(body, '### 1. Pull unit'), /\(#writing-skills\)/);
+  for (const skill of ['docs-for-humans', 'docs-for-agents']) {
+    const sentence = `say in the reply that \`${skill}\` did not run`;
+    assert.equal(flatten(body).split(sentence).length - 1, 1, `${skill}: fallback stated once`);
   }
 });

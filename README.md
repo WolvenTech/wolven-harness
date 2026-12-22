@@ -52,7 +52,7 @@ In an interactive terminal, `setup` asks for your Git host, runtimes, and option
 
 | Set | Installed | Skills |
 | --- | --- | --- |
-| `core` | Always | `harness-init`, `adr`, `grilling`, `pragmatic-guard`, `qmd`, `research`, `code-spec`, `code-plan`, `code-execute`, `harness-doctor`, `harness-remove` |
+| `core` | Always | `harness-init`, `adr`, `grilling`, `pragmatic-guard`, `qmd`, `research`, `code-spec`, `code-plan`, `code-execute`, `harness-doctor`, `harness-remove`, `docs-for-agents`, `docs-for-humans` |
 | `ship` | Default (`--skills ship`) | `code-commit`, `code-pr`, `code-review`, `code-ci`, `orchestrate`, `code-loop` |
 | `discovery` | Optional (`--skills discovery`) | `create-prd`, `prototype`, `journey-map`, `wayfinder`, `handoff`, `the-fool`, `the-jury` |
 

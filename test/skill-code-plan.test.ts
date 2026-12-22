@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { run } from './helpers/fixture.js';
 import { type MdTable, parseMarkdownTables } from './helpers/markdown.js';
 import { assertSkillBasics, readSkill, renderInto } from './helpers/skill-contract.js';
+import { assertNoEmDash, assertWritingSkill } from './helpers/writing-skill.js';
 
 /** Every value found in the column named `columnName` (case-insensitive) across every table in `tables` that has one. */
 function valuesInColumn(tables: MdTable[], columnName: string): string[] {
@@ -149,4 +150,19 @@ test('skill-code-plan: TEMPLATE-plan.md renders next to a spec and passes valida
 
   const result = await run(['validate'], { cwd });
   assert.equal(result.code, 0, `${result.stdout}${result.stderr}`);
+});
+
+test('proof-daf-agent-routing; proof-daf-absent-skill: skill-code-plan writes its doc through docs-for-agents', async () => {
+  const skill = await readSkill('code-plan');
+
+  assertWritingSkill('code-plan/SKILL.md', skill.body, 'docs-for-agents');
+  assert.match(skill.body.replace(/\s+/g, ' '), /follow it while writing, including its In short blocks/);
+});
+
+test('proof-daf-templates-clean: skill-code-plan templates hold no em dash', async () => {
+  const skill = await readSkill('code-plan');
+
+  for (const file of ['references/TEMPLATE-plan.md', 'references/EXAMPLE-units.md']) {
+    assertNoEmDash(`code-plan/${file}`, await skill.read(file));
+  }
 });

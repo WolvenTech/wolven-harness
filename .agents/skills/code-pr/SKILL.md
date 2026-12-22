@@ -11,11 +11,11 @@ right now — a create when this head has no open PR, an amend when it does.
 Ask-only: `disable-model-invocation: true` stays set, and nothing merges
 from here.
 
-**Consult:** `pragmatic-guard`. Loaded means the session skill list from the
-runtime. When that list includes `pragmatic-guard`, consult it when the scope
-introduces unreviewed additions or complexity, then follow this skill. When it
-is absent or not consulted, follow this skill's own steps. A folder on disk or
-a remembered name is not loaded. Name no install command for `pragmatic-guard`.
+**Consult:** `pragmatic-guard`, `docs-for-humans` (Draft step). Loaded means
+the session skill list from the runtime. When that list includes
+`pragmatic-guard`, consult it when the scope introduces unreviewed additions or
+complexity, then follow this skill. When it is absent or not consulted, follow
+this skill's own steps. A folder on disk or a remembered name is not loaded. Name no install command for `pragmatic-guard`.
 That run writes no deferral and no sentence claiming the guard ran.
 **Body template:** [pr-body-template.md](references/pr-body-template.md).
 **Closure (last batch before merge):** [pre-merge-closure.md](references/pre-merge-closure.md).
@@ -105,7 +105,12 @@ That run writes no deferral and no sentence claiming the guard ran.
    evidence; on create, draft straight from the template and the latest
    state. Choose the title per **Title**, reading `commitConvention` for
    `codeRepo` work. Fill per **Fill the template**, **Checkbox reset**, and
-   **Real evidence**.
+   **Real evidence**. When the session skill list includes `docs-for-humans`,
+   follow it while drafting the description, and run its plain-speech list as
+   the last writing pass; the body template's headings and limits stay. When
+   `docs-for-humans` is absent from the session skill list, write the doc by
+   this skill's own steps and say in the reply that `docs-for-humans` did not
+   run.
 7. **Create or amend** — open PR (host operations): create a new pull
    request, or update title and body on the one found through the same
    operation's amend path. Print the PR found or created and the resolved
@@ -130,8 +135,8 @@ That run writes no deferral and no sentence claiming the guard ran.
 
 ## Verification
 
-- `npm test` — quiet-install scenarios passed
-- `npm run harness:validate` — exit 0
+- `npm test`: quiet-install scenarios passed
+- `npm run harness:validate`: exit 0
 
 ## Before merge
 

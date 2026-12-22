@@ -30,4 +30,4 @@ the primary source that makes it true. -->
 
 ## Open questions
 
-<remaining uncertainty this note did not settle — or "none">
+<remaining uncertainty this note did not settle, or "none">

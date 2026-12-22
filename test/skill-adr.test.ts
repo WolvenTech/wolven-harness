@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { makeRepo, run } from './helpers/fixture.js';
 import { assertSkillBasics, readSkill, renderInto } from './helpers/skill-contract.js';
+import { assertNoEmDash, assertWritingSkill } from './helpers/writing-skill.js';
 
 test('skill-adr: passes the shared skill contract checks, including the harness:validate mention', async () => {
   await assertSkillBasics('adr', { requireHarnessValidate: true });
@@ -119,4 +120,16 @@ test('skill-adr: a supersession fixture (old deprecated, new stable, claim repoi
   const result = await run(['validate'], { cwd });
 
   assert.equal(result.code, 0, result.stdout + result.stderr);
+});
+
+test('proof-daf-agent-routing / proof-daf-absent-skill: adr names docs-for-agents and its fallback', async () => {
+  const { body } = await readSkill('adr');
+
+  assertWritingSkill('adr/SKILL.md', body, 'docs-for-agents');
+});
+
+test('proof-daf-templates-clean: the adr adr-template holds no em dash', async () => {
+  const skill = await readSkill('adr');
+
+  assertNoEmDash('adr/references/adr-template.md', await skill.read('references/adr-template.md'));
 });

@@ -108,3 +108,19 @@ test('proof-approval-summary-format; proof-approval-summary-empty; proof-approva
   ])
     assert.match(ref, pattern);
 });
+
+test('proof-daf-summary-reuse: every approval summary copy builds from the In short blocks', async () => {
+  for (const tree of [INSTALLED, TEMPLATE]) {
+    for (const name of ['code-spec', 'create-prd']) {
+      const file = path.join(tree, name, 'references/approval-summary.md');
+      const ref = (await readFile(file, 'utf8')).replace(/\s+/g, ' ');
+      for (const pattern of [
+        /Build the summary from the file's `> \*\*In short:\*\*` blocks/,
+        /translated into the chat language when it differs/,
+        /still shows everything this reference requires/,
+        /When a section or file has no block, use the section's own text/,
+      ])
+        assert.match(ref, pattern, file);
+    }
+  }
+});

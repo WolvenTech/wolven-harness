@@ -6,12 +6,12 @@ phase adds to it.
 ## Path
 
 The note lives at
-`docs/notes/harness-init-<yyyy-mm-dd>/harness-init-<yyyy-mm-dd>-note.md` —
+`docs/notes/harness-init-<yyyy-mm-dd>/harness-init-<yyyy-mm-dd>-note.md`,
 one slug folder dated the day the run started. A second run on the same day
 does not collide with the first: it uses `harness-init-<yyyy-mm-dd>-2` as
-the slug, for both the folder and the file —
-`docs/notes/harness-init-<yyyy-mm-dd>-2/harness-init-<yyyy-mm-dd>-2-note.md`
-— fitting the same `docs/<folder>/<slug>/<slug>-<type>.md` layout every
+the slug, for both the folder and the file:
+`docs/notes/harness-init-<yyyy-mm-dd>-2/harness-init-<yyyy-mm-dd>-2-note.md`.
+This fits the same `docs/<folder>/<slug>/<slug>-<type>.md` layout every
 other note in this profile uses.
 
 ## Template
@@ -30,11 +30,11 @@ status: <status>
 
 ## Entry integration
 
-<the mode question as asked, the mode recommended and why, and your answer — recorded label first with the mode in brackets, as in "A short section (light)" — plus any checks step 0 raised>
+<the mode question as asked, the mode recommended and why, and your answer, recorded label first with the mode in brackets, as in "A short section (light)". Add any checks step 0 raised>
 
 ## ADR migration
 
-<one row per migrated ADR in the table below — or "skipped — no legacy ADRs" when step 1 never ran, with the table left out>
+<one row per migrated ADR in the table below, or "skipped: no legacy ADRs" when step 1 never ran, with the table left out>
 
 | Number | Title | Legacy status | Mapped status | Evidence | Decision |
 | --- | --- | --- | --- | --- | --- |
@@ -68,13 +68,13 @@ status: <status>
 
 ## Validate wiring
 
-<the wiring question as asked, the option recommended and why, your answer recorded label first with the option in brackets, as in "On every pull request (CI job)", and what was written — or "nothing written"; or "later — see Left for later" when Quick setup left the wiring question for later>
+<the wiring question as asked, the option recommended and why, your answer recorded label first with the option in brackets, as in "On every pull request (CI job)", and what was written, or "nothing written"; or "later, see Left for later" when Quick setup left the wiring question for later>
 
 ## Left for later
 
 **Path:** <Quick setup (lean) or Guided setup (full)>
 
-**Repo and role:** <your answer to "What's this repo for, and what's your role in it?", or "n/a — Quick setup">
+**Repo and role:** <your answer to "What's this repo for, and what's your role in it?", or "n/a, Quick setup">
 
 <one row per step that did not run, or "none" when nothing was left>
 
@@ -84,11 +84,11 @@ status: <status>
 
 ## Next steps for you
 
-<what you still have to define in each stub, and anything else left open — plus the hand-back's next steps, the closing's question about what to work on next, and your answer>
+<what you still have to define in each stub, and anything else left open. Add the hand-back's next steps, the closing's question about what to work on next, and your answer>
 ```
 
 Every section heading above stays in the note even when its step was
-skipped — a skipped step fills its section with why, rather than leaving
+skipped. A skipped step fills its section with why, rather than leaving
 the heading empty or dropping it, so the note always shows the full shape
 of the run. **Left for later** holds the path, the repo-and-role answer,
 and the steps that did not run (step number, name, remaining work), with
@@ -101,15 +101,15 @@ any write.
 `harness:validate` checks every ADR reference under `docs/notes/` as a
 claim, code spans and file paths included: a claim to a `draft` or
 `deprecated` ADR fails. So the note names an ADR only by its bare number
-and title ("007, Cache with Memcached"), never in the claim forms — the
-`ADR-NNN` token or its `adr-NNN-<slug>` filename — even in the
+and title ("007, Cache with Memcached"), never in the claim forms (the
+`ADR-NNN` token or its `adr-NNN-<slug>` filename), even in the
 legacy-status and evidence columns.
 
 ## Lifecycle
 
 - **Created.** The note is created with `status: draft` at the very start
   of step 0.
-- **Grows with the run.** Each phase — entry, migration, setup — adds its
+- **Grows with the run.** Each phase (entry, migration, setup) adds its
   own section (or sections) to the note as it finishes.
 - **Closes.** Step 6 fills in whatever sections are still open and sets
   `status: stable` before the one commit offer and the hand-back.

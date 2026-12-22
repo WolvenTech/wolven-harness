@@ -8,7 +8,7 @@ description: "Turns a locked spec into ordered work units for code-execute, with
 Produces a **work-unit index**: numbered units with dependencies, an owned
 file/path scope, an explicit execution mode, and an observable Done when.
 
-**Consult:** `pragmatic-guard`.
+**Consult:** `pragmatic-guard`, `docs-for-agents`.
 **Input:** a locked spec.
 **Output:** `docs/specs/<slug>/<slug>-plan.md` (frontmatter `type: spec`),
 written next to `docs/specs/<slug>/<slug>-spec.md`.
@@ -83,6 +83,11 @@ finding as `fixed`, `skipped` or `no_change_needed`.
    the wave stops.
 6. Write `docs/specs/<slug>/<slug>-plan.md`, next to the spec, from
    [TEMPLATE-plan.md](references/TEMPLATE-plan.md) or from scratch.
+   When the session skill list (the skills the runtime lists for this session)
+   includes `docs-for-agents`, follow it while writing, including its In short
+   blocks. When `docs-for-agents` is absent from the session skill list, write
+   the doc by this skill's own steps and say in the reply that `docs-for-agents`
+   did not run.
 7. Before asking for approval of the first draft or a material revision, read and use the [approval summary](../code-spec/references/approval-summary.md) to present the artifact in chat. Hand off to `code-execute` once the plan is approved.
 
 `code-execute` fills in its own inline execution/resume bookkeeping in this

@@ -10,7 +10,7 @@ placeholder, and delete these comments before presenting. -->
 
 # <title>
 
-**Source:** `docs/prds/<slug>/<slug>-prd.md` (status `stable`) — or the
+**Source:** `docs/prds/<slug>/<slug>-prd.md` (status `stable`), or the
 confirmed ask, quoted in one line, when there is no PRD.
 **Next:** After the Human approves → `code-plan` → `code-execute`, wave
 **1 → 2** if the work spans more than one mutate batch.
@@ -29,7 +29,7 @@ confirmed ask, quoted in one line, when there is no PRD.
 <!-- What is in mutate scope and what is deliberately left untouched. -->
 
 - **In scope:** …
-- **Out of mutate scope (unchanged):** … — cite these again from any `n/a`
+- **Out of mutate scope (unchanged):** …. Cite these again from any `n/a`
   landing below
 
 ## Waves
@@ -41,7 +41,7 @@ next wave starts. -->
 ```mermaid
 flowchart TD
   A[Wave 1: ...] --> G1{gate PASS}
-  G1 -->|abort| X[Stop — fix before continuing]
+  G1 -->|abort| X[Stop: fix before continuing]
   G1 -->|pass| B[Wave 2: ...]
 ```
 
@@ -49,7 +49,7 @@ flowchart TD
 
 <!-- Pair each frozen criterion's obligation with one named proof. -->
 
-### R1 — ...
+### R1: ...
 
 | ID | Obligation | Named proof | Evidence shape |
 |----|------------|--------------|------------------|
@@ -58,8 +58,8 @@ flowchart TD
 ## Nine-dimension landings
 
 <!-- Name all nine. Each row is an obligation/proof pair, an `n/a` naming
-the unchanged surface it means, or a typed row under Unresolved — never
-invented behavior. -->
+the unchanged surface it means, or a typed row under Unresolved. Never
+invent behavior. -->
 
 | Dimension | Landing kind | Landing |
 |-----------|---------------|---------|
@@ -101,7 +101,7 @@ invented behavior. -->
 | Gate | Command / check | When | PASS | Abort |
 |------|-------------------|------|------|-------|
 | Integrity | `harness:validate` | End of each wave | exit 0 | Fix; do not proceed |
-| Spec obligations | `proof-<slug>-spec-obligations` — obligation ↔ proof matrix; all nine landings; every `n/a` cites an unchanged surface | Before `code-plan` | all hold | Do not plan |
+| Spec obligations | `proof-<slug>-spec-obligations`: obligation ↔ proof matrix; all nine landings; every `n/a` cites an unchanged surface | Before `code-plan` | all hold | Do not plan |
 
 ## Cross-domain leak table
 
@@ -116,7 +116,7 @@ invented behavior. -->
 creates, promotes or supersedes it and owns numbering. Use placeholder
 tokens only (`ADR-NNN` / `adr-NNN-<slug>`), never a concrete number. -->
 
-… — or "None needed this initiative."
+… (or "None needed this initiative.")
 
 ## Section checklist
 
@@ -127,11 +127,11 @@ tokens only (`ADR-NNN` / `adr-NNN-<slug>`), never a concrete number. -->
 | Surface walk | Always |
 | Waves | The work spans more than one mutate batch |
 | Requirements with obligation ↔ proof | Always |
-| Nine-dimension landings | Always — all nine named |
-| Unresolved | Always — an empty table is fine when no product or contract decision is open |
+| Nine-dimension landings | Always, with all nine named |
+| Unresolved | Always. An empty table is fine when no product or contract decision is open |
 | Out of scope | Always |
 | Pragmatic-guard refuses | Always |
-| Acceptance | Always — tick a box only once its evidence exists |
+| Acceptance | Always. Tick a box only once its evidence exists |
 | Eval / gates | Always |
 | Cross-domain leak table | Always |
-| ADR | Always — even when the answer is "none needed this initiative" |
+| ADR | Always, even when the answer is "none needed this initiative" |

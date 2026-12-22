@@ -5,7 +5,7 @@ description: <description>
 status: draft
 ---
 
-# <title> — plan
+# <title>: plan
 
 ## Structural gate
 
@@ -15,7 +15,7 @@ status: draft
 
 | # | Unit | Depends | Owns | Subagent | Done when |
 |---|------|---------|------|----------|-----------|
-| 01 | <unit-one-title> | — | <unit-one-owns> | <unit-one-subagent> | [ ] <unit-one-done-when> |
+| 01 | <unit-one-title> | none | <unit-one-owns> | <unit-one-subagent> | [ ] <unit-one-done-when> |
 
 ## Wave stops
 

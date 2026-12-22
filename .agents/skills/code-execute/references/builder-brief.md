@@ -42,6 +42,20 @@ with other units, waves, and the parent running you.
    state. An ambiguous Done when is a blocker to report, not a gap to
    fill in yourself.
 
+## Docs you write
+
+A unit that writes a README follows `docs-for-humans`. A unit that writes an
+agent doc or a mixed doc (PRD, spec, plan, ADR, note, deferral, map) follows
+`docs-for-agents`. Your reply is your return: report a skill that did not run
+under **Writing skills**.
+
+- When `docs-for-humans` is absent from the session skill list, write the doc
+  by this skill's own steps and say in the reply that `docs-for-humans` did not
+  run.
+- When `docs-for-agents` is absent from the session skill list, write the doc
+  by this skill's own steps and say in the reply that `docs-for-agents` did not
+  run.
+
 ## Final check (mandatory, paste both outputs)
 
 Before returning, run the `harness:comments` and `harness:validate` checks
@@ -63,5 +77,6 @@ Paste both outputs in full in your return, even when they pass cleanly.
 **Check outputs:**
 - `harness:comments` — (pasted)
 - `harness:validate` — (pasted)
+**Writing skills:** n/a (no doc written) | followed | `<skill>` did not run
 **Outside Owns / blockers:** none | list
 ```
