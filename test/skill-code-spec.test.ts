@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { run } from './helpers/fixture.js';
 import { assertSkillBasics, readSkill, renderInto } from './helpers/skill-contract.js';
+import { assertNoEmDash, assertWritingSkill } from './helpers/writing-skill.js';
 
 const NINE_DIMENSIONS = [
   'validation',
@@ -138,4 +139,19 @@ test('skill-code-spec: renderInto renders the template into a fixture that passe
   const result = await run(['validate'], { cwd });
 
   assert.equal(result.code, 0);
+});
+
+test('proof-daf-agent-routing; proof-daf-absent-skill: skill-code-spec writes its doc through docs-for-agents', async () => {
+  const skill = await readSkill('code-spec');
+
+  assertWritingSkill('code-spec/SKILL.md', skill.body, 'docs-for-agents');
+  assert.match(skill.body.replace(/\s+/g, ' '), /follow it while writing, including its In short blocks/);
+});
+
+test('proof-daf-templates-clean: skill-code-spec templates hold no em dash', async () => {
+  const skill = await readSkill('code-spec');
+
+  for (const file of ['references/TEMPLATE.md', 'references/EXAMPLE.md']) {
+    assertNoEmDash(`code-spec/${file}`, await skill.read(file));
+  }
 });

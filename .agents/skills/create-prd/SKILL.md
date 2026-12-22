@@ -31,6 +31,8 @@ Check the key terms the problem statement introduces against the local docs and 
 
 Write the PRD from `references/prd-template.md` to `docs/prds/<slug>/<slug>-prd.md`, with `status: draft`. Fill every section; leave nothing as the template's placeholder text. Give each goal an observable success signal. Give each `US-<n>` story a goal it traces to and `AC-<n>.<m>` acceptance in Given / When / Then for its happy path and at least one edge or error case. Give each open question an owner, or write "None".
 
+When the session skill list includes `docs-for-agents`, follow it while writing, including its In short blocks. When `docs-for-agents` is absent from the session skill list, write the doc by this skill's own steps and say in the reply that `docs-for-agents` did not run.
+
 ### 4. Approve
 
 Before asking for approval of the first draft or a material revision, read and use the [approval summary](references/approval-summary.md) to present the artifact in chat.

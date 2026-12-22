@@ -31,20 +31,20 @@ manual scenario. Reset and tick each scenario only from this session’s evidenc
 
 **How:** <how it works, one line of at most 140 characters>
 
-**Task:** <PRD, spec, plan, or ticket link — only when one exists; drop the line otherwise>
+**Task:** <PRD, spec, plan, or ticket link, only when one exists; drop the line otherwise>
 
 ## Verification
 
-- `<command actually run>` — <the result it showed>
-- `<command actually run>` — <the result it showed>
-- `<command actually run>` — <the result it showed>
+- `<command actually run>`: <the result it showed>
+- `<command actually run>`: <the result it showed>
+- `<command actually run>`: <the result it showed>
 
-**Risk:** <Medium or High with the sensitive area a reviewer should watch — only at Medium or High; drop the line otherwise>
+**Risk:** <Medium or High with the sensitive area a reviewer should watch, only at Medium or High; drop the line otherwise>
 
 ## Before merge
 
 - [ ] CI green
-- [ ] Pre-merge closure — only when the diff adds or changes files under `docs/specs`, `docs/prds` or `docs/adrs`; steps: [pre-merge-closure.md](pre-merge-closure.md)
+- [ ] Pre-merge closure (only when the diff adds or changes files under `docs/specs`, `docs/prds` or `docs/adrs`). Steps: [pre-merge-closure.md](pre-merge-closure.md)
 
 ### Manual test
 

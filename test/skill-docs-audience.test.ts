@@ -145,7 +145,7 @@ test('proof-daf-in-short-short: a shorter section gets no In short block', async
 
 test('writing-skill helper: a body without the fallback sentence is rejected', () => {
   const sentence =
-    "When `docs-for-agents` is absent from the session skill list, write the doc from this skill's own template and\nsay in the reply that `docs-for-agents` did not run.";
+    "When `docs-for-agents` is absent from the session skill list, write the doc by this skill's own steps and\nsay in the reply that `docs-for-agents` did not run.";
 
   assertWritingSkill('some/SKILL.md', sentence, 'docs-for-agents');
   assert.throws(

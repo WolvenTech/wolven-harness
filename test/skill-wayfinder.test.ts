@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { CORE_SKILLS, SET_SKILLS } from '../src/setup/skill-sets.js';
 import { assertSkillBasics, readSkill } from './helpers/skill-contract.js';
+import { assertWritingSkill } from './helpers/writing-skill.js';
 
 test('proof-wayfinder-skill-basics: passes the shared contract, reads as "Use when", is not ask-only, and credits its origin', async () => {
   await assertSkillBasics('wayfinder');
@@ -194,4 +195,10 @@ test('proof-wayfinder-listings: README, the guide and AGENTS.md list wayfinder a
     assert.match(guide, new RegExp(`^\\| \`${name}\`( \\(ask-only\\))? \\|`, 'm'), `the guide lists ${name}`);
   }
   assert.ok(agents.includes(`| wayfinder | ${frontmatter.description} |`));
+});
+
+test('proof-daf-agent-routing / proof-daf-absent-skill: wayfinder names docs-for-agents and its fallback', async () => {
+  const { body } = await readSkill('wayfinder');
+
+  assertWritingSkill('wayfinder/SKILL.md', body, 'docs-for-agents');
 });

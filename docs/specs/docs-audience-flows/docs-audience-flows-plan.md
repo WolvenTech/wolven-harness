@@ -22,10 +22,10 @@ Paths under `.agents/skills/` always mean both trees: `.agents/skills/` and `tem
 |---|------|---------|------|----------|-----------|
 | 01 | Ship both writing skills as core | none | `docs-for-agents/`, `docs-for-humans/`, `src/setup/skill-sets.ts`, `AGENTS.md`, `README.md`, `site/skills.md`, `site/layout.md`, `test/skill-docs-audience.test.ts`, `test/helpers/writing-skill.ts`, `test/skill-sets.test.ts`, `test/readme-install.test.ts`, `test/ask-only.test.ts`, `known-forms.json` | spawn | [x] `setup --skills none` installs both skills and the shared list, and a repo's own copy keeps its bytes; R1.1 to R1.7, R2.5, R3.1 and R3.2 proofs pass |
 | 02 | Wave 1 gate | 01 | none | inline | [x] Every wave 1 gate in the spec passes |
-| 03 | Route PRDs, specs and plans | 02 | `create-prd/`, `code-spec/`, `code-plan/`, and their tests `test/skill-create-prd.test.ts`, `test/skill-code-spec.test.ts`, `test/skill-code-plan.test.ts`, `test/skill-copies.test.ts` | spawn | [ ] Each flow names `docs-for-agents` with its fallback, and the approval summary reuses the blocks; R2.1 and R2.4 for these three, R3.3, and R4.1 for their files pass |
-| 04 | Route ADRs, notes, deferrals, maps and setup docs | 02 | `adr/`, `research/`, `pragmatic-guard/`, `wayfinder/`, `harness-init/`, and their tests | spawn | [ ] Each flow names `docs-for-agents` with its fallback; R2.1 and R2.4 for these five, and R4.1 for their note and ADR templates pass |
-| 05 | Route pull requests and code units | 02 | `code-pr/`, `code-execute/`, and their tests | spawn | [ ] `code-pr` names `docs-for-humans`, `code-execute` names both; R2.2, R2.3, R2.4 and R4.1 for the PR body pass |
-| 06 | Ship gate | 03, 04, 05 | `known-forms.json` (generated once, after the three parallel units) | inline | [ ] Every wave 2 gate in the spec passes, R4.2 and R4.3 hold on the full diff |
+| 03 | Route PRDs, specs and plans | 02 | `create-prd/`, `code-spec/`, `code-plan/`, and their tests `test/skill-create-prd.test.ts`, `test/skill-code-spec.test.ts`, `test/skill-code-plan.test.ts`, `test/skill-copies.test.ts` | spawn | [x] Each flow names `docs-for-agents` with its fallback, and the approval summary reuses the blocks; R2.1 and R2.4 for these three, R3.3, and R4.1 for their files pass |
+| 04 | Route ADRs, notes, deferrals, maps and setup docs | 02 | `adr/`, `research/`, `pragmatic-guard/`, `wayfinder/`, `harness-init/`, and their tests | spawn | [x] Each flow names `docs-for-agents` with its fallback; R2.1 and R2.4 for these five, and R4.1 for their note and ADR templates pass |
+| 05 | Route pull requests and code units | 02 | `code-pr/`, `code-execute/`, and their tests | spawn | [x] `code-pr` names `docs-for-humans`, `code-execute` names both; R2.2, R2.3, R2.4 and R4.1 for the PR body pass |
+| 06 | Ship gate | 03, 04, 05 | `known-forms.json` (generated once, after the three parallel units) | inline | [x] Every wave 2 gate in the spec passes, R4.2 and R4.3 hold on the full diff |
 
 ## Wave stops
 
@@ -59,3 +59,39 @@ Unit 01, then gate 02. Units 03, 04 and 05 run in parallel because their paths d
 | `git status` summary | dirty: this run's PRD, spec and plan only |
 | Intended diff scope | Unit 01 Owns |
 | Decision on every discrepancy | The spec wrongly listed `known-forms.json` as unchanged. It hashes the current templates, so it is regenerated; `test/ask-only.test.ts` lists every skill, so it gains both names |
+
+### Unit 03: Route PRDs, specs and plans
+
+| Field | Value |
+|-------|-------|
+| Unit identifier | 03, wave 2, parallel |
+| Spec/plan paths | `docs/specs/docs-audience-flows/docs-audience-flows-spec.md` / `docs/specs/docs-audience-flows/docs-audience-flows-plan.md` |
+| Obligation / proof status | R2.1, R2.4, R3.3, R4.1: pass |
+| `HEAD` commit | `6678808` |
+| `git status` summary | dirty: spec, plan and the shared test helper |
+| Intended diff scope | Unit 03 Owns |
+| Decision on every discrepancy | The fallback says "by this skill's own steps", since some skills have no template |
+
+### Unit 04: Route ADRs, notes, deferrals, maps and setup docs
+
+| Field | Value |
+|-------|-------|
+| Unit identifier | 04, wave 2, parallel |
+| Spec/plan paths | `docs/specs/docs-audience-flows/docs-audience-flows-spec.md` / `docs/specs/docs-audience-flows/docs-audience-flows-plan.md` |
+| Obligation / proof status | R2.1, R2.4, R4.1: pass |
+| `HEAD` commit | `6678808` |
+| `git status` summary | dirty: spec, plan and the shared test helper |
+| Intended diff scope | Unit 04 Owns |
+| Decision on every discrepancy | The fallback says "by this skill's own steps", since some skills have no template |
+
+### Unit 05: Route pull requests and code units
+
+| Field | Value |
+|-------|-------|
+| Unit identifier | 05, wave 2, parallel |
+| Spec/plan paths | `docs/specs/docs-audience-flows/docs-audience-flows-spec.md` / `docs/specs/docs-audience-flows/docs-audience-flows-plan.md` |
+| Obligation / proof status | R2.2, R2.3, R2.4, R4.1: pass |
+| `HEAD` commit | `6678808` |
+| `git status` summary | dirty: spec, plan and the shared test helper |
+| Intended diff scope | Unit 05 Owns |
+| Decision on every discrepancy | The fallback says "by this skill's own steps", since some skills have no template |

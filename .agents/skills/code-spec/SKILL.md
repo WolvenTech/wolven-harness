@@ -8,7 +8,7 @@ description: "Freezes design and requirements for a code initiative into a spec,
 Turns an approved PRD, or a confirmed code-shaped ask, into a frozen spec
 ready for `code-plan` to slice into units.
 
-**Consult:** `pragmatic-guard`.
+**Consult:** `pragmatic-guard`, `docs-for-agents`.
 **Input:** an approved PRD, or a code-shaped ask the Human confirms directly.
 **Output:** `docs/specs/<slug>/<slug>-spec.md` (frontmatter `type: spec`); an
 iteration of `<slug>` after `code-review` writes
@@ -56,6 +56,11 @@ A PRD is optional input: when the `create-prd` skill is installed it drafts and 
 5. Draft from [TEMPLATE.md](references/TEMPLATE.md): obligation ↔ proof
    requirements, each paired with an acceptance box, plus out of scope and
    refuses.
+   When the session skill list (the skills the runtime lists for this session)
+   includes `docs-for-agents`, follow it while writing, including its In short
+   blocks. When `docs-for-agents` is absent from the session skill list, write
+   the doc by this skill's own steps and say in the reply that `docs-for-agents`
+   did not run.
 6. **Nine-dimension landings.** Land all nine, each as gate 4 requires:
    validation, failure modes, idempotency and retry, authorization,
    concurrency and ordering, data lifecycle, external-dependency failure,

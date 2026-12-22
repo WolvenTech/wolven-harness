@@ -84,7 +84,7 @@ test('proof-note-left-for-later: the later section carries path, repo and role, 
   assert.match(section, /\*\*Path:\*\* <Quick setup \(lean\) or Guided setup \(full\)>/);
   assert.match(
     section,
-    /\*\*Repo and role:\*\*.*"What's this repo for, and what's your role in it\?".*"n\/a — Quick setup"/,
+    /\*\*Repo and role:\*\*.*"What's this repo for, and what's your role in it\?".*"n\/a, Quick setup"/,
   );
   assert.doesNotMatch(section, /\*\*Goal:\*\*|\*\*Covered:\*\*/);
   assert.match(section, /\| Step \| Name \| Remaining work \|/);
@@ -99,7 +99,7 @@ test('proof-note-label-and-mode: choices are recorded label first with the mode 
 
   assert.match(entry, /label first with the mode in brackets, as in "A short section \(light\)"/);
   assert.match(wiring, /label first with the option in brackets, as in "On every pull request \(CI job\)"/);
-  assert.match(wiring, /"later — see Left for later"/);
+  assert.match(wiring, /"later, see Left for later"/);
   assert.match(wiring, /"nothing written"/);
 });
 
@@ -115,7 +115,7 @@ test('proof-note-handback: next steps record the closing question and your answe
 test('session-note: sections that cover a skipped step say so instead of disappearing', async () => {
   const flat = flatten(await readReference());
 
-  assert.match(flat, /skipped — no legacy adrs/i);
+  assert.match(flat, /skipped: no legacy adrs/i);
   assert.match(flat, /repo-only.*the reason the web was skipped or unavailable/i);
   assert.match(flat, /skipped step fills its section with why.*rather than leaving the heading empty or dropping it/i);
 });

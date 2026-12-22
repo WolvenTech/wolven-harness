@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { parseMarkdownTables, section } from './helpers/markdown.js';
 import { flatten } from './helpers/prose.js';
 import { assertNoRuntimeToolNames, assertSkillBasics, readSkill } from './helpers/skill-contract.js';
+import { assertNoEmDash, assertWritingSkill } from './helpers/writing-skill.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -493,4 +494,19 @@ test('proof-install-undo-line-init-undo-lines / proof-install-undo-line-iter3-in
   assert.ok(step6.includes(fullLine), 'missing full-install undo line');
   assert.ok(step6.indexOf('**Next steps:**') < step6.indexOf(quietLine), 'undo lines follow the three hand-back parts');
   assert.ok(step6.indexOf('**Next steps:**') < step6.indexOf(fullLine), 'full undo line follows the three parts');
+});
+
+test('proof-daf-agent-routing / proof-daf-absent-skill: harness-init names docs-for-agents and its fallback', async () => {
+  const { body } = await readSkill('harness-init');
+
+  assertWritingSkill('harness-init/SKILL.md', body, 'docs-for-agents');
+});
+
+test('proof-daf-templates-clean: the harness-init session-note-template holds no em dash', async () => {
+  const skill = await readSkill('harness-init');
+
+  assertNoEmDash(
+    'harness-init/references/session-note-template.md',
+    await skill.read('references/session-note-template.md'),
+  );
 });

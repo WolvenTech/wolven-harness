@@ -43,6 +43,11 @@ Chart when the Human asks for a map, or accepts your one-line offer of one.
    this order:
    Destination, Notes, Decisions so far, Not yet specified, Out of scope.
    Put a vague area that is not yet a ticket under Not yet specified.
+   For every map and ticket file this skill writes: when the session skill
+   list (the skills the runtime lists for this session) includes
+   `docs-for-agents`, follow it while writing. When `docs-for-agents` is
+   absent from the session skill list, write the doc by this skill's own steps
+   and say in the reply that `docs-for-agents` did not run.
 4. Write one `<nn>-<ticket-slug>.md` per unknown, numbered from `01`. Each
    has `title`, `ticket`, `status: open` and `blocked_by` frontmatter and a
    `## Question` body. `ticket` is one of four kinds: `research`,

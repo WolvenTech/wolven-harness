@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { run } from './helpers/fixture.js';
 import { assertSkillBasics, readSkill, renderInto } from './helpers/skill-contract.js';
+import { assertNoEmDash, assertWritingSkill } from './helpers/writing-skill.js';
 
 test('skill-create-prd: passes the shared skill contract checks', async () => {
   await assertSkillBasics('create-prd');
@@ -129,4 +130,17 @@ test('proof-cloud-session-skills-consults-stay', async () => {
   assert.match(flat, /A name remembered from an earlier summary does not count/);
   assert.match(flat, /When the session skill list includes `grilling`/);
   assert.match(flat, /the session skill list includes `adr`/);
+});
+
+test('proof-daf-agent-routing; proof-daf-absent-skill: skill-create-prd writes its doc through docs-for-agents', async () => {
+  const skill = await readSkill('create-prd');
+
+  assertWritingSkill('create-prd/SKILL.md', skill.body, 'docs-for-agents');
+  assert.match(skill.body.replace(/\s+/g, ' '), /follow it while writing, including its In short blocks/);
+});
+
+test('proof-daf-templates-clean: skill-create-prd templates hold no em dash', async () => {
+  const skill = await readSkill('create-prd');
+
+  assertNoEmDash('create-prd/references/prd-template.md', await skill.read('references/prd-template.md'));
 });

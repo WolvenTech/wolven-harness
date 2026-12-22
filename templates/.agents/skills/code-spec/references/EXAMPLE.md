@@ -1,4 +1,4 @@
-# Worked example — spec shapes
+# Worked example: spec shapes
 
 A specimen, not a live spec: a scheduled job batches a user's unread
 notifications into one digest email per run.
@@ -7,8 +7,8 @@ notifications into one digest email per run.
 
 | Surface | Present today | Role |
 |---------|----------------|------|
-| `src/jobs/digest/` | no | New — the digest job (this spec) |
-| `src/notify/email/` | yes | Reused — the existing email sender |
+| `src/jobs/digest/` | no | New: the digest job (this spec) |
+| `src/notify/email/` | yes | Reused: the existing email sender |
 | `harness:validate` | yes | Integrity gate reused |
 
 ## Surface walk (excerpt)
@@ -30,8 +30,8 @@ landing below that carries a named proof.
 The acceptance boxes pair with the obligations above:
 
 ```markdown
-- [ ] `proof-digest-job-batch` PASS — digest batches unread notifications in order
-- [ ] `proof-digest-empty-skip` PASS — a user with nothing unread gets no email
+- [ ] `proof-digest-job-batch` PASS: digest batches unread notifications in order
+- [ ] `proof-digest-empty-skip` PASS: a user with nothing unread gets no email
 ```
 
 ## Nine-dimension landings (mixed)
@@ -40,24 +40,24 @@ This excerpt lists five of the nine dimensions.
 
 | Dimension | Landing kind | Landing |
 |-----------|---------------|---------|
-| validation | obligation ↔ proof | R1.3 / `proof-digest-drop-undated` — an undated notification is dropped, not sent blank |
+| validation | obligation ↔ proof | R1.3 / `proof-digest-drop-undated`: an undated notification is dropped, not sent blank |
 | idempotency and retry | Unresolved | See `U-example-retry` |
 | authorization | `n/a` | Unchanged surface: the digest job sends under the existing service account already used by `src/notify/email/**` |
-| concurrency and ordering | `n/a` | Unchanged surface: the existing per-user job lock in `src/jobs/**` already prevents two digests from running for the same user at once — reused as-is |
+| concurrency and ordering | `n/a` | Unchanged surface: the existing per-user job lock in `src/jobs/**` already prevents two digests from running for the same user at once. Reused as-is |
 | observability | `n/a` | Unchanged surface: the existing job-queue logging in `src/jobs/**` already emits state transitions; this initiative adds no new log surface |
 
 ## Unresolved (minimum form)
 
 | Identifier | Decision needed | Owner | Blocking effect | Disposition |
 |------------|-------------------|-------|-------------------|--------------|
-| `U-example-retry` | Fixed interval vs. exponential backoff for a failed digest send | Human | Blocks wave 1 acceptance until resolved | *(empty until the Human decides — do not invent)* |
+| `U-example-retry` | Fixed interval vs. exponential backoff for a failed digest send | Human | Blocks wave 1 acceptance until resolved | *(empty until the Human decides, do not invent)* |
 
 ## Waves (excerpt)
 
 ```mermaid
 flowchart TD
   A[Wave 1: digest job core + retry disposition] --> G1{harness:validate PASS}
-  G1 -->|abort| X[Stop — fix before continuing]
+  G1 -->|abort| X[Stop: fix before continuing]
   G1 -->|pass| B[Wave 2: digest email template]
 ```
 
@@ -78,7 +78,7 @@ flowchart TD
 
 | Term | Resolution |
 |------|--------------|
-| "Digest" | One batched email per user per run — not a per-event notification |
+| "Digest" | One batched email per user per run, not a per-event notification |
 
 ## ADR note (as it would appear inside a frozen spec)
 

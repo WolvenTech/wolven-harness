@@ -11,7 +11,8 @@ commit-cadence opt says to. This skill never opens a PR, leaves review
 comments, or babysits CI; `code-pr`, `code-review`, and `code-ci` run only
 when asked for separately.
 
-**Consult:** `pragmatic-guard`, `code-commit`.
+**Consult:** `pragmatic-guard`, `code-commit`, `docs-for-humans`,
+`docs-for-agents`.
 **Input:** `docs/specs/<slug>/<slug>-plan.md` or
 `<slug>-iteration-<N>-plan.md` (+ its spec) when a plan exists — a one-file
 change can skip straight here with `harness:validate`.
@@ -263,6 +264,17 @@ pastes the filled-in [builder-brief.md](references/builder-brief.md);
 brief states (edit only this unit's Owns; tests only — no build, commit,
 or push; report anything outside Owns instead of fixing it). Parallel
 units may be running in the same repo on disjoint paths.
+
+A unit that writes a README follows `docs-for-humans`. A unit that writes an
+agent doc or a mixed doc (PRD, spec, plan, ADR, note, deferral, map) follows
+`docs-for-agents`.
+
+- When `docs-for-humans` is absent from the session skill list, write the doc
+  by this skill's own steps and say in the reply that `docs-for-humans` did not
+  run.
+- When `docs-for-agents` is absent from the session skill list, write the doc
+  by this skill's own steps and say in the reply that `docs-for-agents` did not
+  run.
 
 ### 3. Validate
 

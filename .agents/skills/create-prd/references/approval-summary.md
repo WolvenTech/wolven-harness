@@ -5,6 +5,10 @@ commit state, requirements, material findings, Human decisions and where each
 landed, open items, and the decision requested. Show empty findings or open
 items as “None” or its equivalent in the chat language.
 
+Build the summary from the file's `> **In short:**` blocks, translated into the
+chat language when it differs. It still shows everything this reference
+requires. When a section or file has no block, use the section's own text.
+
 For the first draft, omit the delta. For a material revision, use the same
 summary and link the revised artifact; add a concise delta, map decisions from
 the round to the artifact, and surface remaining questions, typed Unresolved

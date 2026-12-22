@@ -67,7 +67,7 @@ flowchart TD
 | R2.1 | `create-prd`, `code-spec`, `code-plan`, `adr`, `research`, `pragmatic-guard`, `wayfinder` and `harness-init` each name `docs-for-agents` at the step that writes the doc | `proof-daf-agent-routing` | Shared test helper run on each `SKILL.md` |
 | R2.2 | `code-pr` names `docs-for-humans` at its Draft step, including the final pass against the list | `proof-daf-human-routing` | Same helper |
 | R2.3 | `code-execute` and its builder brief name `docs-for-humans` for a README and `docs-for-agents` for an agent or mixed doc a unit writes | `proof-daf-execute-routing` | Same helper on both files |
-| R2.4 | When the named skill is absent from the session skill list, the step still writes the doc from its own template, and the reply says that skill did not run | `proof-daf-absent-skill` | Same helper checks the fallback sentence |
+| R2.4 | When the named skill is absent from the session skill list, the step still writes the doc by its own steps, template included, and the reply says that skill did not run | `proof-daf-absent-skill` | Same helper checks the fallback sentence |
 | R2.5 | Both writing skills say that a heading, field or table a template or check requires stays, and the rules apply to the text inside it | `proof-daf-structure-wins` | Test on both bodies |
 
 ### R3: In short blocks (US-3)
@@ -83,7 +83,7 @@ flowchart TD
 | ID | Obligation | Named proof | Evidence shape |
 |----|------------|-------------|----------------|
 | R4.1 | The PRD, spec, plan, ADR, note, session-note and PR body templates, the spec and plan examples, and the filled PR body in `code-pr` hold no em dash | `proof-daf-templates-clean` | Test over the file list |
-| R4.2 | Those files keep their headings, table columns and field names. The one exception is the plan title, where `# <title> — plan` becomes `# <title>: plan` | `proof-daf-template-shape` | Diff read at gate 2, plus the existing shape tests |
+| R4.2 | Those files keep the words of their headings, table columns and field names. Only the punctuation that replaces an em dash changes, such as the plan title, where `# <title> — plan` becomes `# <title>: plan` | `proof-daf-template-shape` | Diff read at gate 2, plus the existing shape tests |
 | R4.3 | Only paths named in the surface walk change | `proof-daf-scope` | `git diff --name-only` against the merge-base at gate 2 |
 
 ## Nine-dimension landings
@@ -126,14 +126,14 @@ Every row carries the disposition recorded under the approved large run.
 
 ### Wave 1
 
-- [ ] R1.1 to R1.7 proofs pass
-- [ ] R2.5, R3.1 and R3.2 proofs pass, since they live in the new skills
+- [x] R1.1 to R1.7 proofs pass
+- [x] R2.5, R3.1 and R3.2 proofs pass, since they live in the new skills
 
 ### Wave 2
 
-- [ ] R2.1 to R2.4 proofs pass
-- [ ] R3.3 proof passes
-- [ ] R4.1 to R4.3 proofs pass
+- [x] R2.1 to R2.4 proofs pass
+- [x] R3.3 proof passes
+- [x] R4.1 to R4.3 proofs pass
 
 ## Eval / gates
 

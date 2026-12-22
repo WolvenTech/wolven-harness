@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { run } from './helpers/fixture.js';
 import { assertSkillBasics, readSkill, renderInto } from './helpers/skill-contract.js';
+import { assertNoEmDash, assertWritingSkill } from './helpers/writing-skill.js';
 
 const STEPS = ['1. Frame', '2. QMD first', '3. Primary sources', '4. Cited note', '5. Verify', '6. Finalize'];
 
@@ -110,4 +111,16 @@ test('skill-research: a sources.md extra with no frontmatter beside the note sti
   const result = await run(['validate'], { cwd });
 
   assert.equal(result.code, 0, result.stdout + result.stderr);
+});
+
+test('proof-daf-agent-routing / proof-daf-absent-skill: research names docs-for-agents and its fallback', async () => {
+  const { body } = await readSkill('research');
+
+  assertWritingSkill('research/SKILL.md', body, 'docs-for-agents');
+});
+
+test('proof-daf-templates-clean: the research note-template holds no em dash', async () => {
+  const skill = await readSkill('research');
+
+  assertNoEmDash('research/references/note-template.md', await skill.read('references/note-template.md'));
 });

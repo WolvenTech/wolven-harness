@@ -30,7 +30,7 @@ and never copy the harness in. The main checkout is the first path
 > session on `<main checkout path>` with no worktree, then run `harness-init`
 > there.
 
-**Consult:** `adr`, `research`, `code-commit` (when installed), `qmd`, `grilling`.
+**Consult:** `adr`, `research`, `code-commit` (when installed), `qmd`, `grilling`, `docs-for-agents`.
 
 ## Hard gates
 
@@ -79,6 +79,14 @@ Every writing step shows the Human the diff before writing, runs
 `harness:validate` right after it writes, and waits for the Human's choice
 before moving on. No step offers a commit; the run makes one offer, at the
 end (see "Commit offer").
+
+For the session note, the `AGENTS.md` text and the skill stubs: when the
+session skill list (the skills the runtime lists for this session) includes
+`docs-for-agents`, follow it while writing. When `docs-for-agents` is absent
+from the session skill list, write the doc by this skill's own steps and say in
+the reply that `docs-for-agents` did not run. Text folded or merged verbatim
+from existing files or templates stays as it is; those writing rules cover only
+text you write.
 
 ## Commit offer
 

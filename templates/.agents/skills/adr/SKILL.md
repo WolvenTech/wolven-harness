@@ -15,6 +15,10 @@ An ADR is a durable, checkable record of one architecture decision — not a mee
 
 1. Work out the next free number and a slug for the decision (see above).
 2. Render [`references/adr-template.md`](references/adr-template.md) into `docs/adrs/adr-NNN-<slug>.md` with `status: draft` and its Context / Decision / Consequences sections filled in.
+   When the session skill list (the skills the runtime lists for this session)
+   includes `docs-for-agents`, follow it while writing. When `docs-for-agents`
+   is absent from the session skill list, write the doc by this skill's own
+   steps and say in the reply that `docs-for-agents` did not run.
 3. Run `harness:validate`.
 
 A `draft` ADR is not citable: a claim against it fails `harness:validate`. Reference its `ADR-NNN` or `adr-NNN-<slug>` nowhere else until it is promoted.

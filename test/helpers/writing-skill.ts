@@ -7,7 +7,7 @@ import { flatten } from './prose.js';
  */
 export function assertWritingSkill(file: string, body: string, skill: 'docs-for-agents' | 'docs-for-humans'): void {
   const flat = flatten(body);
-  const fallback = `When \`${skill}\` is absent from the session skill list, write the doc from this skill's own template and say in the reply that \`${skill}\` did not run.`;
+  const fallback = `When \`${skill}\` is absent from the session skill list, write the doc by this skill's own steps and say in the reply that \`${skill}\` did not run.`;
   assert.ok(flat.includes(`\`${skill}\``), `${file}: does not name \`${skill}\``);
   assert.ok(flat.includes(fallback), `${file}: missing the sentence "${fallback}"`);
 }
