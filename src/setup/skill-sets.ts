@@ -17,6 +17,8 @@ export const CORE_SKILLS: readonly string[] = [
   'code-execute',
   'harness-doctor',
   'harness-remove',
+  'docs-for-agents',
+  'docs-for-humans',
 ];
 
 /**

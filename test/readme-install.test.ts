@@ -92,10 +92,10 @@ test('readme-install: install guide pages describe doctor and harness-doctor', a
     assert.match(page, /harness-doctor/);
   }
   const skillPage = await readDoc('site/skills.md');
-  assert.equal(skillPage.match(/^\| `[^`]+`(?: \(ask-only\))? \|/gm)?.length, 24);
+  assert.equal(skillPage.match(/^\| `[^`]+`(?: \(ask-only\))? \|/gm)?.length, 26);
   assert.match(skillPage, /^\| `orchestrate` \(ask-only\) \|/m);
   assert.match(skillPage, /^\| `code-loop` \(ask-only\) \|/m);
-  assert.match(skillPage, /eleven core skills/);
+  assert.match(skillPage, /thirteen core skills/);
 });
 
 test('readme-install: the runtimes page lists the nine registry runtimes and their wiring', async () => {

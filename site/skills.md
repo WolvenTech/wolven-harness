@@ -21,7 +21,7 @@ For a one-file change, you can ask for `code-execute` directly and skip the spec
 
 ## Full inventory
 
-All skills are available under `.agents/skills/`, or `.wolven-harness/.agents/skills/` in a quiet install. `setup` always installs the eleven core skills (`harness-init`, `adr`, `grilling`, `pragmatic-guard`, `qmd`, `research`, `code-spec`, `code-plan`, `code-execute`, `harness-doctor`, `harness-remove`). The `ship` set (`code-commit`, `code-pr`, `code-review`, `code-ci`, `orchestrate`, `code-loop`) and the `discovery` set (`create-prd`, `prototype`, `journey-map`, `wayfinder`, `handoff`, `the-fool`, `the-jury`) are optional. A fresh interactive setup preselects `ship`; a fresh non-interactive setup defaults to `ship`. Select `--skills discovery` or `--skills ship,discovery` to add sets, or `--skills none` for core skills only. Re-runs never remove installed files or sets. Skills marked **ask-only** run only when you ask for them. PR creation, review, and CI work never merge the PR.
+All skills are available under `.agents/skills/`, or `.wolven-harness/.agents/skills/` in a quiet install. `setup` always installs the thirteen core skills (`harness-init`, `adr`, `grilling`, `pragmatic-guard`, `qmd`, `research`, `code-spec`, `code-plan`, `code-execute`, `harness-doctor`, `harness-remove`, `docs-for-agents`, `docs-for-humans`). The `ship` set (`code-commit`, `code-pr`, `code-review`, `code-ci`, `orchestrate`, `code-loop`) and the `discovery` set (`create-prd`, `prototype`, `journey-map`, `wayfinder`, `handoff`, `the-fool`, `the-jury`) are optional. A fresh interactive setup preselects `ship`; a fresh non-interactive setup defaults to `ship`. Select `--skills discovery` or `--skills ship,discovery` to add sets, or `--skills none` for core skills only. Re-runs never remove installed files or sets. Skills marked **ask-only** run only when you ask for them. PR creation, review, and CI work never merge the PR.
 
 `grilling` (core) interviews toward a settled plan. `the-fool` challenges without forcing a decision. `the-jury` spawns five isolated juror agents, then deliberates with shared first-round opinions, and returns a dissent-preserving advisory verdict with confidence and a concrete test. Keep the three distinct.
 
@@ -37,6 +37,8 @@ All skills are available under `.agents/skills/`, or `.wolven-harness/.agents/sk
 | `code-review` (ask-only) | Review an open PR against the refs it cites; post blocking or nit findings. Never merges. |
 | `code-spec` | Write a spec from a product requirements document (PRD) or confirmed request, pairing each requirement with a way to verify it. |
 | `create-prd` | Clarify the problem, draft a lean PRD, and mark it stable only on approval. |
+| `docs-for-agents` | Write and revise docs an agent loads, and mixed docs such as specs and plans, with a plain summary on long sections. |
+| `docs-for-humans` | Write and revise README files, PR descriptions and their diagrams, then scrub them for writing tells. |
 | `grilling` | Interview one question at a time until every open branch of a plan, decision, or idea is settled. |
 | `handoff` (ask-only) | Save a handoff document to the OS temp directory for a fresh session. Ask-only; never automatic. |
 | `harness-init` | Connect the harness to your repo and your coding agents, move old decision records, suggest skills, and write a session note. |

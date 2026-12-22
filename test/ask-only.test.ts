@@ -21,6 +21,8 @@ const EXPECTED_SKILLS = [
   'orchestrate',
   'code-spec',
   'create-prd',
+  'docs-for-agents',
+  'docs-for-humans',
   'grilling',
   'handoff',
   'harness-doctor',

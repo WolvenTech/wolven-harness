@@ -29,7 +29,7 @@ The table shows the main paths and how `wolven-harness validate` treats them.
 | --- | --- | --- |
 | `AGENTS.md` | Your repository's agent entry point. Setup never creates or edits it. | A warning remains while `WOLVEN.md` exists and is not mentioned by `AGENTS.md`. |
 | `WOLVEN.md` | Harness instructions for your agent to integrate into `AGENTS.md`. | Referenced rule files must exist. A pending integration is a warning. |
-| `.agents/skills/` | Eleven core skills plus optional `ship` and `discovery` skills. | Every skill folder needs a `SKILL.md` with non-empty `name` and `description` frontmatter. An unfinished marked stub is a warning. |
+| `.agents/skills/` | Thirteen core skills plus optional `ship` and `discovery` skills. | Every skill folder needs a `SKILL.md` with non-empty `name` and `description` frontmatter. An unfinished marked stub is a warning. |
 | `.agents/rules/` | The rules your agent follows in every session: `comments`, `project-skill-precedence`, `qmd-first`, `secrets` and `yagni-strict`. | Rules cited from `WOLVEN.md` or `AGENTS.md` must exist. |
 | `.agents/hooks/` | Setup copies the hook scripts in both layouts. A full install's setup connects the secret-path guard, which stops your agent reading secret files, for Cursor and Claude Code; in a quiet install `harness-init` connects the hooks. | The path must not be hidden by a repository ignore rule. |
 | `docs/adrs/` | Decision records (ADRs) in one flat folder, named `adr-NNN-<slug>.md`. | Frontmatter, filename, status, and supersession rules apply. ADR references must resolve to a unique stable decision. |
