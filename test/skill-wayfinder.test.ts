@@ -202,3 +202,14 @@ test('proof-daf-agent-routing / proof-daf-absent-skill: wayfinder names docs-for
 
   assertWritingSkill('wayfinder/SKILL.md', body, 'docs-for-agents');
 });
+
+test('proof-wayfinder-skill-writing-section: the writing skill rule stands before Chart and Work a ticket links it', async () => {
+  const { body } = await readSkill('wayfinder');
+  const start = body.indexOf('## Writing skill');
+  const chart = body.indexOf('## Chart a map');
+
+  assert.ok(start >= 0 && start < chart, 'the section exists before "## Chart a map"');
+  assertWritingSkill('wayfinder/SKILL.md "## Writing skill"', body.slice(start, chart), 'docs-for-agents');
+  const work = body.slice(body.indexOf('## Work a ticket'), body.indexOf('## Pre-commit checklist'));
+  assert.match(work, /Write `## Resolution`[\s\S]*?\]\(#writing-skill\)/);
+});

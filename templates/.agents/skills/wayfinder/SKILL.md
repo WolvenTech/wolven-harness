@@ -25,6 +25,17 @@ format are written for this harness.
 
 Other skills don't call this one.
 
+## Writing skill
+
+This applies when you chart, record an answer, work a ticket and keep the
+map current. It covers each question, resolution and Decisions so far line.
+
+For every map and ticket file this skill writes: when the session skill
+list (the skills the runtime lists for this session) includes
+`docs-for-agents`, follow it while writing. When `docs-for-agents` is
+absent from the session skill list, write the doc by this skill's own steps
+and say in the reply that `docs-for-agents` did not run.
+
 ## Chart a map
 
 Chart when the Human asks for a map, or accepts your one-line offer of one.
@@ -43,11 +54,7 @@ Chart when the Human asks for a map, or accepts your one-line offer of one.
    this order:
    Destination, Notes, Decisions so far, Not yet specified, Out of scope.
    Put a vague area that is not yet a ticket under Not yet specified.
-   For every map and ticket file this skill writes: when the session skill
-   list (the skills the runtime lists for this session) includes
-   `docs-for-agents`, follow it while writing. When `docs-for-agents` is
-   absent from the session skill list, write the doc by this skill's own steps
-   and say in the reply that `docs-for-agents` did not run.
+   Write it as [Writing skill](#writing-skill) says.
 4. Write one `<nn>-<ticket-slug>.md` per unknown, numbered from `01`. Each
    has `title`, `ticket`, `status: open` and `blocked_by` frontmatter and a
    `## Question` body. `ticket` is one of four kinds: `research`,
@@ -84,7 +91,7 @@ Work one ticket per session.
    - `grilling`: run `grilling`.
    - `task`: do not run a skill. Record the outcome the Human reports.
 4. Write `## Resolution`, set `status: closed`, and add a one-line gist and
-   a link under Decisions so far.
+   a link under Decisions so far. Follow [Writing skill](#writing-skill).
 5. Show the new frontier and stop. Resolve no second ticket. Continuing
    means a fresh session.
 
