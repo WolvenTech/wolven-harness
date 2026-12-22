@@ -62,9 +62,11 @@ flowchart TD
 
 ### R2: Flows name the writing skill (US-2)
 
+**What counts as writing (Human decision, 2026-12-22):** R2 reads AC-2.1 and AC-2.2 as covering prose a flow writes or rewords in a doc. It does not cover a step that only changes a status field, `superseded_by`, or an ADR reference, such as Promote and Supersede in `adr`. In AC-2.1, a map is a `docs/maps/` file that `wayfinder` writes. The JSON tree and generated HTML of `journey-map` are data and output, not docs.
+
 | ID | Obligation | Named proof | Evidence shape |
 |----|------------|-------------|----------------|
-| R2.1 | `create-prd`, `code-spec`, `code-plan`, `adr`, `research`, `pragmatic-guard`, `wayfinder`, `harness-init` and `journey-map` each name `docs-for-agents` for every doc they write or edit | `proof-daf-agent-routing` | Shared test helper run on each `SKILL.md` |
+| R2.1 | `create-prd`, `code-spec`, `code-plan`, `adr`, `research`, `pragmatic-guard`, `wayfinder`, `harness-init` and `journey-map` each name `docs-for-agents` wherever they write or reword prose in a doc | `proof-daf-agent-routing` | Shared test helper run on each `SKILL.md` |
 | R2.2 | `code-pr` names `docs-for-humans` at its Draft step, including the final pass against the list; `harness-init` names it for a README sentence it rewords | `proof-daf-human-routing` | Same helper |
 | R2.3 | `code-execute` and its builder brief name `docs-for-humans` for a README and `docs-for-agents` for an agent or mixed doc a unit writes; `code-execute` also names `docs-for-agents` for the plan edits it makes itself | `proof-daf-execute-routing` | Same helper on both files |
 | R2.4 | When the named skill is absent from the session skill list, the step still writes the doc by its own steps, template included, and the reply says that skill did not run | `proof-daf-absent-skill` | Same helper checks the fallback sentence |
