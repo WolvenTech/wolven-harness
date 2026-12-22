@@ -1,6 +1,6 @@
 import path from 'node:path';
-import { RUNTIME_REGISTRY } from '../setup/runtimes.js';
-import { projectFiles, projectRoot, readSafe, safeRealPath, walk } from './files.js';
+import { quietGeneratedFiles, RUNTIME_REGISTRY } from '../setup/runtimes.js';
+import { projectFiles, projectRoot, readSafe, safeFile, walk } from './files.js';
 import type { DoctorContext } from './index.js';
 import type { DoctorFinding } from './report.js';
 
@@ -12,6 +12,9 @@ export const ENTRY_FILES = [
 ];
 
 const MCP_FILES = RUNTIME_REGISTRY.flatMap((row) => row.mcpConfig ?? []);
+
+/** The router a full install writes beside `AGENTS.md`. */
+const ROUTER = 'WOLVEN.md';
 
 const HARNESS_FOLDERS = ['.agents/rules', '.agents/skills', '.agents/hooks'];
 
@@ -28,12 +31,15 @@ const KEY_PATTERNS: readonly (readonly [kind: string, pattern: RegExp])[] = [
   ['a private key', /-----BEGIN [A-Z ]{0,20}PRIVATE KEY-----(?:\\[rn]|\s)+[A-Za-z0-9+/]{40,}/g],
 ];
 
-const PLACEHOLDER = /example|x{8,}|(.)\1{9,}/i;
+/** The documentation form, such as an AWS sample ID; case matters. */
+const SAMPLE_SUFFIX = /EXAMPLE(?:KEY)?$/;
+
+const FILLER = /x{8,}|(.)\1{9,}/i;
 
 /** The kinds of credential `text` appears to hold; never the matched text. */
 export function keyKinds(text: string): string[] {
   return KEY_PATTERNS.filter(([, pattern]) =>
-    [...text.matchAll(pattern)].some(([match]) => !PLACEHOLDER.test(match)),
+    [...text.matchAll(pattern)].some(([match]) => !SAMPLE_SUFFIX.test(match) && !FILLER.test(match)),
   ).map(([kind]) => kind);
 }
 
@@ -44,7 +50,7 @@ function isEnvFile(file: string): boolean {
   return !/\.(example|sample|template|dist|defaults)$/.test(base);
 }
 
-/** A file and what was found in it, relative to the open folder. */
+/** A file and what was found in it, relative to the open folder; no kinds means it was too large to check. */
 interface KeyHit {
   file: string;
   kinds: string[];
@@ -60,13 +66,36 @@ export interface SecretScan {
 async function scanKeys(ctx: DoctorContext, files: string[], seen: Set<string>): Promise<KeyHit[]> {
   const hits: KeyHit[] = [];
   for (const file of files) {
-    const real = await safeRealPath(file);
-    if (real === undefined || seen.has(real)) continue;
-    seen.add(real);
-    const kinds = keyKinds((await readSafe(real)) ?? '');
-    if (kinds.length > 0) hits.push({ file: path.relative(ctx.root, file).split(path.sep).join('/'), kinds });
+    const found = await safeFile(file);
+    if (found === undefined || seen.has(found.real)) continue;
+    seen.add(found.real);
+    const kinds = found.oversized ? [] : keyKinds((await readSafe(found.real)) ?? '');
+    if (found.oversized || kinds.length > 0) {
+      hits.push({ file: path.relative(ctx.root, file).split(path.sep).join('/'), kinds });
+    }
   }
   return hits;
+}
+
+/** The rule files and other files the runtime wiring generates under `base`. */
+async function runtimeRuleFiles(base: string): Promise<string[]> {
+  const found = await Promise.all(
+    RUNTIME_REGISTRY.map(async (row) => {
+      // why: the generated paths depend on neither the rules nor the home, only the contents do.
+      const generated = [...quietGeneratedFiles(row, [], '', '').keys()].map((file) => path.join(base, file));
+      const wiring = row.rules;
+      if (wiring.kind === 'file') return [...generated, path.join(base, wiring.path)];
+      if (wiring.kind === 'link') return [...generated, ...(await walk(path.join(base, wiring.path)))];
+      if (wiring.kind !== 'per-rule') return generated;
+      const [prefix = '', suffix = ''] = path.posix.basename(wiring.pattern).split('{rule}');
+      const copies = (await walk(path.join(base, path.posix.dirname(wiring.pattern)))).filter((file) => {
+        const name = path.basename(file);
+        return name.startsWith(prefix) && name.endsWith(suffix);
+      });
+      return [...generated, ...copies];
+    }),
+  );
+  return found.flat();
 }
 
 async function scan(ctx: DoctorContext): Promise<SecretScan | undefined> {
@@ -84,7 +113,10 @@ async function scan(ctx: DoctorContext): Promise<SecretScan | undefined> {
   );
   const folders = await Promise.all(HARNESS_FOLDERS.map((folder) => walk(path.join(ctx.harnessHome, folder))));
   const entries = [ctx.root, ctx.harnessHome].flatMap((base) => ENTRY_FILES.map((file) => path.join(base, file)));
-  const harness = await scanKeys(ctx, [...entries, ...folders.flat()], seen);
+  const routers = [ctx.root, ctx.harnessHome].map((base) => path.join(base, ROUTER));
+  const generated = await Promise.all([...new Set([ctx.root, ctx.harnessHome])].map(runtimeRuleFiles));
+  // invariant: sources come before runtime wiring, so a linked rule is reported once, under its source path.
+  const harness = await scanKeys(ctx, [...entries, ...routers, ...folders.flat(), ...generated.flat()], seen);
 
   return { envFiles: listed.filter(isEnvFile).map((file) => path.posix.join(prefix, file)), mcp, harness };
 }
@@ -101,9 +133,9 @@ export function secretScan(ctx: DoctorContext): Promise<SecretScan | undefined> 
   return result;
 }
 
-/** A path on one line, so a hostile file name cannot forge output lines. */
+/** A path on one line with key-shaped text removed, so a file name cannot forge output or leak a key. */
 function printable(file: string): string {
-  return file.replace(/\p{Cc}/gu, '?');
+  return KEY_PATTERNS.reduce((text, [, pattern]) => text.replace(pattern, '[redacted]'), file).replace(/\p{Cc}/gu, '?');
 }
 
 /** `doctor-secrets`: env files git does not ignore, and key-shaped text in MCP and harness files. */
@@ -115,7 +147,11 @@ export async function runSecretChecks(ctx: DoctorContext): Promise<DoctorFinding
   return [
     ...result.envFiles.map((file) => warn(`${printable(file)} is an env file that git does not ignore`)),
     ...[...result.mcp, ...result.harness].map(({ file, kinds }) =>
-      warn(`${printable(file)} holds what looks like ${kinds.join(' and ')}; remove it and rotate it`),
+      warn(
+        kinds.length === 0
+          ? `${printable(file)} is too large to check for keys`
+          : `${printable(file)} holds what looks like ${kinds.join(' and ')}; remove it and rotate it`,
+      ),
     ),
   ];
 }

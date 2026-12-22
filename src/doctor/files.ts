@@ -1,4 +1,4 @@
-import { readdir, readFile, realpath, stat } from 'node:fs/promises';
+import { lstat, readdir, readFile, realpath, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { execGit } from '../git.js';
 import type { DoctorContext } from './index.js';
@@ -7,6 +7,7 @@ const MAX_TEXT_BYTES = 1024 * 1024;
 const MAX_LISTING_BYTES = 256 * 1024 * 1024;
 const MAX_WALK_FILES = 2000;
 const MAX_WALK_DEPTH = 8;
+const STAT_BATCH = 256;
 
 /** The folder whose code is scored: `codeRepo` when set, else the open folder. */
 export function projectRoot(ctx: DoctorContext): string {
@@ -15,11 +16,30 @@ export function projectRoot(ctx: DoctorContext): string {
 
 const listings = new WeakMap<DoctorContext, Promise<string[] | undefined>>();
 
+/** The listed files still in the working tree, links included, without opening any. */
+async function presentFiles(cwd: string, files: string[]): Promise<string[]> {
+  const present: string[] = [];
+  // why: one stat per file at once would exhaust file handles in a large repository.
+  for (let start = 0; start < files.length; start += STAT_BATCH) {
+    const batch = files.slice(start, start + STAT_BATCH);
+    const found = await Promise.all(
+      batch.map((file) =>
+        lstat(path.join(cwd, file)).then(
+          () => true,
+          () => false,
+        ),
+      ),
+    );
+    present.push(...batch.filter((_, index) => found[index]));
+  }
+  return present;
+}
+
 async function listFiles(cwd: string): Promise<string[] | undefined> {
   try {
     const args = ['ls-files', '-z', '--cached', '--others', '--exclude-standard'];
     const { stdout } = await execGit(cwd, args, MAX_LISTING_BYTES);
-    return [...new Set(stdout.split('\0').filter((file) => file !== ''))];
+    return await presentFiles(cwd, [...new Set(stdout.split('\0').filter((file) => file !== ''))]);
   } catch {
     return undefined;
   }
@@ -42,20 +62,27 @@ function isSecretShaped(file: string): boolean {
   return (
     /^(\.env.*|\.npmrc|\.netrc|id_rsa.*|id_ed25519.*|.*\.(pem|key|p12|pfx|keystore))$/.test(base) ||
     segments.includes('.ssh') ||
-    segments.includes('.aws')
+    segments.includes('.aws') ||
+    segments.some((segment, i) => segment === '.config' && segments[i + 1] === 'gcloud')
   );
 }
 
-/** The resolved path of a file that is safe to open, or `undefined`. */
-export async function safeRealPath(file: string): Promise<string | undefined> {
+/** A regular file that is not secret-shaped: its resolved path, and whether it is over the text limit. */
+export async function safeFile(file: string): Promise<{ real: string; oversized: boolean } | undefined> {
   try {
     const real = await realpath(file);
     if (isSecretShaped(real)) return undefined;
     const info = await stat(real);
-    return info.isFile() && info.size <= MAX_TEXT_BYTES ? real : undefined;
+    return info.isFile() ? { real, oversized: info.size > MAX_TEXT_BYTES } : undefined;
   } catch {
     return undefined;
   }
+}
+
+/** The resolved path of a file that is safe to open, or `undefined`. */
+export async function safeRealPath(file: string): Promise<string | undefined> {
+  const found = await safeFile(file);
+  return found === undefined || found.oversized ? undefined : found.real;
 }
 
 /** A text file's content, or `undefined` when it is missing, binary, oversized or secret-shaped. */

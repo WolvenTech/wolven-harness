@@ -80,7 +80,7 @@ wolven-harness doctor [--dir <path>]
 | `doctor-drift-edited` | warning | An installed file differs from every recognized template form. |
 | `doctor-drift-stale` | warning | An installed file matches an earlier recognized template form. |
 | `doctor-drift-missing` | warning | An expected installed file is missing. |
-| `doctor-secrets` | warning | Git does not ignore an env file, or a key appears in MCP config or a harness file. The message names the file and the kind of match, never the value. |
+| `doctor-secrets` | warning | Git does not ignore an env file, a key appears in MCP config or a harness file, or such a file is too large to check. The message names the file and the kind of match, never the value. |
 
 Just before its last line, `doctor` prints how mature the harness is:
 

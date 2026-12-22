@@ -34,7 +34,7 @@ status: stable
 | R4 (AC-2.1) | `doctor` prints `score: L<n> <Name> (<pct>%), next: <gap>` immediately before the last line. `, next: …` is left out when nothing is missing. | `proof-silent-score-line` — doctor test |
 | R5 (AC-2.2) | Rules and skills are read from the harness home. README, sensors, CI and lockfile are read from the project: `codeRepo` when set, else the open folder. | `proof-silent-score-quiet` — doctor test |
 | R6 (AC-2.3) | No score line on a config error or when `git ls-files` fails. Scoring never throws. | `proof-silent-score-none` — doctor test |
-| R7 (AC-3.1) | `doctor-secrets` (warn), one per file, naming file and kind. Env files are judged by name only. A file whose real path is secret-shaped is never opened. | `proof-silent-score-secrets` — doctor test asserts the value is absent |
+| R7 (AC-3.1) | `doctor-secrets` (warn), one per file, naming file and kind, or saying the file is too large to check. Env files are judged by name only. A file whose real path is secret-shaped is never opened. | `proof-silent-score-secrets` — doctor test asserts the value is absent |
 | R8 | No tracked file outside history (`docs/**`, `CHANGELOG.md`, known forms, uninstall and its tests, `harness-remove`) names `harness-score` or `harness:score`, except the guide's one note on older installs' leftovers in `site/commands.md` and the test that asserts the reference file is gone. | `proof-silent-score-grep` — grep |
 
 ## The score

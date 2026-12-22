@@ -191,7 +191,7 @@ Finding codes:
 | `doctor-code-repo` | error | A harness-owned path exists under the configured code repository; unrelated agent settings do not count. |
 | `doctor-not-global` | warn | The CLI is absent from PATH; a local or cached executable gets the resolved manager's global-install hint. |
 | `doctor-version-behind` | warn | The recorded package version is older than the running CLI. |
-| `doctor-secrets` | warn | Git does not ignore an env file, or MCP config or a harness file holds a key. The finding names the file and the kind of match, never the value. |
+| `doctor-secrets` | warn | Git does not ignore an env file, MCP config or a harness file holds a key, or such a file is too large to check. The finding names the file and the kind of match, never the value. |
 | `doctor-drift-missing` | warn | An expected template file is absent. |
 | `doctor-drift-stale` | warn | A file matches a known earlier template form but differs from the current form. |
 | `doctor-drift-edited` | warn | A file differs from the current form and every known earlier form. |

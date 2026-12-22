@@ -53,6 +53,10 @@ current folder. Keep the whole output; the last line is the baseline.
 
 ### 2. Propose one fix
 
+Before handling any finding, collect the paths that `doctor-secrets` names. For
+those paths, never show their contents or a diff in step 3 or step 4; tell the
+Human to remove and rotate the key first, then rerun `doctor`.
+
 Take the first finding and propose its fix in plain language, with the code as
 supporting detail. Apply it after a yes, rerun `doctor`, then take the next
 finding.
@@ -72,7 +76,7 @@ finding.
 | `doctor-drift-stale` | warn | Offer the template refresh in step 3. |
 | `doctor-drift-edited` | warn | Show the diff in step 3 and change nothing. |
 | `doctor-drift-missing` | warn | Offer to recreate the missing file from its template. |
-| `doctor-secrets` | warn | Have git ignore the named file, or move the key out of it and rotate it. Never open the file or print the value. |
+| `doctor-secrets` | warn | Have git ignore the named file, or move the key out of it and rotate it. For a file too large to check, ask the Human to check it for keys. Never open the file or print the value. |
 
 ### 3. Template drift
 
