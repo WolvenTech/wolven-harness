@@ -11,6 +11,11 @@ build the structure, write, then scrub.
 **Sibling:** `docs-for-agents` covers agent docs and mixed docs.
 **Scrub list:** the [plain-speech list](references/plain-speech.md), run last.
 
+Adapted from `writing-for-humans` in `timharris707/skills` (MIT, Copyright (c)
+2026 Tim Harris), which builds on Matt Pocock's work in `mattpocock/skills`
+(MIT, Copyright (c) 2026 Matt Pocock). The term "process bleed" comes from
+`forint573/human-copywrite` (Apache-2.0).
+
 ## Scope of the rules
 
 - **Language:** use the language `AGENTS.md` states. If none is stated, match

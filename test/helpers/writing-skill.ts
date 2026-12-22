@@ -2,13 +2,17 @@ import assert from 'node:assert/strict';
 import { flatten } from './prose.js';
 
 /**
- * Fails, naming `file`, unless `body` names `skill` in backticks and carries
- * the sentence that says what to do when that skill is absent.
+ * Fails, naming `file`, unless `body` tells the agent to follow `skill` and
+ * carries the sentence that says what to do when that skill is absent.
  */
 export function assertWritingSkill(file: string, body: string, skill: 'docs-for-agents' | 'docs-for-humans'): void {
   const flat = flatten(body);
   const fallback = `When \`${skill}\` is absent from the session skill list, write the doc by this skill's own steps and say in the reply that \`${skill}\` did not run.`;
-  assert.ok(flat.includes(`\`${skill}\``), `${file}: does not name \`${skill}\``);
+  const follows = [`includes \`${skill}\`, follow it while`, `follows \`${skill}\``];
+  assert.ok(
+    follows.some((wording) => flat.includes(wording)),
+    `${file}: missing the instruction to follow \`${skill}\``,
+  );
   assert.ok(flat.includes(fallback), `${file}: missing the sentence "${fallback}"`);
 }
 

@@ -84,13 +84,19 @@ test('proof-daf-no-repo-residue: neither skill nor the list names another repo',
   }
 });
 
-test('proof-daf-credit: the skill and the list credit their MIT sources', async () => {
+test('proof-daf-credit: both skills and the list credit their sources', async () => {
   const agents = await body('docs-for-agents');
+  const humans = await body('docs-for-humans');
   const list = flatten((await writingFiles()).get(LIST) ?? '');
 
   assert.ok(
     agents.includes(
       "Adapted from `writing-for-agents` in `timharris707/skills` (MIT, Copyright (c) 2026 Tim Harris), which builds on Matt Pocock's work in `mattpocock/skills` (MIT, Copyright (c) 2026 Matt Pocock).",
+    ),
+  );
+  assert.ok(
+    humans.includes(
+      'Adapted from `writing-for-humans` in `timharris707/skills` (MIT, Copyright (c) 2026 Tim Harris), which builds on Matt Pocock\'s work in `mattpocock/skills` (MIT, Copyright (c) 2026 Matt Pocock). The term "process bleed" comes from `forint573/human-copywrite` (Apache-2.0).',
     ),
   );
   assert.ok(
@@ -143,14 +149,14 @@ test('proof-daf-in-short-short: a shorter section gets no In short block', async
   assert.match(await body('docs-for-agents'), /A shorter section gets none\./);
 });
 
-test('writing-skill helper: a body without the fallback sentence is rejected', () => {
-  const sentence =
+test('writing-skill helper: a body needs both the follow instruction and the fallback sentence', () => {
+  const follow = 'When the session skill list includes `docs-for-agents`, follow it while writing.';
+  const fallback =
     "When `docs-for-agents` is absent from the session skill list, write the doc by this skill's own steps and\nsay in the reply that `docs-for-agents` did not run.";
 
-  assertWritingSkill('some/SKILL.md', sentence, 'docs-for-agents');
-  assert.throws(
-    () => assertWritingSkill('some/SKILL.md', 'Follow `docs-for-agents`.', 'docs-for-agents'),
-    /some\/SKILL\.md/,
-  );
+  assertWritingSkill('some/SKILL.md', `${follow} ${fallback}`, 'docs-for-agents');
+  assertWritingSkill('some/SKILL.md', `A unit follows \`docs-for-agents\`. ${fallback}`, 'docs-for-agents');
+  assert.throws(() => assertWritingSkill('some/SKILL.md', follow, 'docs-for-agents'), /some\/SKILL\.md/);
+  assert.throws(() => assertWritingSkill('some/SKILL.md', fallback, 'docs-for-agents'), /some\/SKILL\.md/);
   assert.throws(() => assertNoEmDash('some/SKILL.md', 'a\nb \u2014 c'), /line\(s\) 2/);
 });
