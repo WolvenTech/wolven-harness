@@ -1,0 +1,674 @@
+{
+  "version": 1,
+  "title": "Instalar o harness 0.6 com um ok",
+  "subtitle": "Percorra os caminhos, anote e copie suas respostas",
+  "persona": {
+    "name": "Dev que instala o harness",
+    "role": "Trabalha com agentes de código",
+    "goal": "Começar a trabalhar sem configurar nada"
+  },
+  "scenario": "Dores são o que acontece hoje. Oportunidades são a proposta para o 0.6.",
+  "trees": [
+    {
+      "id": "onde",
+      "label": "1. Onde instalar",
+      "nodes": [
+        {
+          "id": "o-start",
+          "kind": "start",
+          "label": "Instalar o harness",
+          "next": "o-cmd"
+        },
+        {
+          "id": "o-cmd",
+          "kind": "waypoint",
+          "tag": "Instalar",
+          "label": "Roda um comando na pasta onde trabalha",
+          "mood": 1,
+          "next": "o-local",
+          "thought": "Só isso?",
+          "touchpoints": [
+            "Terminal"
+          ],
+          "pains": [
+            "Hoje: setup, abrir o agente, rodar harness-init, instalar o QMD, criar o índice e rodar o doctor"
+          ],
+          "opportunities": [
+            "Um comando faz tudo, inclusive o QMD e o índice"
+          ]
+        },
+        {
+          "id": "o-local",
+          "kind": "choice",
+          "tag": "O harness detecta",
+          "label": "Onde você está?",
+          "default": "repo",
+          "options": [
+            {
+              "key": "repo",
+              "label": "Dentro do repo",
+              "hint": "O harness fica no mesmo git do código",
+              "next": "o-repo"
+            },
+            {
+              "key": "um",
+              "label": "Pasta acima de um repo",
+              "hint": "O harness tem git próprio",
+              "next": "o-um"
+            },
+            {
+              "key": "varios",
+              "label": "Pasta acima de vários repos",
+              "hint": "O harness tem git próprio e cada repo guarda suas ADRs",
+              "next": "o-varios"
+            }
+          ],
+          "note": "No uso real isso não é pergunta. Escolha para ver cada caminho."
+        },
+        {
+          "id": "o-repo",
+          "kind": "waypoint",
+          "tag": "Detectar",
+          "label": "Vê que está na raiz do repo",
+          "mood": 1,
+          "next": "o-ok",
+          "touchpoints": [
+            "Resumo do setup"
+          ],
+          "pains": [
+            "Funciona, mas não avisa sobre ADRs que já existem"
+          ],
+          "opportunities": [
+            "O resumo cita ADRs e regras de agente encontradas"
+          ]
+        },
+        {
+          "id": "o-um",
+          "kind": "waypoint",
+          "tag": "Detectar",
+          "label": "Vê que há um repo na pasta de baixo",
+          "mood": 1,
+          "next": "o-ok",
+          "touchpoints": [
+            "Resumo do setup"
+          ],
+          "pains": [
+            "Instala só parte, e o doctor começa com 10 erros"
+          ],
+          "opportunities": [
+            "Cria o git do harness e deixa o código fora dele, no mesmo ok"
+          ]
+        },
+        {
+          "id": "o-varios",
+          "kind": "waypoint",
+          "tag": "Detectar",
+          "label": "Vê todos os repos da pasta",
+          "mood": 1,
+          "next": "o-ok",
+          "thought": "Não preciso cadastrar um por um",
+          "touchpoints": [
+            "Resumo do setup"
+          ],
+          "pains": [
+            "A config aceita só um repo de código"
+          ],
+          "opportunities": [
+            "Detecta os repos sozinho, e um repo novo entra sem configurar nada"
+          ]
+        },
+        {
+          "id": "o-ok",
+          "kind": "choice",
+          "tag": "Você decide",
+          "label": "Um ok pode incluir o AGENTS.md?",
+          "default": "sim",
+          "options": [
+            {
+              "key": "sim",
+              "label": "Sim, tudo em um ok",
+              "hint": "O resumo mostra as poucas linhas que entram no AGENTS.md",
+              "next": "o-fim"
+            },
+            {
+              "key": "separado",
+              "label": "Perguntar à parte",
+              "hint": "Um ok para instalar, outro para o AGENTS.md",
+              "next": "o-fim"
+            },
+            {
+              "key": "nunca",
+              "label": "Nunca tocar nele",
+              "hint": "O harness mostra o texto e você cola",
+              "next": "o-fim"
+            }
+          ],
+          "note": "Hoje o setup nunca edita esse arquivo. Sem ele, alguns agentes não enxergam o harness."
+        },
+        {
+          "id": "o-fim",
+          "kind": "card",
+          "label": "Pronto para usar",
+          "sections": [
+            {
+              "head": "O que você fez",
+              "items": [
+                "Um comando",
+                "Um ok"
+              ]
+            },
+            {
+              "head": "O que já funciona",
+              "items": [
+                "Segurança, busca e fluxo ligados",
+                "O próximo pedido já passa pelo harness"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "comadr",
+      "label": "2. Repo existente com ADRs",
+      "nodes": [
+        {
+          "id": "a-start",
+          "kind": "start",
+          "label": "Repo com decisões registradas",
+          "next": "a-acha"
+        },
+        {
+          "id": "a-acha",
+          "kind": "waypoint",
+          "tag": "Encontrar",
+          "label": "Vê no resumo quantas ADRs foram achadas",
+          "mood": 1,
+          "next": "a-onde",
+          "thought": "Ele achou as nossas",
+          "touchpoints": [
+            "Resumo do setup"
+          ],
+          "pains": [
+            "Testei três formatos comuns, e nenhum foi citado"
+          ],
+          "opportunities": [
+            "Reconhece os formatos comuns e diz a pasta e a quantidade"
+          ]
+        },
+        {
+          "id": "a-onde",
+          "kind": "choice",
+          "tag": "Você decide",
+          "label": "O que fazer com as ADRs que já existem?",
+          "default": "usar",
+          "options": [
+            {
+              "key": "usar",
+              "label": "Usar onde estão",
+              "hint": "Nada muda de lugar. As novas seguem a pasta e o formato do repo",
+              "next": "a-busca"
+            },
+            {
+              "key": "copiar",
+              "label": "Copiar para o harness",
+              "hint": "É o que acontece hoje. As duas cópias podem divergir",
+              "next": "a-busca"
+            },
+            {
+              "key": "migrar",
+              "label": "Mover para o formato do harness",
+              "hint": "Fica tudo igual, mas muda arquivos e links do time",
+              "next": "a-busca"
+            }
+          ]
+        },
+        {
+          "id": "a-busca",
+          "kind": "waypoint",
+          "tag": "Usar",
+          "label": "Pede uma mudança, e o agente cita uma ADR antiga",
+          "mood": 2,
+          "next": "a-duvida",
+          "thought": "Ele sabe por que fizemos assim",
+          "touchpoints": [
+            "Agente"
+          ],
+          "pains": [
+            "O agente busca, não acha nada e segue como se nada tivesse sido decidido"
+          ],
+          "opportunities": [
+            "A busca cobre as ADRs desde o primeiro pedido"
+          ]
+        },
+        {
+          "id": "a-duvida",
+          "kind": "waypoint",
+          "tag": "Usar",
+          "label": "Responde uma dúvida só quando ela importa",
+          "mood": 1,
+          "next": "a-fim",
+          "touchpoints": [
+            "Agente"
+          ],
+          "pains": [
+            "Números repetidos e status estranhos são resolvidos um por um na instalação"
+          ],
+          "opportunities": [
+            "Só pergunta quando o trabalho toca uma ADR confusa"
+          ]
+        },
+        {
+          "id": "a-fim",
+          "kind": "card",
+          "label": "As decisões do time valem desde o início",
+          "sections": [
+            {
+              "head": "Perguntas na instalação",
+              "items": [
+                "Nenhuma além do ok"
+              ]
+            },
+            {
+              "head": "Depois",
+              "items": [
+                "ADR nova sai no formato que o repo já usa",
+                "ADR substituída some da busca"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "caos",
+      "label": "3. Repo existente e caótico",
+      "nodes": [
+        {
+          "id": "c-start",
+          "kind": "start",
+          "label": "Repo sem ADRs, com regras espalhadas",
+          "next": "c-inst"
+        },
+        {
+          "id": "c-inst",
+          "kind": "waypoint",
+          "tag": "Instalar",
+          "label": "Dá um ok sem precisar arrumar nada antes",
+          "mood": 1,
+          "next": "c-nome",
+          "thought": "Ufa, não virou faxina",
+          "touchpoints": [
+            "Resumo do setup"
+          ],
+          "pains": [
+            "A configuração guiada passa por vários passos, um de cada vez"
+          ],
+          "opportunities": [
+            "Nada do que existe é movido, renomeado ou apagado"
+          ]
+        },
+        {
+          "id": "c-nome",
+          "kind": "waypoint",
+          "tag": "Conviver",
+          "label": "Usa as skills do harness ao lado das do time",
+          "mood": 1,
+          "next": "c-regra",
+          "touchpoints": [
+            "Agente",
+            "/wolven no autocomplete"
+          ],
+          "pains": [
+            "Um nome repetido vira pergunta, e /code-review já existe no Claude Code"
+          ],
+          "opportunities": [
+            "As skills do fluxo levam o prefixo wolven-, e os nomes não batem"
+          ]
+        },
+        {
+          "id": "c-regra",
+          "kind": "waypoint",
+          "tag": "Conviver",
+          "label": "Vê as regras do time continuarem valendo",
+          "mood": 1,
+          "next": "c-adr",
+          "touchpoints": [
+            "CLAUDE.md",
+            ".cursorrules"
+          ],
+          "pains": [
+            "O setup não avisa quando já existem outras regras"
+          ],
+          "opportunities": [
+            "As regras do repo valem para o código. Se duas se contradizem, o agente pergunta quando isso importar"
+          ]
+        },
+        {
+          "id": "c-adr",
+          "kind": "choice",
+          "tag": "Você decide",
+          "label": "Quando registrar as decisões que ninguém escreveu?",
+          "default": "uso",
+          "options": [
+            {
+              "key": "uso",
+              "label": "Aos poucos, durante o trabalho",
+              "hint": "Quando uma mudança toca uma decisão antiga, o agente propõe a ADR",
+              "next": "c-fim"
+            },
+            {
+              "key": "cinco",
+              "label": "Umas cinco logo no início",
+              "hint": "O agente lê o código e propõe as mais importantes",
+              "next": "c-fim"
+            },
+            {
+              "key": "tudo",
+              "label": "Um levantamento completo",
+              "hint": "Mais contexto, e uma sessão inteira só para isso",
+              "next": "c-fim"
+            }
+          ]
+        },
+        {
+          "id": "c-fim",
+          "kind": "card",
+          "label": "O repo melhora enquanto você trabalha",
+          "sections": [
+            {
+              "head": "Perguntas na instalação",
+              "items": [
+                "Nenhuma além do ok"
+              ]
+            },
+            {
+              "head": "Depois",
+              "items": [
+                "Cada mudança deixa uma decisão a menos escondida",
+                "Quem quiser a faxina pede ao wolven-guide"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "novo",
+      "label": "4. Repo novo",
+      "nodes": [
+        {
+          "id": "n-start",
+          "kind": "start",
+          "label": "Pasta vazia",
+          "next": "n-inst"
+        },
+        {
+          "id": "n-inst",
+          "kind": "choice",
+          "tag": "Você decide",
+          "label": "Como o harness aparece em um repo novo?",
+          "default": "igual",
+          "options": [
+            {
+              "key": "igual",
+              "label": "Igual aos outros repos",
+              "hint": "Fica em uma pasta só, com regras e ADRs no git. Nada a escolher",
+              "next": "n-pedido"
+            },
+            {
+              "key": "total",
+              "label": "Tudo na raiz e no git",
+              "hint": "É o que a issue 110 pede. Mais visível, com mais arquivos na raiz",
+              "next": "n-pedido"
+            }
+          ]
+        },
+        {
+          "id": "n-pedido",
+          "kind": "waypoint",
+          "tag": "Começar",
+          "label": "Conta o que quer construir",
+          "mood": 2,
+          "next": "n-grill",
+          "thought": "Já posso falar do projeto",
+          "touchpoints": [
+            "Agente"
+          ],
+          "pains": [
+            "A entrevista de configuração vem antes do primeiro trabalho"
+          ],
+          "opportunities": [
+            "O primeiro pedido já é trabalho de verdade"
+          ]
+        },
+        {
+          "id": "n-grill",
+          "kind": "waypoint",
+          "tag": "Começar",
+          "label": "Responde só o que muda o resultado",
+          "mood": 1,
+          "next": "n-adr",
+          "touchpoints": [
+            "wolven-grilling"
+          ],
+          "opportunities": [
+            "As escolhas de base, como a stack, viram as primeiras ADRs"
+          ]
+        },
+        {
+          "id": "n-adr",
+          "kind": "waypoint",
+          "tag": "Começar",
+          "label": "Aprova o spec-plan e acompanha",
+          "mood": 2,
+          "next": "n-groom",
+          "thought": "Está tudo ali, e nada em aberto",
+          "touchpoints": [
+            "wolven-spec",
+            "wolven-execute"
+          ],
+          "pains": [
+            "Três aprovações antes do código"
+          ],
+          "opportunities": [
+            "Um ok, com seus gates já combinados"
+          ]
+        },
+        {
+          "id": "n-groom",
+          "kind": "waypoint",
+          "tag": "Pedir ajuda",
+          "label": "Pede para juntar escopo de email, Teams e Jira",
+          "mood": 1,
+          "next": "n-fim",
+          "thought": "Qual skill faz isso mesmo?",
+          "touchpoints": [
+            "wolven-guide"
+          ],
+          "pains": [
+            "É difícil lembrar o nome do comando"
+          ],
+          "opportunities": [
+            "O guide indica a skill do catálogo, instala com um ok e já começa"
+          ]
+        },
+        {
+          "id": "n-fim",
+          "kind": "card",
+          "label": "Do zero ao primeiro resultado",
+          "sections": [
+            {
+              "head": "Perguntas na instalação",
+              "items": [
+                "Nenhuma além do ok"
+              ]
+            },
+            {
+              "head": "Depois",
+              "items": [
+                "Skills extras chegam só quando fazem falta"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "filhos",
+      "label": "5. Harness e repos filhos",
+      "nodes": [
+        {
+          "id": "f-start",
+          "kind": "start",
+          "label": "Repo filho com config própria",
+          "next": "f-manda"
+        },
+        {
+          "id": "f-manda",
+          "kind": "choice",
+          "tag": "Você decide",
+          "label": "Quem manda quando as instruções divergem?",
+          "default": "divide",
+          "options": [
+            {
+              "key": "divide",
+              "label": "Cada um na sua área",
+              "hint": "O repo filho decide sobre o código dele. O harness decide sobre segurança e fluxo",
+              "next": "f-skill"
+            },
+            {
+              "key": "filho",
+              "label": "O repo filho, sempre",
+              "hint": "Mais simples, mas ele pode desligar a segurança",
+              "next": "f-skill"
+            },
+            {
+              "key": "harness",
+              "label": "O harness, sempre",
+              "hint": "Tudo igual, mas passa por cima do time",
+              "next": "f-skill"
+            }
+          ]
+        },
+        {
+          "id": "f-skill",
+          "kind": "waypoint",
+          "tag": "Trabalhar",
+          "label": "Usa as skills do repo filho a partir da pasta de cima",
+          "mood": 1,
+          "next": "f-escreve",
+          "touchpoints": [
+            "Agente aberto na pasta de cima"
+          ],
+          "pains": [
+            "As skills do filho não carregam, e o doctor acusa a pasta delas como erro"
+          ],
+          "opportunities": [
+            "O harness encontra as skills do filho e não as trata como erro"
+          ]
+        },
+        {
+          "id": "f-escreve",
+          "kind": "choice",
+          "tag": "Você decide",
+          "label": "Como uma ADR entra no repo filho?",
+          "default": "junto",
+          "options": [
+            {
+              "key": "junto",
+              "label": "No mesmo PR do código",
+              "hint": "A decisão chega com a mudança que ela explica",
+              "next": "f-entre"
+            },
+            {
+              "key": "pergunta",
+              "label": "Perguntar a cada vez",
+              "hint": "Mais controle, com uma interrupção por decisão",
+              "next": "f-entre"
+            }
+          ],
+          "note": "Hoje o harness nunca escreve no repo de código."
+        },
+        {
+          "id": "f-entre",
+          "kind": "waypoint",
+          "tag": "Lembrar",
+          "label": "Toma uma decisão que vale para dois repos",
+          "mood": 1,
+          "next": "f-abre",
+          "touchpoints": [
+            "wolven-adr"
+          ],
+          "pains": [
+            "Não há lugar definido para ela"
+          ],
+          "opportunities": [
+            "Fica no git do harness, e a busca cobre a pasta de cima e todos os filhos"
+          ]
+        },
+        {
+          "id": "f-abre",
+          "kind": "choice",
+          "tag": "Você decide",
+          "label": "E se alguém abrir o agente direto no repo filho?",
+          "default": "local",
+          "options": [
+            {
+              "key": "local",
+              "label": "Um atalho só na máquina",
+              "hint": "O filho aponta para o harness sem mudar nada no git dele. Ainda não testado",
+              "next": "f-fim"
+            },
+            {
+              "key": "nada",
+              "label": "Funciona só na pasta de cima",
+              "hint": "Mais simples, mas no filho o harness some sem avisar",
+              "next": "f-fim"
+            },
+            {
+              "key": "git",
+              "label": "Um arquivo no git do filho",
+              "hint": "Vale para o time todo, e todo mundo precisa da mesma estrutura de pastas",
+              "next": "f-fim"
+            }
+          ]
+        },
+        {
+          "id": "f-fim",
+          "kind": "card",
+          "label": "Vários repos, uma memória",
+          "sections": [
+            {
+              "head": "Cada coisa no seu lugar",
+              "items": [
+                "ADR de um repo: dentro dele",
+                "ADR entre repos: no git do harness",
+                "Segurança e fluxo: no harness"
+              ]
+            },
+            {
+              "head": "Repo novo na pasta",
+              "items": [
+                "Entra sozinho na próxima sessão"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "links": [
+    {
+      "from": "o-varios",
+      "to": "f-start",
+      "label": "repos filhos"
+    },
+    {
+      "from": "o-um",
+      "to": "f-start",
+      "label": "repo filho"
+    }
+  ],
+  "annotations": []
+}
