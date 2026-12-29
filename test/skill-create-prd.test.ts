@@ -24,7 +24,7 @@ test('skill-create-prd: has the six workflow steps in order', async () => {
 test('skill-create-prd: grills the problem through grilling with no cap before drafting', async () => {
   const skill = await readSkill('create-prd');
 
-  assert.match(skill.body, /run `grilling` on the problem/i);
+  assert.match(skill.body, /run `wolven-grilling` on the problem/i);
   assert.match(skill.body, /no cap on the number of questions/i);
   assert.match(skill.body, /one sentence and the (?:human|.+) confirms it/i);
   assert.match(skill.body, /split it into its own prd or park it under open questions/i);
@@ -49,13 +49,13 @@ test('skill-create-prd: only moves draft to stable on explicit approval, and app
 
   assert.match(skill.body, /change `status` from `draft` to `stable`/i);
   assert.match(skill.body, /does not authorize writing code/i);
-  assert.match(skill.body, /`code-spec`'s input/);
+  assert.match(skill.body, /input to `tlc-spec-lean` or `tlc-spec-driven`/);
 });
 
 test('skill-create-prd: offers the adr skill for a durable decision without treating the prd as one', async () => {
   const skill = await readSkill('create-prd');
 
-  assert.match(skill.body, /offer to record it with the `adr` skill/i);
+  assert.match(skill.body, /offer to record it with the `wolven-adr` skill/i);
   assert.match(skill.body, /is not the decision record/i);
 });
 
@@ -127,6 +127,6 @@ test('proof-cloud-session-skills-consults-stay', async () => {
 
   assert.match(flat, /A folder on disk does not count/);
   assert.match(flat, /A name remembered from an earlier summary does not count/);
-  assert.match(flat, /When the session skill list includes `grilling`/);
-  assert.match(flat, /the session skill list includes `adr`/);
+  assert.match(flat, /When the session skill list includes `wolven-grilling`/);
+  assert.match(flat, /the session skill list includes `wolven-adr`/);
 });

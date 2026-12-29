@@ -36,7 +36,7 @@ One QMD index in the parent folder found ADRs in both child repositories, althou
 - `setup` never edits a consumer's `AGENTS.md`. A single ok that also connects the agent needs that rule to change.
 - The layout step never writes under the code repository. ADRs versioned in each code repository need an exception.
 - `docs/deferrals/multi-repo-install/multi-repo-install-deferral.md` defers a repository registry. Detecting child repositories needs no registry, but the deferral should be revisited.
-- The install contract in ADR-007 covers the default install, so these changes need a successor record.
+- The install contract in ADR-008 covers the default install, so these changes need a successor record.
 
 ## Limits
 

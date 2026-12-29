@@ -42,6 +42,10 @@
       "a02e837cdd321186b8b2e3a2bdd5b47acc17d4c2b8de00efd9b3cbeb0928250a",
       "f04e416472b188675f825c3f91347ae2e564f13a0317554122bfa907fdc5ab5f"
     ],
+    ".agents/rules/router.md": [
+      "533fac73b64666b4a7047678a2fa94ccedee52808e0c454ff4537efc289bc11e",
+      "fa3634cb66f92e409b90a48d13c439dad70e608ee038ff6417ca5f11e544fb6c"
+    ],
     ".agents/rules/secrets.md": [
       "13e5719bddb2667cfb08a5ca568275c891a23ca17402f775d8c81756d6ca9197",
       "6353a2543115ebde4a07d7b579f5eb5dd7c83b98a4e916ca132b66e9f49e5b00"
@@ -230,6 +234,8 @@
     ],
     ".agents/skills/create-prd/SKILL.md": [
       "03113971e6d49393970581a6554f3c5c027259d70c20c4463dfa90d6a2297456",
+      "1b317fb2a4764d332751f8c34c1707242c8efa84e5839100599a9870a36cdacf",
+      "2644822c2f2b4ff32229b20ed09527477ad1752645f8c5f95fcc2d97eb444183",
       "6b838027354029840c462e253c3664269adaaa32f60793845bda7d527b3bb08d",
       "7470f7ac1a7d111007cbb436db06f73169cde7d2e3ff7de0faaa8c98679c2ade",
       "89823c07e748ca2ed6888d64bd0081a81ca569c9d3efe40d439ed97b9a78df4e",
@@ -242,6 +248,7 @@
       "d581ca33ab035c0d209934b60dc6d44ca0a6cb90677387690d7469cfebfb2fb7"
     ],
     ".agents/skills/create-prd/references/prd-template.md": [
+      "18a32d200cc4bc4ee802038724b5d7f5c7138bdee9ee1cbe33a4d986d6ffa1ab",
       "c36105b236d99e2a771749334231938c405c8781c41d63ca82826dc00fe1aee3"
     ],
     ".agents/skills/grilling/SKILL.md": [
@@ -255,7 +262,9 @@
       "a1c90bee06c48c5fbac9c59042b4508efc72d8550fef39a63d8a3a96632178a3"
     ],
     ".agents/skills/handoff/references/TEMPLATE.md": [
+      "1538fbb5f6a982b97f1077b1c95cc292e525095cfc0d297a7a2766706984cad9",
       "773f4fd2852a4e25e05eefe767ab1bffd47be193b4aefe2a077d25c1a8cb0fb3",
+      "82c5b96aecb5399ba11da7aa861b8854555fd99275ef1784ee33296a50bee12d",
       "99abaf7b7307b86dc3acfc17d286dd6952942c74ed6a77d554307227bf70f747"
     ],
     ".agents/skills/harness-doctor/SKILL.md": [
@@ -579,6 +588,92 @@
       "e78381d7884c54315b4c81e748c2f4f33fd9ad6926e32192e2fa894623b70519",
       "f589b248b5f47c1aea0d2be59cdf16123accf3567727fa2f8a624f5c003ba611"
     ],
+    ".agents/skills/wolven-adr/SKILL.md": [
+      "1df7f1481c49702cc6075d4f57440a0613910a1358c142f62eab45f537f47f34",
+      "b85d72031b00474989d30ca7eb08a790d1bd1c25528f291a62b954e151de20a0"
+    ],
+    ".agents/skills/wolven-adr/references/adr-template.md": [
+      "3a1b69b67765c1f3ca029f3b6faebadbb55535c64586ef7c660877c379f2e276"
+    ],
+    ".agents/skills/wolven-grilling/SKILL.md": [
+      "0e23b567ab1d0e2727437ec356fe0151b902849a8697bcacd24525c95c60d418"
+    ],
+    ".agents/skills/wolven-guide/SKILL.md": [
+      "69338bc5b17e0742846833697705c2202c86b93c7acd5c560ac43efbc67be8d7"
+    ],
+    ".agents/skills/wolven-loop/SKILL.md": [
+      "6eeba374e0960ffe88244ceac93427eac270bd50eb6e0d338b64c8835e5eb531"
+    ],
+    ".agents/skills/wolven-loop/agents/openai.yaml": [
+      "07cdd365fd966e769805dd23a37644626ba80ab59d7c4b31a1adac74b40f3e28"
+    ],
+    ".agents/skills/wolven-pr/SKILL.md": [
+      "3fb09436caabed19ce3a3cf976ab30bc2278c59afc5eb9c300f380ffa4a086c4"
+    ],
+    ".agents/skills/wolven-pr/agents/openai.yaml": [
+      "c480a8ac021fb07595da48311ae1823e8588e6e274719b562f15b51ff4ce339e"
+    ],
+    ".agents/skills/wolven-pr/references/host-operations.md": [
+      "0d1c92c15238b1a45c7ecc949ed1063ca99a4100bf5a4b98d8a6d3874db7a7d4"
+    ],
+    ".agents/skills/wolven-pr/references/pr-body-template.md": [
+      "20e016bb12796b6f7735455030dfc9c69c28a72896ce4aca160d9645c73a413f",
+      "88e40db9bc268ccdf473521ec9fe42204d911c68eeef9c7bc6914b6f9686e22b"
+    ],
+    ".agents/skills/wolven-pr/references/pre-merge-closure.md": [
+      "a2cba7f644616e87b4d183de8960dffb0ce9721337a3154d8935b563b069218f",
+      "b7998ef338808002e4f68e530492edbb6269522d8bc3483ca86140dab2f293af"
+    ],
+    ".agents/skills/wolven-review/SKILL.md": [
+      "0a8ae5dc01857db3563977e39a9c51a3cc47bd0824b05656e612701dd91ec386",
+      "8f9137e63e69959c9f82e603f2535d13b2a7fdb63efd80b0fb6fb4367a0ddb5f"
+    ],
+    ".agents/skills/wolven-review/agents/openai.yaml": [
+      "44ea152ab84656c65eed36a49d0e6c11e6a63f8253f45fd6f44c594f587c7974"
+    ],
+    ".agents/skills/wolven-review/references/review-criteria.md": [
+      "0d1c099cc19471d083de5e0806b31c8c75620a40c4314de5e2e96ccf4b51c1b8",
+      "f401fd8b7677286d7d9159de6126723c7d0cc07c41068e489652307fb4d3fb84"
+    ],
+    ".agents/skills/wolven-swarm/SKILL.md": [
+      "869f09bd54df9f2d3e7ff4dfe0854cfb2dcdb6ad3a013bf66a9f07faac80ce28"
+    ],
+    ".agents/skills/wolven-wizard/SKILL.md": [
+      "79ceb5ca3496416a06b0eaf2c8045dd93c7ca262013dc8a9a76b833afcf839d4",
+      "c2735c8034e4a9c1332e88e36dd03a890a26076bd7a11b7bb92b53a52092e451"
+    ],
+    ".agents/skills/wolven-wizard/references/ticket-format.md": [
+      "2c79aef9699f4ca9682f839364b144808176efcc383687876d9035440f980f7a",
+      "e17e89001fb34e7a67829104ccb521d60f48bb933249d72aa56a822b2e839225"
+    ],
+    ".agents/skills/wolven-wizard/renderer/canvas.js": [
+      "3ef1c556c1bdc00cd28572e1e0bba6848b675007128a430c56fe33899e6bf549"
+    ],
+    ".agents/skills/wolven-wizard/renderer/lanes-draw.js": [
+      "09cb4ecf3dd01a0a27a4963ad450ee44ad61f515c8d4f89a3b3b04844adaad9a"
+    ],
+    ".agents/skills/wolven-wizard/renderer/lanes.html": [
+      "aa8310cd24f2a34ba9849fef802d0615dd511e595a5ba141b8fd03f2414d59ff"
+    ],
+    ".agents/skills/wolven-wizard/renderer/lanes.js": [
+      "8bb0858ec9b45aa5c9a7ec6f2e73e46280dc9f2555a32ea2223c696b044c185d"
+    ],
+    ".agents/skills/wolven-wizard/renderer/logic.js": [
+      "aff5a4e003073b0e2f6b4ea4a08ef84991b6a62650bef634eb502231b5e61999"
+    ],
+    ".agents/skills/wolven-wizard/renderer/radial-draw.js": [
+      "97c5c79237ac2ed06b0ed34f456b1aecfd55c03d2e9940dd2a457163e123aaa7"
+    ],
+    ".agents/skills/wolven-wizard/renderer/radial.html": [
+      "e2714cc4015d9b2a3f608256fb8426df875fac6ca05e9365df4d7a8f2dc8ae37"
+    ],
+    ".agents/skills/wolven-wizard/renderer/radial.js": [
+      "e2ed42da7bd3a1252ba40f7503a66cb4f42232d8ecd192ae3b6dd76ec3413a7a"
+    ],
+    ".agents/skills/wolven-wizard/scripts/build-canvas.mjs": [
+      "50f0c3462976e6c7d667c09a45f8f21c9a8bd46fbca199e27a4ec77e02367890",
+      "f589b248b5f47c1aea0d2be59cdf16123accf3567727fa2f8a624f5c003ba611"
+    ],
     ".gitignore": [
       "8e0c6bac6a1ecb68671b0f8ae73cc52f0c344c8f4d0353bd2dd37b4c03df4c68"
     ],
@@ -599,36 +694,54 @@
     "AGENTS.md": [
       "0f45b0cc88254be716909c4d3cf5f8a9ee910e3572049e6adaffde7996dda2b4",
       "1e015e4bbbac64c6931a7678d27e8a855ef6fb777c244f50f8329247f9dbb055",
+      "20dba8f585da86a01e17b7c0388328046b8f6c027715dc4be8d85a254c7072ce",
+      "490f2014375c73372db34d842c07bdaf03dae997f12e47b0bdd88ce9b0fe696e",
       "553b41000058dfc317d15a440a62464104cd2d4786c4527d5f5c548ee7d9130f",
       "74270962c413923f5a66ad76af911b714d7943d8ef9bc1bbbda8f6cd93c7166f",
+      "a8fc52bc87b72444c9f76a2a0dbdeedb8a6f273eda7f78ead5761711ea320d2a",
       "c054ac631df88a42cdcd2a8070d3e7a24cbd46420fd3de4ea58b7a63e9d6f7f9",
       "ca02833b31ecdc24330a0e8d5921de81607bd77fb949439c46d3128cb9d95cf1",
+      "d6b52d72e80aa6123b781a784662cbe2ba515ccc7786ec6f5fb029a07a6658ae",
       "de573c575f83e0db89ebec2e085a95c815facc590d56e17506b1845216ce5c46",
+      "e09b75f3cf539e71e4293fabda0a039d21833478d21b39fc89d58be95cbfc8ab",
+      "f50d4dba677a0a3e684ae1795840b5d39e9adf56966e8d19b28e650360f43bae",
       "fff42741af62d43b9c8724941b8635b23af15d56f996b3b3d2ecb6ca95c9c4d5"
     ],
     "WOLVEN.md": [
       "00eefa6871fdbdad58226fa52a0724885729286de4dc4436960a258e2e525f20",
       "07a013103f7a50e86b16ce24102df18fd7a4994fa06b21ad3f5b1c089e874ba7",
+      "0817bb787c350910d722bbeaf086a41cfa445e975eee40cf6acf302e381b0a99",
       "0e5d3baf06a4f0317d0ceaec31e650e91f8422b03c9eb2ef9a5c62fb8fc1284b",
       "12b02e61206a0352f63df37ff6f92f82f7e907faa1eba21d5cdcf08a3f9a16e2",
       "14d6683cabffca24b8ba823f6fd3ae85ba1a156157e44bbcbd0229b2a203217b",
       "156fd20368c085c2367b45ab72d7dfdf3a242824aff8093a060a22401ae07d6d",
+      "1ad0dc1d165326d8dcb9b4bf706ca03e20f68be77126ae7a39f80fa93f864b83",
       "2eac5d239793de8a50c7ef9c540f8c222725136a1e6c401a952c19b0e22069e5",
+      "2fd80fc33133da46f47b5b211a61f8de2b0019657ad67df35bbbc21383c77c81",
+      "31b3c46b1d5991e127fe8d5da57f03e020499b32b4dc9f65a4bb10e8bd5667bc",
       "33ebf9b99f0ed1691f9e95f7ed1bea9ae41342c0f900c9c59dbcc560e72d5e1c",
       "379f00ae7ff686a3bb67ec4119018839033b1ec750d440aab0cfbb6c88abac14",
       "39dbccaa08abb38039332ababdb8767a3daca6dbfae377664c6d4e0e336f4312",
       "3b5a1eb1e3c34d73c458d09c95a27d7e782e5acf92b28d0361ba71603f01d3c9",
       "3c1235769bcc33dc50e06220819524ee09754d9d552f10e9cbc63a14774e6dca",
       "3c8ab2942423bcc71f2050a3c66f33d4ef5920b3f2dfa8c2acfddb93709aed1f",
+      "4532a16870f87e78c5b9822e77ceb0447480f80e9ed8dc4fb28d5a527727dbad",
       "4894d9750d03827916adedf8ac87d5cdbe8acb4d0db519e178bf49b97ce9db83",
+      "4a085cf4b274cc2b616d6b411145688b6966be3709ca51603a20d99d6a9b696e",
       "4bb8d26db75f8bd262f6ac0ab17fa3877237af9db6e484ea0217e296c907f1b7",
       "4ee1ff1e068c702370c8fe4641685fb05f1b6d99a291035295582189acd42c87",
       "4f803ddf55b4b7c97a844cea9f58388756aabb8fc8c009b1e36ef908a7b7e7cc",
       "50e28d4bd1fed1dff8a896204863a1a12af037abb5843595a188e917060ab707",
       "55033569bcc0c2d18098936b0306092da013dd861e6b5cd695f9beee8efac472",
       "596be81400d3168a77a86ce9030b8ba45fe419e47135f23cfff047b9eba73c4b",
+      "5a48bc73a5d75e000928de26d2ea4c1df1e2fafa1e1a61bb626080c2699fbfe9",
+      "5f425039d1bd04c9e95fb75fc449b2236a28242f67817ae427545a998162a7b9",
+      "5f87f2f317158750e435ed021e72504fc9138fd1ac03fbb8d1c8f7cd1fb2ede9",
+      "5fe96e5231d601217311cefa4e640dcb77ce0a9782ca2879a3b568f83bbec618",
       "616506c249b019bd7c5cba07525fcbdfb2baad8da625b8d73f177527f09f295f",
       "62d5574de4045dd3d3d318b7a79d1da4f46afcfea0b61fe8bb7e55565fdea238",
+      "6464d7eff036599b47fa5bfae9d722459289a0b6188a490dda6692d5646ad2a0",
+      "6473aa3ee440c4401ad903abcbc635cc2ec36fa046128370afeabdf597385a93",
       "6664e724789d4906339ca182dff1458d1f585d651f74c653965464d100aafd96",
       "674b561d7ee4a8536f71eec618c54f483980701c3fbd5ac5ec660e90646355e9",
       "67b4e8bf8311b57cee74b045398e70d04bce9b2d5f35c448a34bd0c9d00e8268",
@@ -636,22 +749,36 @@
       "6e4a27bc47ee6028ea9e19649d543c6fab9fba070b58f383b56ae369f70d5118",
       "78105d2bd4fbe5dd1120590a59f9ccebd71a396b6ad79a8f750c0357af52b5a8",
       "787783912e425e25496d07ec0882dd10bdeea53859656564c73d3665e8a8f5ec",
+      "7adbee05d30b3d87d0de9b5c03643845ff22777b69326c5d5b2cd1db50ab0bbd",
+      "7c399a445fbced30bc4078e0caf8e95968047e492c6af650578a2a4956d01c11",
       "7d3852ab13d0cda2968751c1b92710cf3aa5be9c03b4c15674e20ecfac54129e",
+      "8d820a7fb0c7bca69fb1c7d2f32cc98caf4ecf95ddbcf092a9890be814dac8a5",
+      "8fa0f8ccfe97b1472206b0657937ee18feed4c9837637b06dbdbfcfdcc6384d3",
       "91639372c54211e32b1180bd5944ceea3a08c0f86e0d689377c37e17235c994b",
+      "91a21ed0ee9204d4ac8828305470a5378f97c1974faacb8d484549e09b6f5bc7",
+      "9293b0585ff9e3afa0629e6aac2434c5cac08cb723d164d78c66ce602bc53288",
+      "9536d00b49cf25e9abf384cf9971d91ebb11b4d73a46be43d6fc19c77793c51a",
       "9cb5bf561a90a1956f4b87a7f2f414dae7fa49882815ad924de09ef467ca4f60",
       "a1b04f79f97d351face3cc322d0fb65e58223aee54390c789c66a5dbda447e42",
+      "ad6c19f07c375d2509d5f18eeb5b919727280ab51f65fbcbd25c9867e2eb5e2d",
       "adbc55f04ff1dba7b51316e3329368e2d22c7bc9ffa989ba0062fc978d920933",
       "add6fad59cccd3245b36856d1e5c773a7d2bdce7eecefc083fdba52c332b7149",
       "ae21456009a26becba22482737be13f8cff442637c1f8966ec15476b9c2f21b0",
+      "ae9e78985fa6bc5003a303d90121a350cdad2f0cbc8582f0ce2671e451ba4bc7",
       "b1b8709b3459c63728270c0fa0ddcbf447dca01ba54b95cdcb07c5d5e4ae4bf0",
+      "c0447f4aa3e965d946e207d208a857a6a0e87d0b9756446c0e97eaaee2092445",
       "c3cc51bde2c813a540d71a37087ef67f1fd2aa026bb4cdbd44997ec127306217",
       "c818107fc6fbf66878395b3ddf53f098c90f4703c1366b279b7be9e81a5d0b18",
       "caa0d734ead2bd906b9fdc55ee15666c9a061c66f396032ee32178e34dbe734d",
       "cd96cc3043af1c05e3b6d38248f136f3b3a47360486788a30911618f369f8448",
+      "d246fb039932dd769ef62c8cff0855cbc85a5d48bd2685a8f59a2051b4322222",
       "d7db33a79a12a7aa91423a641fabd98df3b71bcf75a184f3c4dad6f5c74f5146",
       "e96cfca299eee15a43a33b42eb9320bfdcb82f8fc04df4c7dfd526432f545944",
       "ecd01bec3995cb3fe825d85cc95b3b55d0df1d75ebbba7fba7104bab61545631",
+      "f0f14ca8735381d9b145cde5897905347016f5ca665faccfd26eb756c9382f74",
+      "f1cb03e6fc557932344559497511742eea0ed929d59715488470f4e751dd913e",
       "f6f4f34e91f86430653f415f19f69508aa1d6d7ffe724f6059f6521017b1f23c",
+      "f8a9172e8282d5e61003215db30df2eb33a2348a781b857b7b44b56da36a9d38",
       "f988cd5da38683fa916c2e7f4b2c8bbd7a783f2de61c7af97028e7c9f2f76cf7",
       "fb2ae7ef13b9fc27a56f79668139fc4456336e0bf53b14a905dc160826074570",
       "fb7a2b2f3d5e081b6e1deba0588a4ae81a1b9b95b7647bd1747b030785010d9a"
@@ -662,6 +789,7 @@
       "fb9d59479c8053bbdda6f4ad968369ffdd0bc6bf1a8031e8a18edbe4cf6f917a"
     ],
     "docs/adrs/adr-000-record-architecture-decisions.md": [
+      "188a90ac827a5bf24d615feb5ae444ee8cbe9e703f494a2e5d7393148e01fb5a",
       "6e657c1a108a737c35a87ed471c99310ac4b21a64227a351a9556120c199e513",
       "d4e66ce55b52895cdd60bcc30e22de79e14234bd4378d29d1270b170b698200a"
     ],

@@ -7,7 +7,7 @@ status: stable
 
 # Harness 0.6 — Lean Setup, Cynefin Routing, TLC Specs & In-Place ADRs
 
-**Source:** Confirmed 0.6.0 scope anchored on `docs/notes/install-journeys/install-journeys-note.md`, `docs/notes/runtime-enforcement/runtime-enforcement-note.md` (`draft`), `docs/adrs/adr-007-quiet-install-contract.md` (`stable`), the unanimous 5–0 Jury verdict, Gate F empirical findings, and `docs/deferrals/`.
+**Source:** Confirmed 0.6.0 scope anchored on `docs/notes/install-journeys/install-journeys-note.md`, `docs/notes/runtime-enforcement/runtime-enforcement-note.md` (`draft`), `docs/adrs/adr-008-harness-06-public-contract.md` (`stable`), the unanimous 5–0 Jury verdict, Gate F empirical findings, and `docs/deferrals/`.
 **Next:** After Human approval → `code-plan` → `code-execute`, Wave **1 → 2 → 3 → 4**.
 **Named proof (this spec's own structural gate):** `proof-harness-06-spec-obligations`
 
@@ -28,7 +28,7 @@ status: stable
 | `docs/notes/runtime-enforcement/runtime-enforcement-note.md` | yes (`draft`) | Primary-source 4-runtime loading, hook schema, fail-open/fail-closed, and 3-layer enforcement specification |
 | `site/`, `AGENTS.md`, `CONTRIBUTING.md` | yes | Wave 4 documentation sync targets (`pnpm docs:build`) |
 | `package.json` | yes | Runtime dependencies (`yaml`, `@clack/prompts`) remain unchanged |
-| `docs/adrs/adr-007-quiet-install-contract.md` | yes (`stable`) | Current install contract; superseded by the 0.6 contract ADR in Wave 1 |
+| `docs/adrs/adr-008-harness-06-public-contract.md` | yes (`stable`) | Current install contract promoted in Wave 1 |
 | `docs/deferrals/multi-repo-install/multi-repo-install-deferral.md` | yes (`stable`) | Governs parent-folder multi-repo discovery (moved to additive `0.6.1` follow-up) |
 | `docs/deferrals/child-repo-local-shortcut/child-repo-local-shortcut-deferral.md` | yes (`stable`) | Defers machine-local child-repo opening shortcut |
 | `docs/deferrals/swarm-multi-round-eval/swarm-multi-round-eval-deferral.md` | yes (`stable`) | Defers multi-round fix/re-eval loop (up to 3 rounds + plateau detection) in `wolven-swarm` |
@@ -46,7 +46,7 @@ status: stable
 - **Out of mutate scope (unchanged):**
   - `package.json` runtime dependencies (`yaml` and `@clack/prompts` only; zero new npm runtime dependencies)
   - Vendor skills: `prototype`, `the-fool`, `the-jury`, `handoff`
-  - `renderer/` canvas renderer source and `renderer/sync.mjs`
+  - `renderer/` canvas renderer source and `renderer/sync.mjs` except the approved skill key rename
   - `.github/workflows/release.yml` and `.github/workflows/pages.yml` (`ADR-002` OIDC publishing and Pages release deploy)
   - `src/comments/` and `src/validate/claims.ts` ADR claim resolution semantics (`ADR-001`)
   - `src/setup/summary.ts` (outside 1-line hints), `src/doctor/report.ts`, and `src/validate/report.ts` reporting subsystems
@@ -77,7 +77,7 @@ flowchart TD
 
 | ID | Obligation | Named proof | Evidence shape |
 |----|------------|--------------|------------------|
-| R1.1 | Promote the two 0.6 architecture decisions (0.6 install contract superseding `ADR-007`, and third-party TLC skills via direct GitHub fetch) to `stable` via the `adr` skill, honoring `U-pr134-adr-order` | `proof-harness-06-adr-promotion` | Inspect `docs/adrs/` frontmatter + `pnpm validate` exits 0 |
+| R1.1 | Promote the two 0.6 architecture decisions (0.6 install contract superseding the previous quiet install contract, and third-party TLC skills via direct GitHub fetch) to `stable` via the `adr` skill, honoring `U-pr134-adr-order` | `proof-harness-06-adr-promotion` | Inspect `docs/adrs/` frontmatter + `pnpm validate` exits 0 |
 | R1.2 | Consolidate base Wolven skills under `wolven-` (`wolven-guide`, `wolven-grilling`, `wolven-pr`, `wolven-review`, `wolven-adr`, `wolven-wizard`, `wolven-swarm`) alongside `qmd`, `pragmatic-guard`, and untouched vendor skills (`prototype`, `the-fool`, `the-jury`, `handoff`); move `wolven-loop` to optional catalogue; remove retired skills (`code-spec`, `code-plan`, `code-execute`, `code-commit`, `code-ci`, `harness-init`, `harness-doctor`, `harness-remove`, `wayfinder`, `orchestrate`) from base and templates | `proof-harness-06-skill-consolidation` | Inspect `.agents/skills/` + `templates/.agents/skills/` + `src/setup/skill-sets.ts`; test suite asserts retired skills absent from base |
 | R1.3 | `wolven-guide` absorbs `harness-init`, `harness-doctor`, `harness-remove`, update & skill-choice help, and optional ADR audit; `wolven-pr` includes commit; `wolven-adr` operates proactively (in-force on Human tradeoff decision, `draft` when agent-initiated, imitating neighbor ADR format); `wolven-wizard` adds `build` ticket using Lean/Driven without a 1-ticket-per-session limit | `proof-harness-06-wolven-skill-behaviors` | Inspect `SKILL.md` contracts for `wolven-guide`, `wolven-pr`, `wolven-adr`, `wolven-wizard` |
 | R1.4 | `wolven-swarm` v1 implements lean execution mode (plan with evals → parallel builders on disjoint files, immediate start up to 10 agents, ask above 10 → 1 fresh evaluator → 1 fix pass), usable on a Lean plan and never combined with Driven | `proof-harness-06-swarm-v1-contract` | Inspect `wolven-swarm/SKILL.md` for agent cap, single fix pass, and Driven exclusion |
@@ -134,7 +134,7 @@ flowchart TD
 
 | Identifier | Decision needed | Owner | Blocking effect | Disposition |
 |------------|-------------------|-------|-------------------|--------------|
-| `U-pr134-adr-order` | Whether PR #134 (drops `harness-score`, also superseding `ADR-007`) merges before 0.6 (requiring the 0.6 contract ADR to supersede PR #134's ADR and renumber if needed) or is folded into 0.6 | Human | Blocks Wave 1 ADR promotion/supersession | |
+| `U-pr134-adr-order` | Whether PR #134 (drops `harness-score`, also superseding the previous quiet install contract) merges before 0.6 (requiring the 0.6 contract ADR to supersede PR #134's ADR and renumber if needed) or is folded into 0.6 | Human | Blocks Wave 1 ADR promotion/supersession | |
 | `U-specs-qmd-indexing` | Whether `.qmd/index.yml` should also index TLC's `.specs/` directory (fixed at project root per Gate F) or keep QMD scoped to ADRs and harness docs | Human | Blocks Wave 2/3 `.qmd/index.yml` rendering rule | |
 | `U-lean-vs-swarm-benchmark` | Whether to run the real-task `tlc-spec-lean` vs `wolven-swarm` comparison before finalizing `wolven-swarm` v1 wording or after Wave 1 lands | Human | Non-blocking for Wave 1–3; informs post-0.6 deferral `swarm-multi-round-eval` | |
 
@@ -153,7 +153,7 @@ flowchart TD
 ## Pragmatic-guard refuses
 
 - Disposable `/wolven-migrate` skill — refused by Jury 5–0 verdict in favor of keeping the frozen 0.4/0.5 skill manifest in `src/uninstall/discover.ts` plus a cleanup offer in `setup`/`wolven-guide`
-- Global `qmd` binary install inside `setup` — refused to match `ADR-007` precedent; `setup` checks `PATH`, runs `qmd update` when present, and prints the 1-line install command when absent
+- Global `qmd` binary install inside `setup` — refused to match the precedent carried forward by `ADR-008`; `setup` checks `PATH`, runs `qmd update` when present, and prints the 1-line install command when absent
 - Unconditional per-turn Layer 2 hooks (`UserPromptSubmit` / `PreInvocation` on every turn) — refused in favor of lightweight `SessionStart` (plus Claude `source: "compact"`) context-reminder hooks
 - `PreToolUse` workflow policing — refused; Layer 3 `PreToolUse` hooks are strictly security-only (`secret-path-guard.mjs`)
 - Interactive initial ADR audit prompt inside `setup` CLI — refused to preserve single-ok `setup`; kept as a 1-line summary pointer to `wolven-guide`
@@ -223,6 +223,6 @@ flowchart TD
 
 ## ADR
 
-- **Offer?** Yes — Wave 1 requires promoting two durable architecture decisions via the `adr` skill (one superseding `ADR-007` with the 0.6 install/skill/Cynefin/3-layer-enforcement contract, and one recording third-party TLC skill delivery via direct GitHub fetch).
+- **Offer?** Yes — Wave 1 requires promoting two durable architecture decisions via the `adr` skill (one superseding the previous quiet install contract with the 0.6 install/skill/Cynefin/3-layer-enforcement contract, and one recording third-party TLC skill delivery via direct GitHub fetch).
 - **Skip:** Concrete numbering and supersession order until `U-pr134-adr-order` is resolved.
-- **Read first:** `docs/adrs/adr-000-record-architecture-decisions.md` and `docs/adrs/adr-007-quiet-install-contract.md` before invoking `adr` to create/promote `adr-NNN-<slug>.md`.
+- **Read first:** `docs/adrs/adr-000-record-architecture-decisions.md` and `docs/adrs/adr-008-harness-06-public-contract.md` before invoking `adr` to create/promote `adr-NNN-<slug>.md`.

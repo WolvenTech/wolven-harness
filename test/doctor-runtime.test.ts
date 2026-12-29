@@ -59,7 +59,7 @@ async function ruleBases(dir: string): Promise<string[]> {
     .sort();
 }
 
-/** The inline rules block `harness-init` writes for codex. */
+/** The inline rules block `wolven-guide` writes for codex. */
 async function inlineRules(dir: string): Promise<string> {
   const sections: string[] = [];
   for (const base of await ruleBases(dir)) {
@@ -149,7 +149,7 @@ test('doctor-rules-stale: changed native copies name their runtime and file', as
         `error \\[doctor-rules-stale\\] .*${runtime === 'copilot' ? 'GitHub Copilot' : runtime === 'cursor' ? 'Cursor' : 'Kiro'}: ${copy.replaceAll('.', '\\.')} `,
       ),
     );
-    assert.match(result.stdout, /fix: .*harness-doctor/);
+    assert.match(result.stdout, /fix: .*wolven-guide/);
   }
 });
 
@@ -165,7 +165,7 @@ test('doctor-rules-stale: inline blocks match exact rendered rule bodies and nam
     assert.equal(result.code, 1, runtime);
     assert.match(result.stdout, /error \[doctor-rules-stale\]/);
     assert.match(result.stdout, new RegExp(runtime === 'codex' ? 'Codex' : 'Antigravity'));
-    assert.match(result.stdout, /fix: .*harness-doctor/);
+    assert.match(result.stdout, /fix: .*wolven-guide/);
   }
 
   const dir = await install('codex');
@@ -272,7 +272,7 @@ test('doctor-skills: a broken skills path fires for a symlinked and a direct run
 test('doctor-skills: a skill needs a readable SKILL.md through the runtime path', async () => {
   for (const runtime of ['claude', 'cursor'] as const) {
     const dir = await install(runtime);
-    const entry = path.join(dir, runtimeRow(runtime).skills.path, 'harness-init', 'SKILL.md');
+    const entry = path.join(dir, runtimeRow(runtime).skills.path, 'wolven-guide', 'SKILL.md');
     const original = await readFile(entry, 'utf8');
     assert.deepEqual(await runRuntimeChecks(await contextFor(dir)), []);
 
@@ -280,7 +280,7 @@ test('doctor-skills: a skill needs a readable SKILL.md through the runtime path'
     const missing = await runRuntimeChecks(await contextFor(dir));
     assertFinding(missing, 'doctor-skills', runtime);
     assert.equal(missing.find((finding) => finding.code === 'doctor-skills')?.level, 'error');
-    assert.match(missing.find((finding) => finding.code === 'doctor-skills')?.message ?? '', /harness-init/);
+    assert.match(missing.find((finding) => finding.code === 'doctor-skills')?.message ?? '', /wolven-guide/);
 
     await mkdir(entry);
     assertFinding(await runRuntimeChecks(await contextFor(dir)), 'doctor-skills', runtime);
@@ -472,16 +472,16 @@ test('proof-quiet-install-doctor-claude: individual links coexist with client sk
 test('proof-quiet-install-doctor-record: kept paths warn, missing linked paths fail', async () => {
   for (const outcome of ['skipped', 'merged', 'prefixed', 'linked']) {
     const dir = await quietClaude();
-    await rm(path.join(dir, '.claude/skills/code-commit'));
+    await rm(path.join(dir, '.claude/skills/wolven-pr'));
     await writeFile(
       path.join(dir, '.wolven-harness/wiring.json'),
-      JSON.stringify({ entries: [{ path: '.claude/skills/code-commit', outcome }] }),
+      JSON.stringify({ entries: [{ path: '.claude/skills/wolven-pr', outcome }] }),
     );
     const findings = await runRuntimeChecks(await contextFor(dir));
     assert.equal(findings.length, 1, JSON.stringify(findings));
     assert.equal(findings[0].code, 'doctor-skills');
     assert.equal(findings[0].level, outcome === 'linked' ? 'error' : 'warn');
-    assert.match(findings[0].message, /\.claude\/skills\/code-commit/);
+    assert.match(findings[0].message, /\.claude\/skills\/wolven-pr/);
     if (outcome !== 'linked') assert.ok(findings[0].message.includes(outcome));
   }
 });
@@ -608,7 +608,7 @@ test('proof-iter1-codex-warning: Codex warns until the harness block is in the r
   assert.equal(before[0].level, 'warn');
   assert.match(
     before[0].message,
-    /won't load the harness on its own\. Next: ask your agent to run the harness-init skill/,
+    /won't load the harness on its own\. Next: ask your agent to run the wolven-guide skill/,
   );
 
   await writeFile(path.join(dir, 'AGENTS.md'), AGENTS_SECTION);
@@ -628,7 +628,7 @@ test('proof-iter1-fresh-tree: no wiring.json yields one finding per runtime', as
   });
   const findings = await runRuntimeChecks(await contextFor(dir));
   assert.equal(findings.length, 4, JSON.stringify(findings));
-  assert.match(findings[2].message, /^Cursor isn't connected yet\. Ask your agent to run the harness-init skill\.$/);
+  assert.match(findings[2].message, /^Cursor isn't connected yet\. Ask your agent to run the wolven-guide skill\.$/);
 });
 
 test('proof-iter1-fresh-tree: once wired, a shared missing skill path reports once with a skill fix', async () => {
@@ -651,7 +651,7 @@ test('proof-iter1-fresh-tree: once wired, a shared missing skill path reports on
 });
 
 test('proof-iter1-doctor-voice: rendered findings drop the old phrases and keep a next step', async () => {
-  const banned = /Nothing changed\.|harness home|does not resolve|run "harness-(init|doctor)"|run the "harness-init"/;
+  const banned = /Nothing changed\.|harness home|does not resolve|run "harness-(init|doctor)"|run the "wolven-guide"/;
   const lines: string[] = [];
   const render = (findings: readonly DoctorFinding[]) => {
     for (const finding of findings) {
@@ -673,7 +673,7 @@ test('proof-iter1-doctor-voice: rendered findings drop the old phrases and keep 
   render(await runRuntimeChecks(await contextFor(fresh)));
   const wired = await quietClaude();
   await rm(path.join(wired, '.claude/rules/example.md'));
-  await rm(path.join(wired, '.claude/skills/code-commit'));
+  await rm(path.join(wired, '.claude/skills/wolven-pr'));
   render(await runRuntimeChecks(await contextFor(wired)));
   const mixed = await makeRepo({
     '.wolven-harness.json': JSON.stringify({
@@ -731,7 +731,7 @@ test('proof-iter1-cursor-guard: a quiet install runs the Cursor guard from the h
   assert.equal(different[0].code, 'doctor-rules-stale');
   for (const finding of [missing[0], different[0]]) {
     const fix = finding.level === 'error' ? finding.fix : '';
-    assert.match(fix, /harness-init/);
+    assert.match(fix, /wolven-guide/);
     assert.doesNotMatch(fix, /wolven-harness setup/);
   }
 

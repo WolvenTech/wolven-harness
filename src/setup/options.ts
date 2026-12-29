@@ -345,18 +345,15 @@ export async function detectInstalledSets(root: string): Promise<SkillSet[]> {
   return found;
 }
 
-/** Asks which optional skill sets to add; ship is preselected, zero selections is allowed. */
+/** Asks which optional skill sets to add; installed sets are preselected, zero selections is allowed. */
 async function promptSkillSets(prompter: Prompter, installed: SkillSet[], note?: string): Promise<SkillSet[]> {
   const answer = await prompter.multiselect<SkillSet>({
-    message: withNote(
-      note,
-      'Which extra skill sets do you want? Core is always included (spec, plan, execute, ADRs, grilling…).',
-    ),
+    message: withNote(note, 'Which extra skill sets do you want? Core Wolven skills are always included.'),
     options: [
-      { value: 'ship', label: 'Ship — commit, PR, review, CI', hint: 'for getting changes merged' },
+      { value: 'ship', label: 'Ship — wolven-loop', hint: 'for running the code lane through PR review' },
       {
         value: 'discovery',
-        label: 'Discovery — PRD, prototype, handoff, fool, jury, journey map, wayfinder',
+        label: 'Discovery — PRD, research, journey map',
         hint: 'for shaping what to build',
       },
     ],

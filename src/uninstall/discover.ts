@@ -1,18 +1,19 @@
-import { existsSync } from 'node:fs';
 import { lstat, readdir, readFile, readlink } from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { pathExists } from '../path-exists.js';
 import { CONFIG_FILENAME, type Config, homeInsideRoot, readConfig } from '../setup/config.js';
 import { quietGeneratedFiles, RUNTIME_REGISTRY } from '../setup/runtimes.js';
+import { SKILL_SETS, skillFolders } from '../setup/skill-sets.js';
 import { type SortedFiles, sortHarnessFiles } from './ownership.js';
 import type { DiscoveredInstall, HarnessLandscapeKind } from './types.js';
 
-const KNOWN_HARNESS_SKILLS = new Set([
+/** Skill directory names shipped by the 0.4 and 0.5 install layouts. */
+const LEGACY_HARNESS_SKILLS = new Set([
   'adr',
   'code-ci',
   'code-commit',
   'code-execute',
+  'code-loop',
   'code-plan',
   'code-pr',
   'code-review',
@@ -24,6 +25,7 @@ const KNOWN_HARNESS_SKILLS = new Set([
   'harness-init',
   'harness-remove',
   'journey-map',
+  'orchestrate',
   'pragmatic-guard',
   'prototype',
   'qmd',
@@ -33,39 +35,25 @@ const KNOWN_HARNESS_SKILLS = new Set([
   'wayfinder',
 ]);
 
-/** Resolves the shipped templates skill directory. */
-function resolveTemplatesSkillsDir(): string {
-  const here = path.dirname(fileURLToPath(import.meta.url));
-  return path.resolve(here, '..', '..', 'templates', '.agents', 'skills');
-}
+const CURRENT_HARNESS_SKILLS = new Set(skillFolders(SKILL_SETS));
+const RETIRED_HARNESS_SKILLS = [...LEGACY_HARNESS_SKILLS].filter((name) => !CURRENT_HARNESS_SKILLS.has(name));
 
-/** True when a skill directory name matches a known shipped harness skill. */
+/** True when a skill directory name matches any shipped harness skill. */
 export function isKnownHarnessSkill(name: string): boolean {
-  if (KNOWN_HARNESS_SKILLS.has(name)) return true;
-  try {
-    const templatesDir = resolveTemplatesSkillsDir();
-    return existsSync(path.join(templatesDir, name));
-  } catch {
-    return false;
-  }
+  return LEGACY_HARNESS_SKILLS.has(name) || CURRENT_HARNESS_SKILLS.has(name);
 }
 
-/** Extracts the name and description scalars from a SKILL.md frontmatter for identity comparison. */
-function skillIdentity(raw: string): { name?: string; description?: string } {
-  const name = /^name:\s*(.+?)\s*$/m.exec(raw)?.[1];
-  const description = /^description:\s*(.+?)\s*$/m.exec(raw)?.[1];
-  return { name, description };
-}
-
-/** True when a skill directory is this package's shipped copy, by frontmatter identity. */
-async function isShippedHarnessSkill(dir: string, name: string): Promise<boolean> {
-  if (!KNOWN_HARNESS_SKILLS.has(name)) return false;
-  const candidate = await safeReadFile(path.join(dir, name, 'SKILL.md'));
-  const template = await safeReadFile(path.join(resolveTemplatesSkillsDir(), name, 'SKILL.md'));
-  if (!candidate || !template) return false;
-  const candidateId = skillIdentity(candidate);
-  const templateId = skillIdentity(template);
-  return candidateId.name === templateId.name && candidateId.description === templateId.description;
+/** Finds hash-proven retired files and custom files to preserve in local harness skill folders. */
+export async function discoverRetiredSkills(root: string, home: string): Promise<SortedFiles> {
+  const rels = RETIRED_HARNESS_SKILLS.map((name) => `.agents/skills/${name}`);
+  const installed = await sortHarnessFiles(home, root, rels);
+  if (home === root) return installed;
+  const tracked = await sortHarnessFiles(root, root, rels);
+  return {
+    owned: [...installed.owned, ...tracked.owned],
+    wholeFolders: [...installed.wholeFolders, ...tracked.wholeFolders],
+    kept: [...installed.kept, ...tracked.kept],
+  };
 }
 
 /** True when text content contains harness-related keywords or markers. */
@@ -221,14 +209,16 @@ async function inspectDirectory(
 
   const bootstrapSymlinks: string[] = [];
   const configuredHome = path.resolve(resolvedDir, config?.harnessHome ?? '.wolven-harness');
-  const initSource = path.join(configuredHome, '.agents', 'skills', 'harness-init');
   for (const row of RUNTIME_REGISTRY) {
     const skillsRel = row.quietInstall.skillsPath;
-    const initPath = path.join(resolvedDir, skillsRel, 'harness-init');
-    const initTarget = await safeReadlink(initPath);
-    // hazard: a project can have its own folder at this path, so only a link to the harness's copy counts.
-    if (initTarget !== undefined && path.resolve(path.dirname(initPath), initTarget) === initSource) {
-      bootstrapSymlinks.push(initPath);
+    for (const skill of ['wolven-guide', 'harness-init']) {
+      const source = path.join(configuredHome, '.agents', 'skills', skill);
+      const link = path.join(resolvedDir, skillsRel, skill);
+      const target = await safeReadlink(link);
+      // hazard: a project folder can use the same path, so only a link to the harness copy counts.
+      if (target !== undefined && path.resolve(path.dirname(link), target) === source) {
+        bootstrapSymlinks.push(link);
+      }
     }
     const skillsFull = path.join(resolvedDir, skillsRel);
     try {
@@ -469,6 +459,38 @@ async function inspectDirectory(
   };
 }
 
+/** Checks standalone skill files against shipped bytes at their canonical template paths. */
+async function discoverStandaloneSkills(root: string): Promise<DiscoveredInstall | undefined> {
+  const artifacts: string[] = [];
+  const wholeFolders: string[] = [];
+  const keptFiles: string[] = [];
+  for (const dir of getRuntimeSkillDirs(root)) {
+    let names: string[];
+    try {
+      if (!(await lstat(dir)).isDirectory()) continue;
+      names = (await readdir(dir)).filter(isKnownHarnessSkill);
+    } catch {
+      continue;
+    }
+    const { owned, wholeFolders: folders, kept } = await sortHarnessFiles(dir, root, names, '.agents/skills/');
+    artifacts.push(...owned);
+    wholeFolders.push(...folders);
+    keptFiles.push(...kept);
+  }
+  if (artifacts.length === 0) return undefined;
+  return {
+    kind: 'standalone',
+    root,
+    harnessHome: root,
+    artifacts: [...new Set(artifacts)].sort(),
+    checkedFiles: [...new Set(artifacts)].sort(),
+    wholeFolders: [...new Set(wholeFolders)].sort(),
+    keptFiles: [...new Set(keptFiles)].sort(),
+    preservedDocs: [],
+    intertwinedFiles: [],
+  };
+}
+
 /**
  * Scans the local landscape around a target directory for harness installations.
  * Discovers quiet, full, linked, and standalone skill installations.
@@ -506,36 +528,10 @@ export async function discoverLandscape(
       }
     }
   } else {
-    // why: check for standalone project skills when no harness install was found.
-    const localStandalone: string[] = [];
-    const localSkillDirs = getRuntimeSkillDirs(resolvedRoot);
-    for (const sDir of localSkillDirs) {
-      if (await pathExists(sDir)) {
-        try {
-          const entries = await readdir(sDir, { withFileTypes: true });
-          for (const entry of entries) {
-            if (await isShippedHarnessSkill(sDir, entry.name)) {
-              localStandalone.push(path.join(sDir, entry.name));
-            }
-          }
-        } catch {
-          // why: ignore readdir failure on local skill dirs.
-        }
-      }
-    }
-    if (localStandalone.length > 0) {
+    const standalone = await discoverStandaloneSkills(resolvedRoot);
+    if (standalone) {
       visitedRoots.add(resolvedRoot);
-      discovered.push({
-        kind: 'standalone',
-        root: resolvedRoot,
-        harnessHome: resolvedRoot,
-        artifacts: [...new Set(localStandalone)].sort(),
-        checkedFiles: [],
-        wholeFolders: [],
-        keptFiles: [],
-        preservedDocs: [],
-        intertwinedFiles: [],
-      });
+      discovered.push(standalone);
     }
   }
 
@@ -598,38 +594,9 @@ export async function discoverLandscape(
   }
 
   const home = env.HOME;
-  if (home && (await pathExists(home))) {
-    const globalArtifacts: string[] = [];
-    const globalDirs = getRuntimeSkillDirs(home);
-
-    for (const gDir of globalDirs) {
-      if (await pathExists(gDir)) {
-        try {
-          const entries = await readdir(gDir, { withFileTypes: true });
-          for (const entry of entries) {
-            if (await isShippedHarnessSkill(gDir, entry.name)) {
-              globalArtifacts.push(path.join(gDir, entry.name));
-            }
-          }
-        } catch {
-          // why: ignore readdir failure on global skill dirs.
-        }
-      }
-    }
-
-    if (globalArtifacts.length > 0) {
-      discovered.push({
-        kind: 'standalone',
-        root: home,
-        harnessHome: home,
-        artifacts: [...new Set(globalArtifacts)].sort(),
-        checkedFiles: [],
-        wholeFolders: [],
-        keptFiles: [],
-        preservedDocs: [],
-        intertwinedFiles: [],
-      });
-    }
+  if (home) {
+    const global = await discoverStandaloneSkills(home);
+    if (global) discovered.push(global);
   }
 
   return discovered;

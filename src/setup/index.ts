@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { discoverRetiredSkills } from '../uninstall/discover.js';
 import { applyTemplates, type TemplateWriter } from './apply.js';
 import { type PackageManager, writeConfig } from './config.js';
 import { HARNESS_SCORE_VERSION, harnessScoreWarning } from './harness-score.js';
@@ -39,7 +40,7 @@ function pinnedScore(manager: PackageManager): string {
   return executePackage(manager, manager === 'none' ? 'harness-score' : `harness-score@${HARNESS_SCORE_VERSION}`);
 }
 
-/** What the person runs after a full scaffold: commit, initialize with `harness-init`, then check. */
+/** What the person runs after a full scaffold: commit, initialize with `wolven-guide`, then check. */
 function nextSteps(runtimes: Runtime[], hasScripts: boolean, manager: PackageManager): string[] {
   const names = joinNames(runtimes.map(runtimeName));
   const validate = hasScripts
@@ -48,16 +49,16 @@ function nextSteps(runtimes: Runtime[], hasScripts: boolean, manager: PackageMan
   const score = hasScripts ? runScript(manager, 'harness:score') : pinnedScore(manager);
   return [
     'Review and commit the new files (git status shows them all).',
-    `Open a fresh ${names} session in this repo and run the "harness-init" skill. It integrates WOLVEN.md into AGENTS.md, migrates any legacy ADRs, scores the harness, and asks before anything ambiguous.`,
+    `Open a fresh ${names} session in this repo and run the "wolven-guide" skill. It integrates WOLVEN.md into AGENTS.md, migrates any legacy ADRs, scores the harness, and asks before anything ambiguous.`,
     `Run ${validate} any time to check the repo, and ${score} to see how mature its harness is.`,
   ];
 }
 
-/** What the person runs outside a git top-level: `harness-init` turns the folder into the harness home. */
+/** What the person runs outside a git top-level: `wolven-guide` turns the folder into the harness home. */
 function outsideNextSteps(runtimes: Runtime[]): string[] {
   const names = joinNames(runtimes.map(runtimeName));
   return [
-    `Open a fresh ${names} session in this folder and run the "harness-init" skill. It asks before "git init", then scaffolds the docs, rules and router around these skills.`,
+    `Open a fresh ${names} session in this folder and run the "wolven-guide" skill. It asks before "git init", then scaffolds the docs, rules and router around these skills.`,
     'The core skills are already in .agents/skills/, so the skill can run here.',
   ];
 }
@@ -101,6 +102,17 @@ function outsideSummary(apply: StepResult, wiring: StepResult): Summary {
   return { done, kept, notes: [] };
 }
 
+/** Offers a scoped cleanup review, listing only hash-proven legacy files as candidates. */
+async function legacyCleanupOffer(root: string, home: string): Promise<string[]> {
+  const { owned, kept } = await discoverRetiredSkills(root, home);
+  if (owned.length === 0 && kept.length === 0) return [];
+  return [
+    'Legacy skill cleanup available. Ask wolven-guide to review the paths below with you before removal.',
+    ...owned.sort().map((file) => `  Retired harness file: ${path.relative(root, file)}`),
+    ...kept.sort().map((file) => `  Preserve modified or unowned file: ${path.relative(root, file)}`),
+  ];
+}
+
 /**
  * Runs `setup`'s steps in a fixed order: resolve options (prompting on a
  * TTY), then either the full scaffold at a git top-level or, outside one,
@@ -127,8 +139,11 @@ export async function runSetup(argv: string[], io: Io, write?: TemplateWriter): 
 
   try {
     const opts = await traced(io, debug, 'resolveOptions', () => resolveOptions(argv, ctx));
+    const harnessHome = path.resolve(ctx.root, opts.quietConfig?.harnessHome ?? '.');
+    const cleanup = await legacyCleanupOffer(ctx.root, harnessHome);
+    for (const line of cleanup) ui.warn(line);
     if (opts.quietConfig !== undefined) {
-      const homeContext = { ...ctx, root: path.resolve(ctx.root, opts.quietConfig.harnessHome ?? '.wolven-harness') };
+      const homeContext = { ...ctx, root: harnessHome };
       const apply = await ui.phase('Copying the quiet install', 'Copied the quiet install', () =>
         traced(io, debug, 'applyTemplates', () =>
           applyTemplates(homeContext, skillFolders(opts.skillSets), opts.skillSets, { quiet: true, write }),
@@ -161,7 +176,7 @@ export async function runSetup(argv: string[], io: Io, write?: TemplateWriter): 
 
     if (outside) {
       ui.warn(
-        'This folder is not a git top-level, so setup writes only the core skills, the runtime skills wiring, .wolven-harness.json. Run the "harness-init" skill here to scaffold the rest.',
+        'This folder is not a git top-level, so setup writes only the core skills, the runtime skills wiring, .wolven-harness.json. Run the "wolven-guide" skill here to scaffold the rest.',
       );
     }
 

@@ -48,7 +48,7 @@ export type Runtime =
   | 'kiro'
   | 'antigravity';
 
-/** `root` scaffolds the harness at a git top-level; `outside` writes only what `harness-init` needs. */
+/** `root` scaffolds the harness at a git top-level; `outside` writes only what `wolven-guide` needs. */
 export type SetupMode = 'root' | 'outside';
 
 export interface Options {

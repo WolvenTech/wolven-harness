@@ -175,7 +175,7 @@ test('proof-install-experience-shared-entry', async () => {
   const secondWiring = await wireRuntimes(opts(['gemini']), makeCtx(dir));
   assert.deepEqual(secondWiring.created, [], 'second run creates nothing');
   assert.deepEqual(secondWiring.skipped, ['GEMINI.md']);
-  assert.match(second.stdout, /harness-init.*GEMINI\.md/);
+  assert.match(second.stdout, /wolven-guide.*GEMINI\.md/);
 
   const inlineDir = await makeRepo({ 'GEMINI.md': 'hand-written\n' });
   const inlineWiring = await wireRuntimes(opts(['gemini', 'codex']), makeCtx(inlineDir));
@@ -185,7 +185,7 @@ test('proof-install-experience-shared-entry', async () => {
   assert.ok(inlineSummary.kept.includes('GEMINI.md'));
   assert.ok(
     inlineSummary.notes.some(
-      (line) => line.includes('harness-init') && line.includes('GEMINI.md') && line.includes('AGENTS.md'),
+      (line) => line.includes('wolven-guide') && line.includes('GEMINI.md') && line.includes('AGENTS.md'),
     ),
   );
 });
@@ -253,7 +253,7 @@ test('native-wiring: an existing opencode.json stays byte-identical and the summ
     summary.kept.some((line) => line.includes('opencode.json')),
     'kept names opencode.json',
   );
-  assert.ok(summary.notes.some((line) => line.includes('harness-init') && line.includes('opencode.json')));
+  assert.ok(summary.notes.some((line) => line.includes('wolven-guide') && line.includes('opencode.json')));
 });
 
 test('proof-install-experience-inline-rules', async () => {

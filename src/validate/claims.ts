@@ -282,7 +282,7 @@ export async function checkClaims(
       level: 'warn',
       rule: 'legacy-adr',
       file: l.path,
-      message: `legacy ADR-${l.number} (${l.path}): ${stats.count} claims in ${stats.files.size} files — migrate via harness-init`,
+      message: `legacy ADR-${l.number} (${l.path}): ${stats.count} claims in ${stats.files.size} files — migrate via wolven-guide`,
     });
   }
 

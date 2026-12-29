@@ -178,7 +178,11 @@ test('contract: config schema v1 preserves unknown top-level keys and key order 
 
 test('proof-install-experience-contract: the successor carries wiring forward and records check-and-repair', async () => {
   const adr = await readFile(ADR, 'utf8');
-  assert.match(adr, /^status: stable$/m);
+  const active = await readFile(path.join(path.dirname(ADR), 'adr-008-harness-06-public-contract.md'), 'utf8');
+  assert.match(adr, /^status: deprecated$/m);
+  assert.match(adr, /^superseded_by: adr-008-harness-06-public-contract$/m);
+  assert.match(active, /^status: stable$/m);
+  assert.match(active, /Carried forward from `ADR-007`/);
   assert.match(adr, /Outside any git repository/);
   assert.match(adr, /Inside a repository subfolder/);
   assert.match(adr, /`--package-manager`/);
@@ -232,7 +236,7 @@ test('contract: doctor finding codes and levels match ADR-007', async () => {
 test('proof-quiet-install-contract: quiet install records its fixed map and setup footprint', async () => {
   const adr = await readFile(ADR, 'utf8');
   const setup = adrSection(adr, '### `setup`', '### `doctor`');
-  assert.match(adr, /^status: stable$/m);
+  assert.match(adr, /^status: deprecated$/m);
   assert.match(setup, /fixed path map/);
   assert.match(setup, /`docs\/` →\s*`\.wolven-harness\/docs\/`/);
   assert.match(setup, /`\.agents\/` → `\.wolven-harness\/\.agents\/`/);

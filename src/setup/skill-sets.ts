@@ -6,17 +6,19 @@ export const SET_ORDER = ['core', 'ship', 'discovery'] as const;
 
 /** Skill folders under `.agents/skills/` that every install gets. */
 export const CORE_SKILLS: readonly string[] = [
-  'harness-init',
-  'adr',
-  'grilling',
-  'pragmatic-guard',
+  'wolven-guide',
+  'wolven-grilling',
+  'wolven-pr',
+  'wolven-review',
+  'wolven-adr',
+  'wolven-wizard',
+  'wolven-swarm',
   'qmd',
-  'research',
-  'code-spec',
-  'code-plan',
-  'code-execute',
-  'harness-doctor',
-  'harness-remove',
+  'pragmatic-guard',
+  'prototype',
+  'the-fool',
+  'the-jury',
+  'handoff',
 ];
 
 /**
@@ -25,8 +27,8 @@ export const CORE_SKILLS: readonly string[] = [
  * new skill without a set fails the build.
  */
 export const SET_SKILLS: Record<SkillSet, readonly string[]> = {
-  ship: ['code-commit', 'code-pr', 'code-review', 'code-ci', 'orchestrate', 'code-loop'],
-  discovery: ['create-prd', 'prototype', 'handoff', 'the-fool', 'the-jury', 'journey-map', 'wayfinder'],
+  ship: ['wolven-loop'],
+  discovery: ['create-prd', 'journey-map', 'research'],
 };
 
 /** Repo-relative path prefixes a set owns; `applyTemplates` skips them unless the set is chosen. */

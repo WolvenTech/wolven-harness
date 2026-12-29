@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 /** The renderer files each skill loads; a skill's `renderer/` folder holds exactly these. */
 export const MANIFEST = {
   'journey-map': ['logic.js', 'canvas.js', 'draw.js', 'page.html'],
-  wayfinder: [
+  'wolven-wizard': [
     'logic.js',
     'canvas.js',
     'lanes.js',

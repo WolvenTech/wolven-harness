@@ -10,22 +10,8 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const skillsRoot = path.join(here, '..', 'templates', '.agents', 'skills');
 
 const EXPECTED_SKILLS = [
-  'adr',
-  'code-ci',
-  'code-loop',
-  'code-commit',
-  'code-execute',
-  'code-plan',
-  'code-pr',
-  'code-review',
-  'orchestrate',
-  'code-spec',
   'create-prd',
-  'grilling',
   'handoff',
-  'harness-doctor',
-  'harness-init',
-  'harness-remove',
   'journey-map',
   'pragmatic-guard',
   'prototype',
@@ -33,18 +19,17 @@ const EXPECTED_SKILLS = [
   'research',
   'the-fool',
   'the-jury',
-  'wayfinder',
+  'wolven-adr',
+  'wolven-grilling',
+  'wolven-guide',
+  'wolven-loop',
+  'wolven-pr',
+  'wolven-review',
+  'wolven-swarm',
+  'wolven-wizard',
 ].sort();
 
-const ASK_ONLY_SKILLS = new Set([
-  'code-pr',
-  'code-review',
-  'code-ci',
-  'code-loop',
-  'handoff',
-  'harness-remove',
-  'orchestrate',
-]);
+const ASK_ONLY_SKILLS = new Set(['handoff', 'wolven-loop', 'wolven-pr', 'wolven-review']);
 
 test('ask-only: the template skill set is exactly the expected folders', async () => {
   const entries = await readdir(skillsRoot, { withFileTypes: true });

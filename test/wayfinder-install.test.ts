@@ -63,11 +63,14 @@ async function commentFindingsForSkill(skill: string, dir: string) {
   return findCommentFindings({ root: dir, base });
 }
 
-test('proof-wayfinder-lanes-standalone (R2.8): wayfinder installs alone, builds a lanes page holding lanes scripts, and shipped scripts pass comment check', async () => {
-  const { dir, skillsDir, folder } = await install('wayfinder');
-  assert.deepEqual(readdirSync(skillsDir), ['wayfinder']);
+test('proof-wayfinder-lanes-standalone (R2.8): setup installs wolven-wizard with the lanes assets and shipped scripts pass comment check', async () => {
+  const dir = await makeRepo({ 'README.md': 'base\n' }, { git: true, layout: 'home' });
+  const setup = await run(['setup', '--git-host', 'gh', '--runtimes', 'codex'], { cwd: dir });
+  assert.equal(setup.code, 0, setup.stderr);
+  const folder = path.join(dir, '.agents', 'skills', 'wolven-wizard');
+  assert.ok(existsSync(path.join(folder, 'SKILL.md')));
 
-  const { result, page } = buildInstalled('wayfinder', dir, folder);
+  const { result, page } = buildInstalled('wolven-wizard', dir, folder);
   assert.equal(result.status, 0, result.stderr);
   assert.ok(existsSync(page), 'build wrote the lanes page');
   const html = readFileSync(page, 'utf8');
@@ -76,7 +79,7 @@ test('proof-wayfinder-lanes-standalone (R2.8): wayfinder installs alone, builds 
     assert.ok(html.includes(readFileSync(path.join(folder, 'renderer', file), 'utf8')), `page holds ${file}`);
   }
 
-  assert.deepEqual(await commentFindingsForSkill('wayfinder', dir), []);
+  assert.deepEqual(await commentFindingsForSkill('wolven-wizard', dir), []);
 });
 
 test('proof-wayfinder-standalone: journey-map installs alone and builds a page holding its manifest scripts', async () => {

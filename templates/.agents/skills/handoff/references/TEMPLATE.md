@@ -33,9 +33,9 @@ Cite paths and links only — never paste an artifact's body into this file.
 
 | Skill | Why |
 |-------|-----|
-| `code-execute` | Continue the next ordered work unit |
-| `code-pr` | Push and open (or amend) a pull request once the change is ready |
-| `grilling` | Pressure-test an open decision before committing to it |
+| `wolven-loop` | Run the next ask through the Wolven Harness flow to a reviewed PR |
+| `wolven-pr` | Commit and open (or amend) a pull request once the change is ready |
+| `wolven-grilling` | Pressure-test an open decision before committing to it |
 | `research` | Settle an open question with primary evidence |
 
 Name only skills that exist in this package.

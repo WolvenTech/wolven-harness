@@ -60,4 +60,4 @@ Traces to goal: <goal this story serves>
 
 ## Handoff
 
-After approval → `code-spec`. This PRD does not authorize implementation.
+After approval → `tlc-spec-lean` or `tlc-spec-driven`, based on the cost of error. This PRD does not authorize implementation.

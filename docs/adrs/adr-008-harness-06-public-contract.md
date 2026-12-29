@@ -2,7 +2,7 @@
 type: adr
 title: "Wolven Harness 0.6 public contract: one-ok setup, automatic wiring, and in-place ADRs"
 description: Supersede ADR-007 with 0.6 two-phase one-ok setup, 3-layer enforcement across the 4 primary runtimes, marked root AGENTS.md block, uniform quiet layout, in-place ADRs, frozen legacy skill manifest upgrade, and 0.6.0/0.6.1 release split.
-status: draft
+status: stable
 ---
 
 # Wolven Harness 0.6 public contract: one-ok setup, automatic wiring, and in-place ADRs

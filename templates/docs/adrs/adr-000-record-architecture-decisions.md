@@ -24,7 +24,7 @@ validate` treats every `ADR-NNN` / `adr-NNN-<slug>` reference in a tracked
 file as a claim: it must resolve to exactly one `stable` profile ADR, or the
 check fails closed. A reference resolving only to a legacy ADR (one outside
 `docs/adrs/`, and not under `archived/`) warns until migrated via the
-`harness-init` skill. Exactly one archived legacy ADR warns the same way;
+`wolven-guide` skill. Exactly one archived legacy ADR warns the same way;
 a reference that matches nothing fails.
 
 ## Consequences

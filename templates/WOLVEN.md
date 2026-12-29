@@ -1,4 +1,4 @@
-Before anything else: run the `harness-init` skill, step 0 — it integrates this file into `AGENTS.md` and then removes it. `WOLVEN.md` is transient; do not treat it as durable documentation.
+Before anything else: run the `wolven-guide` skill, step 0 — it integrates this file into `AGENTS.md` and then removes it. `WOLVEN.md` is transient; do not treat it as durable documentation.
 
 <!-- wolven-harness:start -->
 
@@ -55,7 +55,7 @@ profile ADR under `docs/adrs/`:
 
 - No matching profile ADR and no live legacy ADR — the claim **fails**, unless exactly one archived legacy ADR has that number, which **warns**.
 - A **legacy** ADR (an ADR-shaped file outside `docs/adrs/`) — the claim
-  **warns** until it is migrated into `docs/adrs/` via the `harness-init`
+  **warns** until it is migrated into `docs/adrs/` via the `wolven-guide`
   skill.
 - A `draft` or `deprecated` profile ADR, or more than one match — the claim
   **fails**.

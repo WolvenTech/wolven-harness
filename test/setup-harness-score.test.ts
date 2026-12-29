@@ -84,11 +84,3 @@ test('harness-score: a kept harness:score script that runs something else gets n
   const pkg = JSON.parse(await readFile(path.join(dir, 'package.json'), 'utf8'));
   assert.equal(pkg.scripts['harness:score'], 'node scripts/score.js');
 });
-
-test('harness-score: the harness-init reference names the pinned version its check IDs come from', async () => {
-  const ref = await readFile(
-    path.join(repoRoot, 'templates', '.agents', 'skills', 'harness-init', 'references', 'harness-score.md'),
-    'utf8',
-  );
-  assert.ok(ref.includes(`harness-score ${HARNESS_SCORE_VERSION}`), 'bumping the pin means re-checking the reference');
-});
