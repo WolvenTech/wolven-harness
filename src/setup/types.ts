@@ -60,6 +60,8 @@ export interface Options {
   keptSets: SkillSet[];
   /** Which write set this run uses, decided by whether the folder is a git top-level. */
   mode: SetupMode;
+  /** Skip the best-effort Phase 2 network steps (TLC fetch and `qmd update`). */
+  offline: boolean;
 }
 
 export interface Context {

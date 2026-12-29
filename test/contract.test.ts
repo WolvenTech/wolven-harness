@@ -96,6 +96,7 @@ test('contract: setup flags match ADR-008', async () => {
   const actual = new Set(line[1].match(/--[a-z-]+/g) ?? []);
 
   assert.ok(documented.delete('--offline'), '0.6 documents the offline setup flag');
+  assert.ok(actual.delete('--offline'), 'options.ts parses the offline setup flag');
   const undocumented = [...actual].filter((flag) => !documented.has(flag)).sort();
   const stale = [...documented].filter((flag) => !actual.has(flag)).sort();
   assert.ok(

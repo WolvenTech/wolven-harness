@@ -11,6 +11,7 @@ import { wireQuietBootstrap, wireRuntimeSkills, wireRuntimes } from './runtimes.
 import { CORE_SKILLS, skillFolders } from './skill-sets.js';
 import type { Summary } from './summary.js';
 import { buildSummary, joinNames, quietNextSteps, quietSummary, runtimeName } from './summary.js';
+import { checkQmd, fetchTlcSkills } from './tlc.js';
 import type { Context, Io, Runtime, StepResult } from './types.js';
 import { SetupCancelled, SetupError } from './types.js';
 import { createUi } from './ui.js';
@@ -138,6 +139,12 @@ export async function runSetup(argv: string[], io: Io, write?: TemplateWriter): 
       const bootstrap = await traced(io, debug, 'wireQuietBootstrap', () =>
         wireQuietBootstrap(opts, ctx, homeContext.root),
       );
+      if (!opts.offline) {
+        const tlc = await traced(io, debug, 'fetchTlcSkills', () => fetchTlcSkills(homeContext.root));
+        if (tlc.warning !== undefined) ui.warn(tlc.warning);
+        const qmdHint = await traced(io, debug, 'checkQmd', () => checkQmd(ctx.root));
+        if (qmdHint !== undefined) ui.warn(qmdHint);
+      }
       ui.summary(quietSummary(apply, bootstrap, opts.runtimes));
       if (verbose) {
         ui.files(
@@ -195,6 +202,12 @@ export async function runSetup(argv: string[], io: Io, write?: TemplateWriter): 
     const scriptResult = await ui.phase('Adding package scripts', 'Checked package scripts', () =>
       traced(io, debug, 'addValidateScript', () => addValidateScript(ctx)),
     );
+    if (!opts.offline) {
+      const tlc = await traced(io, debug, 'fetchTlcSkills', () => fetchTlcSkills(ctx.root));
+      if (tlc.warning !== undefined) ui.warn(tlc.warning);
+      const qmdHint = await traced(io, debug, 'checkQmd', () => checkQmd(ctx.root));
+      if (qmdHint !== undefined) ui.warn(qmdHint);
+    }
     const warning = await traced(io, debug, 'devDependencyWarning', () => devDependencyWarning(ctx, manager));
     const scoreWarning = await traced(io, debug, 'harnessScoreWarning', () => harnessScoreWarning(ctx, manager));
     ui.summary(buildSummary(applyResult, runtimeResult, scriptResult, opts.runtimes, opts.keptSets));

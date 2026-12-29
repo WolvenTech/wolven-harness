@@ -21,6 +21,7 @@ function printUsage(io: Io): void {
       '             [--runtimes <claude|codex|cursor|opencode|amp|copilot|gemini|kiro|antigravity>]',
       '             [--skills <ship,discovery|none>]  extra skill sets (core is always installed)',
       '             [--package-manager <npm|yarn|pnpm|none>]',
+      '             [--offline] skip the best-effort TLC fetch and qmd update',
       '             [--verbose] list every file created or kept',
       '             [--debug]   trace each step on stderr (or WOLVEN_HARNESS_DEBUG=1)',
       '  doctor     Check an installed harness and report what is broken [--dir <path>]',

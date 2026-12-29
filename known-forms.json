@@ -18,6 +18,8 @@
     ],
     ".agents/hooks/secret-paths.mjs": [
       "1ef1f506abde0164380e852e4023369d7bacc12b8844c09b00f62b5b30094edb",
+      "6b9f4a95b45e0281db6cca1a4fd3a5ae3ae643ba6a4238b6b700ed227c5dca46",
+      "8a578816274a855407a6ea2fdbf5fef39e0453c3b1da48dcaa5cc67f45b790ef",
       "db636c3d5087c713727b89e5f583a188c4ad7b76e039f49cb701ef61bd4f3213"
     ],
     ".agents/hooks/worktree-parity.mjs": [

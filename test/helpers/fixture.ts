@@ -93,6 +93,10 @@ export async function run(
     stdin.end(opts.input);
   }
 
+  // why: setup's Phase 2 network steps (TLC fetch + `qmd update`) are tested directly; fixtures run offline to stay deterministic.
+  const effectiveArgs =
+    args[0] === 'setup' && !args.includes('--offline') ? [args[0], '--offline', ...args.slice(1)] : args;
+
   const io: Io = {
     cwd: opts.cwd,
     stdin,
@@ -104,6 +108,6 @@ export async function run(
     ...(opts.execPath !== undefined ? { execPath: opts.execPath } : {}),
   };
 
-  const code = await main(args, io);
+  const code = await main(effectiveArgs, io);
   return { code, stdout: stdoutData, stderr: stderrData };
 }
