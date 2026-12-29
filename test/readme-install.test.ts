@@ -53,7 +53,7 @@ test('readme-install: README and site install page lead with global setup outsid
     assert.ok(installIndex < setupIndex, 'the global install must appear before the setup command');
     assert.match(doc, /any folder near your repo code/i);
     assert.match(doc, /wolven-harness doctor/);
-    assert.match(doc, /harness-doctor/);
+    assert.match(doc, /wolven-guide/);
   }
 });
 
@@ -88,14 +88,14 @@ test('readme-install: install guide pages describe doctor and harness-doctor', a
   ];
 
   for (const page of pages) {
-    assert.match(page, /doctor/i);
-    assert.match(page, /harness-doctor/);
+    assert.match(page, /wolven-guide/);
   }
+  assert.match(await readReadme(), /wolven-harness doctor/);
+  assert.match(await readDoc('site/commands.md'), /wolven-harness doctor/);
   const skillPage = await readDoc('site/skills.md');
-  assert.equal(skillPage.match(/^\| `[^`]+`(?: \(ask-only\))? \|/gm)?.length, 24);
-  assert.match(skillPage, /^\| `orchestrate` \(ask-only\) \|/m);
-  assert.match(skillPage, /^\| `code-loop` \(ask-only\) \|/m);
-  assert.match(skillPage, /eleven core skills/);
+  assert.equal(skillPage.match(/^\| `[^`]+`(?: \(ask-only\))? \|/gm)?.length, 17);
+  assert.match(skillPage, /^\| `wolven-loop` \(ask-only\) \|/m);
+  assert.match(skillPage, /thirteen core skills/);
 });
 
 test('readme-install: the runtimes page lists the nine registry runtimes and their wiring', async () => {
@@ -139,27 +139,21 @@ test('readme-install: the release page says to close and reopen the release PR b
   assert.match(release, /[Cc]lose and reopen the release PR before merging/);
 });
 
-test('proof-docs-basics-path: README and the harness-init page explain quick setup and guided setup', async () => {
+test('proof-docs-basics-path: README and the install page explain single-ok two-phase setup', async () => {
   const readme = await readReadme();
   const page = await readDoc('site/install.md');
-  const basics = section(page, 'Quick setup and guided setup');
+  const what = section(page, 'What happens');
 
-  assert.match(readme, /`Quick setup` connects the harness/);
-  assert.match(readme, /`Guided setup` walks through every step one at a time/);
-  assert.match(basics, /asking how much setup you want right now/);
-  assert.match(
-    basics,
-    /\*\*Quick setup\*\* connects the harness to your coding agents and hands back\. It asks no goal question/,
-  );
-  assert.match(basics, /\*\*Guided setup\*\* opens by asking what the repo is for and your role in it/);
-  assert.doesNotMatch(page, /Just the basics|full tour|"What should this run cover\?"/);
-  assert.match(basics, /\*\*Left for later\*\*/);
-  for (const doc of [readme, basics]) {
-    assert.match(doc, /references\/lean-path\.md/);
-    assert.doesNotMatch(doc, /thin-evidence/i);
-    assert.doesNotMatch(doc, /skill proposals (always|still) run/i);
-    assert.doesNotMatch(doc, /lean-init-walkthrough/);
-  }
+  assert.match(readme, /single ok/);
+  assert.match(readme, /`wolven-pr`/);
+  assert.match(what, /Phase 1/);
+  assert.match(what, /Phase 2/);
+  assert.match(what, /single ok/);
+  assert.match(what, /<!-- wolven-harness:start -->/);
+  assert.match(what, /--offline/);
+  assert.match(readme, /`tlc-spec-lean`/);
+  assert.doesNotMatch(page, /Quick setup|Guided setup|harness-init/);
+  assert.doesNotMatch(page, /lean-path\.md/);
 });
 
 test('proof-walkthrough-deprecated: the lean walkthrough note is retired', async () => {
