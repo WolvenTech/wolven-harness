@@ -40,8 +40,8 @@ test('proof-uninstall-discover-new-landscape: quiet install with .wolven-harness
       null,
       2,
     ),
-    '.wolven-harness/.agents/skills/adr/SKILL.md': shipped('.agents/skills/adr/SKILL.md'),
-    '.wolven-harness/.agents/skills/harness-init/SKILL.md': shipped('.agents/skills/harness-init/SKILL.md'),
+    '.wolven-harness/.agents/skills/wolven-adr/SKILL.md': shipped('.agents/skills/wolven-adr/SKILL.md'),
+    '.wolven-harness/.agents/skills/wolven-guide/SKILL.md': shipped('.agents/skills/wolven-guide/SKILL.md'),
     '.wolven-harness/.qmd/index.yml': SHIPPED_QMD_INDEX,
     '.wolven-harness/.gitignore': shipped('.wolven-harness/gitignore'),
     '.wolven-harness/AGENTS.md': QUIET_ROUTER,
@@ -56,7 +56,7 @@ test('proof-uninstall-discover-new-landscape: quiet install with .wolven-harness
 
   try {
     await mkdir(path.join(root, '.claude/skills'), { recursive: true });
-    await symlink('../../.wolven-harness/.agents/skills/harness-init', path.join(root, '.claude/skills/harness-init'));
+    await symlink('../../.wolven-harness/.agents/skills/wolven-guide', path.join(root, '.claude/skills/wolven-guide'));
 
     const installs = await discoverLandscape(root);
 
@@ -70,7 +70,7 @@ test('proof-uninstall-discover-new-landscape: quiet install with .wolven-harness
     assert.equal(install.config?.layout, 'linked');
 
     assert.ok(install.artifacts.includes(path.join(root, '.wolven-harness.json')));
-    assert.ok(install.artifacts.includes(path.join(root, '.claude/skills/harness-init')));
+    assert.ok(install.artifacts.includes(path.join(root, '.claude/skills/wolven-guide')));
     assert.ok(install.artifacts.includes(path.join(root, '.cursor/rules/wolven-agents.mdc')));
     assert.ok(install.wholeFolders.includes(path.join(root, '.wolven-harness/.agents')));
     assert.ok(install.wholeFolders.includes(path.join(root, '.wolven-harness/.qmd')));
@@ -109,8 +109,8 @@ test('proof-uninstall-discover-old-landscape: full install with root .agents, .q
     '.qmd/index.yml': SHIPPED_QMD_INDEX,
     '.agents/rules/comments.md': shipped('.agents/rules/comments.md'),
     '.agents/hooks/secret-paths.mjs': shipped('.agents/hooks/secret-paths.mjs'),
-    '.agents/skills/adr/SKILL.md': shipped('.agents/skills/adr/SKILL.md'),
-    '.agents/skills/code-review/SKILL.md': shipped('.agents/skills/code-review/SKILL.md'),
+    '.agents/skills/wolven-adr/SKILL.md': shipped('.agents/skills/wolven-adr/SKILL.md'),
+    '.agents/skills/code-review/SKILL.md': '# code-review\n',
     '.agents/skills/custom-team-skill/SKILL.md': '# custom team skill\n',
     '.harness-score.json': shipped('.harness-score.json'),
     'CLAUDE.md': '@AGENTS.md\n',
@@ -142,7 +142,7 @@ test('proof-uninstall-discover-old-landscape: full install with root .agents, .q
     assert.ok(install.wholeFolders.includes(path.join(root, '.qmd')));
     assert.ok(install.wholeFolders.includes(path.join(root, '.agents/rules')));
     assert.ok(install.wholeFolders.includes(path.join(root, '.agents/hooks')));
-    assert.ok(install.wholeFolders.includes(path.join(root, '.agents/skills/adr')));
+    assert.ok(install.wholeFolders.includes(path.join(root, '.agents/skills/wolven-adr')));
     assert.ok(install.wholeFolders.includes(path.join(root, '.agents/skills/code-review')));
     assert.ok(install.artifacts.includes(path.join(root, '.harness-score.json')));
     assert.ok(install.artifacts.includes(path.join(root, 'CLAUDE.md')));
@@ -194,7 +194,7 @@ test('proof-uninstall-discover-linked-landscape: linked homes in sibling, parent
           codeRepo: '../consumer',
         }),
         'harness-hub/WOLVEN.md': '# Central Hub\n',
-        'harness-hub/.agents/skills/adr/SKILL.md': shipped('.agents/skills/adr/SKILL.md'),
+        'harness-hub/.agents/skills/wolven-adr/SKILL.md': shipped('.agents/skills/wolven-adr/SKILL.md'),
         'harness-hub/docs/adrs/adr-001.md': '# Hub ADR\n',
       },
       workspace,
@@ -257,10 +257,10 @@ test('proof-uninstall-discover-global-skills: standalone skills in global skill 
     'package.json': '{"name": "clean-app"}\n',
   });
   const fakeHome = await makeFixtureDir({
-    '.claude/skills/adr/SKILL.md': await shippedSkill('adr'),
-    '.claude/skills/grilling/SKILL.md': await shippedSkill('grilling'),
+    '.claude/skills/wolven-adr/SKILL.md': await shippedSkill('wolven-adr'),
+    '.claude/skills/grilling/SKILL.md': '# grilling\n',
     '.claude/skills/personal-custom-skill/SKILL.md': '# custom\n',
-    '.agents/skills/code-review/SKILL.md': await shippedSkill('code-review'),
+    '.agents/skills/code-review/SKILL.md': '# code-review\n',
     '.agents/skills/another-custom-skill/SKILL.md': '# another custom\n',
   });
 
@@ -276,7 +276,7 @@ test('proof-uninstall-discover-global-skills: standalone skills in global skill 
     assert.deepEqual(globalInstall.preservedDocs, []);
     assert.deepEqual(globalInstall.intertwinedFiles, []);
 
-    assert.ok(globalInstall.artifacts.includes(path.join(fakeHome, '.claude/skills/adr')));
+    assert.ok(globalInstall.artifacts.includes(path.join(fakeHome, '.claude/skills/wolven-adr')));
     assert.ok(globalInstall.artifacts.includes(path.join(fakeHome, '.claude/skills/grilling')));
     assert.ok(globalInstall.artifacts.includes(path.join(fakeHome, '.agents/skills/code-review')));
 
@@ -286,14 +286,14 @@ test('proof-uninstall-discover-global-skills: standalone skills in global skill 
 
     // why: test project-level standalone skills when repo has no harness config.
     const standaloneRoot = await makeFixtureDir({
-      '.claude/skills/adr/SKILL.md': await shippedSkill('adr'),
+      '.claude/skills/wolven-adr/SKILL.md': await shippedSkill('wolven-adr'),
     });
     try {
       const localStandalone = await discoverLandscape(standaloneRoot, {});
       assert.equal(localStandalone.length, 1);
       assert.equal(localStandalone[0].kind, 'standalone');
       assert.equal(localStandalone[0].root, standaloneRoot);
-      assert.ok(localStandalone[0].artifacts.includes(path.join(standaloneRoot, '.claude/skills/adr')));
+      assert.ok(localStandalone[0].artifacts.includes(path.join(standaloneRoot, '.claude/skills/wolven-adr')));
     } finally {
       await rm(standaloneRoot, { recursive: true, force: true });
     }

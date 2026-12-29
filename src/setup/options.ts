@@ -350,13 +350,13 @@ async function promptSkillSets(prompter: Prompter, installed: SkillSet[], note?:
   const answer = await prompter.multiselect<SkillSet>({
     message: withNote(
       note,
-      'Which extra skill sets do you want? Core is always included (spec, plan, execute, ADRs, grilling…).',
+      'Which extra skill sets do you want? Core always includes the Wolven workflows, ADRs, and QMD.',
     ),
     options: [
-      { value: 'ship', label: 'Ship — commit, PR, review, CI', hint: 'for getting changes merged' },
+      { value: 'ship', label: 'Ship — Wolven Loop', hint: 'for getting changes merged' },
       {
         value: 'discovery',
-        label: 'Discovery — PRD, prototype, handoff, fool, jury, journey map, wayfinder',
+        label: 'Discovery — PRD, journey map, research',
         hint: 'for shaping what to build',
       },
     ],

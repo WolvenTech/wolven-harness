@@ -145,7 +145,7 @@ export const RUNTIME_REGISTRY: readonly RuntimeRegistryRow[] = [
     id: 'cursor',
     quietInstall: {
       skillsPath: '.agents/skills',
-      manualStep: 'ask your agent to run the harness-init skill to recreate the Cursor rules',
+      manualStep: 'ask your agent to run the wolven-guide skill to recreate the Cursor rules',
     },
     name: 'Cursor',
     machineMarkers: (env) => markerUnder(homeDir(env), '.cursor'),
@@ -183,7 +183,7 @@ export const RUNTIME_REGISTRY: readonly RuntimeRegistryRow[] = [
     id: 'copilot',
     quietInstall: {
       skillsPath: '.agents/skills',
-      manualStep: 'ask your agent to run the harness-init skill to recreate the Copilot instruction files',
+      manualStep: 'ask your agent to run the wolven-guide skill to recreate the Copilot instruction files',
     },
     name: 'GitHub Copilot',
     machineMarkers: (env) => markerUnder(homeDir(env), '.copilot'),
@@ -212,7 +212,7 @@ export const RUNTIME_REGISTRY: readonly RuntimeRegistryRow[] = [
     id: 'kiro',
     quietInstall: {
       skillsPath: '.kiro/skills',
-      manualStep: 'ask your agent to run the harness-init skill to recreate the Kiro steering file',
+      manualStep: 'ask your agent to run the wolven-guide skill to recreate the Kiro steering file',
     },
     name: 'Kiro',
     machineMarkers: (env) => markerUnder(homeDir(env), '.kiro'),
@@ -224,7 +224,7 @@ export const RUNTIME_REGISTRY: readonly RuntimeRegistryRow[] = [
     id: 'antigravity',
     quietInstall: {
       skillsPath: '.agents/skills',
-      manualStep: 'ask your agent to run the harness-init skill to recreate the Antigravity rule',
+      manualStep: 'ask your agent to run the wolven-guide skill to recreate the Antigravity rule',
     },
     name: 'Antigravity',
     // hazard: Antigravity documents no home directory, so it reports no machine marker.
@@ -296,6 +296,12 @@ export function stripFrontmatter(raw: string): string {
 }
 
 /** A generated runtime rule file: its runtime frontmatter plus the source rule body. */
+export function runtimeRulePath(pattern: string, base: string): string {
+  return pattern.includes('wolven-{rule}')
+    ? pattern.replace('{rule}', base.replace(/^wolven-/, ''))
+    : pattern.replace('{rule}', base);
+}
+
 export function wrapRule(rule: RuleSource, frontmatter: string): string {
   const body = rule.body.endsWith('\n') ? rule.body : `${rule.body}\n`;
   return `---\n${frontmatter}\n---\n\n${body}`;
@@ -381,7 +387,7 @@ async function wireNativeRules(
       for (const rule of rules) {
         await createFile(
           ctx,
-          wiring.pattern.replace('{rule}', rule.base),
+          runtimeRulePath(wiring.pattern, rule.base),
           wrapRule(rule, wiring.frontmatter),
           created,
           skipped,
@@ -433,13 +439,13 @@ export async function wireQuietBootstrap(opts: Options, ctx: Context, harnessHom
     created: [],
     skipped: [],
     manualRuntimes: [],
-    skillPath: `${path.relative(ctx.root, harnessHome).split(path.sep).join('/')}/.agents/skills/harness-init/SKILL.md`,
+    skillPath: `${path.relative(ctx.root, harnessHome).split(path.sep).join('/')}/.agents/skills/wolven-guide/SKILL.md`,
   };
   const visited = new Set<string>();
   for (const runtime of opts.runtimes) {
     const row = runtimeRow(runtime);
     const skillsPath = row.quietInstall.skillsPath;
-    const rel = `${skillsPath}/harness-init`;
+    const rel = `${skillsPath}/wolven-guide`;
     if (visited.has(rel)) {
       if (result.skipped.includes(rel)) result.manualRuntimes.push(runtime);
       continue;
@@ -450,7 +456,7 @@ export async function wireQuietBootstrap(opts: Options, ctx: Context, harnessHom
     } else {
       const target = path.relative(
         path.join(ctx.root, skillsPath),
-        path.join(harnessHome, '.agents/skills/harness-init'),
+        path.join(harnessHome, '.agents/skills/wolven-guide'),
       );
       if (!(await linksTo(path.join(ctx.root, ...rel.split('/')), path.join(ctx.root, skillsPath), target))) {
         await createSymlink(ctx, rel, target, row.name, result.created, result.skipped);
@@ -536,7 +542,7 @@ export function quietGeneratedFiles(
   if (row.id === 'cursor' || row.id === 'copilot') {
     if (row.rules.kind !== 'per-rule') return files;
     for (const rule of rules)
-      files.set(row.rules.pattern.replace('{rule}', rule.base), wrapRule(rule, row.rules.frontmatter));
+      files.set(runtimeRulePath(row.rules.pattern, rule.base), wrapRule(rule, row.rules.frontmatter));
     if (row.id === 'cursor')
       files.set('.cursor/rules/wolven-agents.mdc', wrapRule({ base: 'agents', body: agents }, 'alwaysApply: true'));
     if (row.id === 'cursor') files.set('.cursor/hooks.json', cursorHooks(`${home}/${GUARD_SCRIPT}`));

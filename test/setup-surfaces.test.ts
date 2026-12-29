@@ -52,6 +52,7 @@ test('setup-surfaces: creates exactly the expected paths', async () => {
     '.agents/rules/qmd-first.md',
     '.agents/rules/secrets.md',
     '.agents/rules/yagni-strict.md',
+    '.agents/rules/wolven-router.md',
     '.agents/hooks/README.md',
     '.agents/hooks/secret-path-guard.mjs',
     '.agents/hooks/secret-paths.mjs',
@@ -89,12 +90,12 @@ test('proof-secret-path-guard-inline-rules-list: a codex install lists secrets.m
   assert.ok(standingRules.includes('`.agents/rules/secrets.md`'));
 });
 
-test('wolven-template: first line points to harness-init step 0', async () => {
+test('wolven-template: first line points to wolven-guide and marks the router transient', async () => {
   const raw = await readFile(path.join(repoTemplatesDir, 'WOLVEN.md'), 'utf8');
   const firstLine = raw.split('\n')[0];
 
-  assert.match(firstLine, /harness-init/);
-  assert.match(firstLine, /step 0/);
+  assert.match(firstLine, /wolven-guide/);
+  assert.match(firstLine, /transient/);
 });
 
 test('wolven-template: has router, QMD-first, standing rules, claim rule, validate command', async () => {
@@ -124,7 +125,7 @@ test('wolven-template: has router, QMD-first, standing rules, claim rule, valida
   assert.match(rendered, /adr-NNN-<slug>/);
   assert.match(rendered, /docs\/adrs\//);
   assert.match(rendered, /stable/);
-  assert.match(rendered, /harness-init/);
+  assert.match(rendered, /wolven-guide/);
 
   assert.ok(rendered.includes('wolven-harness validate'));
   assert.ok(!rendered.includes('pnpm harness:validate'));

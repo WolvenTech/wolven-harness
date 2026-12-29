@@ -1,126 +1,71 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import path from 'node:path';
 import { test } from 'node:test';
-import { fileURLToPath } from 'node:url';
 import { CORE_SKILLS } from '../src/setup/skill-sets.js';
-import { flatten } from './helpers/prose.js';
 import { assertSkillBasics, readSkill } from './helpers/skill-contract.js';
 
-const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+async function diagnosis(): Promise<string> {
+  const { body } = await readSkill('wolven-guide');
+  const section = body.split('**Diagnose.**')[1]?.split('**Remove or clean up.**')[0];
+  assert.ok(section, 'wolven-guide documents diagnosis before removal');
+  return section;
+}
 
-const DOCTOR_CODES = [
-  'doctor-config',
-  'doctor-entry',
-  'doctor-rules',
-  'doctor-rules-stale',
-  'doctor-skills',
-  'doctor-docs',
-  'doctor-qmd',
-  'doctor-code-repo',
-  'doctor-not-global',
-  'doctor-version-behind',
-  'doctor-drift-edited',
-  'doctor-drift-stale',
-  'doctor-drift-missing',
-];
-
-test('skill-harness-doctor: passes the shared skill contract checks', async () => {
-  await assertSkillBasics('harness-doctor');
+test('skill-wolven-guide: passes the shared skill contract checks', async () => {
+  await assertSkillBasics('wolven-guide');
 });
 
-test('skill-harness-doctor: is a core skill and AGENTS.md lists it', async () => {
-  const skill = await readSkill('harness-doctor');
+test('skill-wolven-guide: is a core skill and AGENTS.md lists its current description', async () => {
+  const { frontmatter } = await readSkill('wolven-guide');
 
-  assert.ok(CORE_SKILLS.includes('harness-doctor'), 'harness-doctor is in CORE_SKILLS');
-
-  const agents = await readFile(path.join(repoRoot, 'AGENTS.md'), 'utf8');
-  assert.ok(
-    agents.includes(`| harness-doctor | ${skill.frontmatter.description} |`),
-    'AGENTS.md carries the current skill description',
-  );
+  assert.ok(CORE_SKILLS.includes('wolven-guide'));
+  const agents = await readFile(new URL('../AGENTS.md', import.meta.url), 'utf8');
+  assert.ok(agents.includes(`| wolven-guide | ${frontmatter.description} |`));
 });
 
-test('proof-install-experience-doctor-skill: runs doctor, applies one agreed fix at a time, and keeps the layout', async () => {
-  const flat = flatten((await readSkill('harness-doctor')).body);
+test('proof-install-experience-doctor-skill: runs doctor, shows the repair, gets one approval, and verifies again', async () => {
+  const section = await diagnosis();
 
-  assert.match(flat, /Run `wolven-harness doctor`/);
-  assert.match(flat, /One fix at a time/);
-  assert.match(flat, /apply it only after the Human says yes/);
-  assert.match(flat, /Rerun `doctor` before proposing the next one/);
-  assert.match(flat, /Keep the layout/);
-  assert.match(flat, /layout move is offered only when a check cannot pass otherwise/i);
-  assert.match(flat, /Never move, rename or restructure a folder/);
-
-  for (const code of DOCTOR_CODES) {
-    assert.ok(flat.includes(code), `the skill names \`${code}\``);
-  }
+  assert.match(section, /Run `wolven-harness doctor`/);
+  assert.match(section, /compare each reported path with the checkout and installed template/);
+  assert.match(section, /show the exact repair before applying it/);
+  assert.match(section, /one explicit Human yes per repair/);
+  assert.match(section, /Rerun the check after repairs/);
 });
 
-test('proof-install-experience-doctor-skill: the closing summary keeps every declined check failing', async () => {
-  const flat = flatten((await readSkill('harness-doctor')).body);
-
-  assert.match(flat, /\*\*Still failing\*\* — every finding that remains, declined fixes included/);
-  assert.match(flat, /A declined check is still failing, not fixed/);
-  assert.match(flat, /Reporting a declined check as fixed or "skipped"/);
+test('proof-install-experience-doctor-skill: declined findings remain unresolved and appear in the report', async () => {
+  assert.match(await diagnosis(), /Leave declined findings unresolved and report them/);
 });
 
-test('proof-install-experience-doctor-refresh: stale files are replaced one at a time after approval; edited files are shown and left alone', async () => {
-  const skill = await readSkill('harness-doctor');
-  const flat = flatten(skill.body);
-  const completeSkill = `${JSON.stringify(skill.frontmatter)} ${skill.body}`;
+test('proof-install-experience-doctor-refresh: chooses a repair by ownership and preserves local edits', async () => {
+  const section = await diagnosis();
 
-  assert.match(flat, /doctor-drift-stale/);
-  assert.match(flat, /Offer to replace that one file with the current template/i);
-  assert.match(flat, /Replace it only after a yes/i);
-  assert.match(flat, /rerun `doctor` before proposing another refresh/i);
-
-  assert.match(flat, /doctor-drift-edited/);
-  assert.match(flat, /Show the diff between the file and the current template/i);
-  assert.match(flat, /change nothing/i);
-  assert.match(flat, /Never merge the two or overwrite the edit/i);
-  assert.match(flat, /doctor-drift-missing/);
-  assert.match(flat, /offer to create the missing file from its current template/);
-  assert.doesNotMatch(completeSkill, /manifest/i);
+  assert.match(section, /Refresh a stale owned file from its matching template/);
+  assert.match(section, /recreate a missing owned file only if the path is still absent/);
+  assert.match(section, /show the diff for an edited file without overwriting project changes/);
 });
 
-test('proof-quiet-install-doctor-refresh-pathmap: a quiet install refreshes a stale file by delete and rerun', async () => {
-  const flat = flatten((await readSkill('harness-doctor')).body);
+test('proof-quiet-install-doctor-refresh-pathmap: diagnoses a target installation from its actual paths', async () => {
+  const { body } = await readSkill('wolven-guide');
 
-  assert.match(flat, /In a quiet install/);
-  assert.match(flat, /wolven-harness setup/);
-  assert.doesNotMatch(flat, /write the template text/);
+  assert.match(body, /Identify the repository root, active runtimes, and harness version before proposing a change/);
+  assert.match(body, /Run `wolven-harness setup` from the target repository/);
+  assert.match(await diagnosis(), /each reported path with the checkout and installed template/);
 });
 
-test('proof-install-experience-rules-refresh: stale copies and inline blocks refresh only after review and approval', async () => {
-  const flat = flatten((await readSkill('harness-doctor')).body);
-
-  assert.match(flat, /doctor-rules-stale/);
-  assert.match(flat, /show the diff between each stale copy and the current rule, then ask before changing anything/i);
-  assert.match(flat, /On a no, leave it unchanged/);
+test('proof-install-experience-rules-refresh: shared-file repairs are confined to approved owned markers', async () => {
   assert.match(
-    flat,
-    /delete only that approved copy, then run `wolven-harness setup` to recreate a stale copy from its current rule/,
+    await diagnosis(),
+    /Apply approved shared-file repairs only inside a harness-owned marked rule or `AGENTS\.md` block/,
   );
-  assert.match(flat, /If the source rule no longer exists, explain that the orphan can only be deleted/);
-  assert.match(
-    flat,
-    /replace only the text between `<!-- wolven-harness:rules:start -->` and `<!-- wolven-harness:rules:end -->`/,
-  );
-  assert.match(flat, /current rule bodies in file-name order, with frontmatter removed/);
-  assert.match(flat, /Preserve all surrounding text/);
-
-  const rulesRow = flat.match(/`doctor-rules` \| error \| ([^|]+)/)?.[1] ?? '';
-  assert.match(rulesRow, /inline rules block, use `harness-init`/);
-  assert.doesNotMatch(rulesRow, /setup.*inline block|inline block.*setup/i);
 });
 
-test('proof-install-experience-doctor-migrate: a mention-only entry file is routed to harness-init step 0 and the marker is verified after', async () => {
-  const flat = flatten((await readSkill('harness-doctor')).body);
+test('proof-install-experience-doctor-migrate: setup previews the marked entry block and preserves the rest', async () => {
+  const { body } = await readSkill('wolven-guide');
+  const setup = body.split('**Set up or update.**')[1]?.split('**Diagnose.**')[0];
+  assert.ok(setup);
 
-  assert.match(flat, /entry file that only mentions `WOLVEN\.md`/);
-  assert.match(flat, /lacks `<!-- wolven-harness:start -->`/);
-  assert.match(flat, /Route to the `harness-init` skill, step 0/i);
-  assert.match(flat, /Full or Light/);
-  assert.match(flat, /After the fold lands, verify `<!-- wolven-harness:start -->` and `<!-- wolven-harness:end -->`/);
+  assert.match(setup, /single setup summary, including the marked `AGENTS\.md` block/);
+  assert.match(setup, /Preserve all text outside the markers/);
+  assert.match(setup, /Run `wolven-harness doctor` afterward/);
 });

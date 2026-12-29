@@ -1,4 +1,4 @@
-Before anything else: run the `harness-init` skill, step 0 — it integrates this file into `AGENTS.md` and then removes it. `WOLVEN.md` is transient; do not treat it as durable documentation.
+Before anything else, read the `wolven-guide` skill to connect the installation. `WOLVEN.md` is transient; keep durable instructions in `AGENTS.md`.
 
 <!-- wolven-harness:start -->
 
@@ -35,6 +35,7 @@ qmd query "<question>"
 
 ## Standing rules
 
+- `.agents/rules/wolven-router.md` — classify work, choose a workflow and check push authorization
 - `.agents/rules/qmd-first.md` — QMD before web, ADRs first
 - `.agents/rules/yagni-strict.md` — strict YAGNI; deferrals under `docs/deferrals/` only
 - `.agents/rules/secrets.md` — never read or print secret-shaped files; ask the Human when access is truly needed
@@ -55,8 +56,7 @@ profile ADR under `docs/adrs/`:
 
 - No matching profile ADR and no live legacy ADR — the claim **fails**, unless exactly one archived legacy ADR has that number, which **warns**.
 - A **legacy** ADR (an ADR-shaped file outside `docs/adrs/`) — the claim
-  **warns** until it is migrated into `docs/adrs/` via the `harness-init`
-  skill.
+  **warns** while the decision remains in a legacy format. Use `wolven-guide` to inspect it.
 - A `draft` or `deprecated` profile ADR, or more than one match — the claim
   **fails**.
 

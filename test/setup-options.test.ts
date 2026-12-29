@@ -115,7 +115,7 @@ test('setup-prompts: a folder outside any repository runs the outside mode', asy
   assert.equal(await configExists(dir), true);
   assert.equal(await readFile(path.join(dir, 'README.md'), 'utf8'), '# fixture\n');
   const files = (await walkFiles(dir)).sort();
-  assert.ok(files.includes('.agents/skills/harness-init/SKILL.md'));
+  assert.ok(files.includes('.agents/skills/wolven-guide/SKILL.md'));
   assert.equal(files.includes('WOLVEN.md'), false);
 });
 

@@ -52,9 +52,9 @@ In an interactive terminal, `setup` asks for your Git host, runtimes, and option
 
 | Set | Installed | Skills |
 | --- | --- | --- |
-| `core` | Always | `harness-init`, `adr`, `grilling`, `pragmatic-guard`, `qmd`, `research`, `code-spec`, `code-plan`, `code-execute`, `harness-doctor`, `harness-remove` |
-| `ship` | Default (`--skills ship`) | `code-commit`, `code-pr`, `code-review`, `code-ci`, `orchestrate`, `code-loop` |
-| `discovery` | Optional (`--skills discovery`) | `create-prd`, `prototype`, `journey-map`, `wayfinder`, `handoff`, `the-fool`, `the-jury` |
+| `core` | Always | `wolven-guide`, `wolven-grilling`, `wolven-pr`, `wolven-review`, `wolven-adr`, `wolven-wizard`, `wolven-swarm`, `pragmatic-guard`, `qmd`, `prototype`, `handoff`, `the-fool`, `the-jury` |
+| `ship` | Default (`--skills ship`) | `wolven-loop` |
+| `discovery` | Optional (`--skills discovery`) | `create-prd`, `journey-map`, `research` |
 
 Use `--skills ship,discovery` to pick sets, or `--skills none` for core only. Re-runs never remove an installed set.
 
@@ -94,7 +94,7 @@ Then run the check:
 wolven-harness doctor
 ```
 
-It lists what needs attention and exits 1 when an error remains. Run before these steps, it reports errors you can expect, so wait until they are done. If something is still wrong, ask your agent to run the `harness-doctor` skill, which explains each finding and repairs it with your approval. See [Search](https://wolventech.github.io/wolven-harness/search).
+It lists what needs attention and exits 1 when an error remains. Run before these steps, it reports errors you can expect, so wait until they are done. If something is still wrong, ask your agent to run the `wolven-guide` skill, which explains each finding and repairs it with your approval. See [Search](https://wolventech.github.io/wolven-harness/search).
 
 ## Remove the harness
 

@@ -39,7 +39,7 @@ function pinnedScore(manager: PackageManager): string {
   return executePackage(manager, manager === 'none' ? 'harness-score' : `harness-score@${HARNESS_SCORE_VERSION}`);
 }
 
-/** What the person runs after a full scaffold: commit, initialize with `harness-init`, then check. */
+/** What the person runs after a full scaffold: commit, initialize with `wolven-guide`, then check. */
 function nextSteps(runtimes: Runtime[], hasScripts: boolean, manager: PackageManager): string[] {
   const names = joinNames(runtimes.map(runtimeName));
   const validate = hasScripts
@@ -48,16 +48,16 @@ function nextSteps(runtimes: Runtime[], hasScripts: boolean, manager: PackageMan
   const score = hasScripts ? runScript(manager, 'harness:score') : pinnedScore(manager);
   return [
     'Review and commit the new files (git status shows them all).',
-    `Open a fresh ${names} session in this repo and run the "harness-init" skill. It integrates WOLVEN.md into AGENTS.md, migrates any legacy ADRs, scores the harness, and asks before anything ambiguous.`,
+    `Open a fresh ${names} session in this repo and run the "wolven-guide" skill. It integrates WOLVEN.md into AGENTS.md, migrates any legacy ADRs, scores the harness, and asks before anything ambiguous.`,
     `Run ${validate} any time to check the repo, and ${score} to see how mature its harness is.`,
   ];
 }
 
-/** What the person runs outside a git top-level: `harness-init` turns the folder into the harness home. */
+/** What the person runs outside a git top-level: `wolven-guide` turns the folder into the harness home. */
 function outsideNextSteps(runtimes: Runtime[]): string[] {
   const names = joinNames(runtimes.map(runtimeName));
   return [
-    `Open a fresh ${names} session in this folder and run the "harness-init" skill. It asks before "git init", then scaffolds the docs, rules and router around these skills.`,
+    `Open a fresh ${names} session in this folder and run the "wolven-guide" skill. It asks before "git init", then scaffolds the docs, rules and router around these skills.`,
     'The core skills are already in .agents/skills/, so the skill can run here.',
   ];
 }
@@ -161,7 +161,7 @@ export async function runSetup(argv: string[], io: Io, write?: TemplateWriter): 
 
     if (outside) {
       ui.warn(
-        'This folder is not a git top-level, so setup writes only the core skills, the runtime skills wiring, .wolven-harness.json. Run the "harness-init" skill here to scaffold the rest.',
+        'This folder is not a git top-level, so setup writes only the core skills, the runtime skills wiring, .wolven-harness.json. Run the "wolven-guide" skill here to scaffold the rest.',
       );
     }
 

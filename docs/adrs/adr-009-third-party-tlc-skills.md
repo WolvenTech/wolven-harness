@@ -2,7 +2,7 @@
 type: adr
 title: Adopt TLC spec skills via direct GitHub fetch with CC-BY-4.0 attribution
 description: Install tlc-spec-lean and tlc-spec-driven from tech-leads-club/agent-skills main via Node built-in fetch and tar with CC-BY-4.0 attribution and zero new runtime dependencies.
-status: draft
+status: stable
 ---
 
 # Adopt TLC spec skills via direct GitHub fetch with CC-BY-4.0 attribution

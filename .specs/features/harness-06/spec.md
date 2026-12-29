@@ -1,5 +1,7 @@
 # Harness 0.6 Specification
 
+**Approved**: 2026-12-29 - user: "Sim — aprovo explicitamente spec.md + tasks.md (#139) e plan.md (#140, com essas 2 decisões aplicadas) para as 3 sessões já iniciarem a implementação agora"
+
 ## Problem Statement
 
 Install-journey testing on 0.4.1 showed that quiet installs under `.wolven-harness/` leave `harness-init`, QMD indexing, primary runtime wiring, and existing client ADRs unfinished or failing `doctor`. Harness 0.6 closes these gaps with a 2-phase single-ok `setup`, consolidated `wolven-*` skills alongside an always-loaded ~10–12 line Cynefin router rule, dynamic GitHub delivery of `tlc-spec-lean` and `tlc-spec-driven`, 3-layer runtime enforcement across the four primary runtimes, and in-place ADR detection.
@@ -52,11 +54,11 @@ Only what no quoted reply settles: a default the code settles, one the user dele
 
 | Assumption / decision | Chosen default | Rationale | Confirmed? |
 | --- | --- | --- | --- |
-| `U-pr134-adr-order`: PR #134 merge order vs. 0.6 ADR numbering/supersession of `ADR-007` | Defer concrete numbering/promotion to Wave 1 Unit 01 until Human confirms PR #134 order | Both PR #134 and the 0.6 contract ADR target `ADR-007`; confirmed open gate before Wave 1 promotion | y - Q9 delegated |
-| `U-specs-qmd-indexing`: Whether `.qmd/index.yml` also indexes root `.specs/` alongside ADRs and harness docs | Keep QMD scoped to ADRs and harness docs unless Human opts into `.specs/` indexing at Wave 3 | Root `.specs/` is fixed per Gate F; indexing scope is isolated to `.qmd/index.yml` generation | y - Q10 delegated |
+| `U-pr134-adr-order` | The 0.6.0 contract supersedes the quiet-install contract directly and incorporates the applicable score policy from PR #134. | All three sessions can start at once. | y - Q9 |
+| `U-specs-qmd-indexing` | QMD indexes ADRs and harness docs. | Root `.specs/` remains outside the QMD collection scope. | y - Q10 |
 | `U-lean-vs-swarm-benchmark`: Timing of real-task `tlc-spec-lean` vs. `wolven-swarm` comparison | Run benchmark after Wave 1 lands (non-blocking for Wave 1–3) | Informs post-0.6 `swarm-multi-round-eval` deferral without blocking v1 wording | y - Q11 delegated |
 
-**Open questions:** none - all resolved or logged above (Wave 1/3 disposition gates `U-pr134-adr-order` and `U-specs-qmd-indexing` are explicitly tracked as delegated pre-wave stops).
+**Open questions:** None.
 
 ## Answers
 
@@ -69,6 +71,9 @@ Only what no quoted reply settles: a default the code settles, one the user dele
 - Q7 `secret-paths.mjs` `Property.key` false positive: "Allow code/property expressions like Property.key and item.key while keeping real .key and secret files deterministically blocked." - criteria H06-16
 - Q8 Jury 5-0 scope and 0.6.1 split: "Adopt the 5-0 Jury verdict: ship single-repo 0.6.0 now and move parent-folder multi-repo install and broad external ADR normalization to 0.6.1." - Out of Scope, criteria H06-09, H06-11
 
+- Q9 `U-pr134-adr-order`: "Substituir diretamente o ADR&#45;007 na 0.6.0 (incorporando o que precisar do #134) para as 3 sessões já começarem agora" - criterion H06-01
+- Q10 `U-specs-qmd-indexing`: "Manter o QMD restrito a ADRs e docs do harness (não indexar .specs/)" - criteria H06-14, H06-17, H06-19
+
 ## User Stories
 
 ### P1: Wave 1 — ADR Promotion, Consolidated Wolven Skills, Legacy Manifest & Cynefin Router
@@ -79,7 +84,7 @@ Only what no quoted reply settles: a default the code settles, one the user dele
 
 **Acceptance Criteria**:
 
-1. **H06-01** WHEN Wave 1 promotes the two draft 0.6 ADRs (the 0.6 install contract ADR superseding `ADR-007` and the third-party TLC skills ADR) to `status: stable` via the `adr` skill THEN the system SHALL pass `pnpm validate` with exit code 0.
+1. **H06-01** WHEN Wave 1 promotes the two draft 0.6 ADRs (the 0.6 install contract ADR superseding the 0.5 quiet-install contract and the third-party TLC skills ADR) to `status: stable` via the `adr` skill THEN the system SHALL pass `pnpm validate` with exit code 0.
 2. **H06-02** The system SHALL provide the consolidated base skills (`wolven-guide`, `wolven-grilling`, `wolven-pr`, `wolven-review`, `wolven-adr`, `wolven-wizard`, `wolven-swarm`), `qmd`, `pragmatic-guard`, and untouched vendor skills (`prototype`, `the-fool`, `the-jury`, `handoff`), place `wolven-loop` in the optional catalogue, and remove the 10 retired skills (`code-spec`, `code-plan`, `code-execute`, `code-commit`, `code-ci`, `harness-init`, `harness-doctor`, `harness-remove`, `wayfinder`, `orchestrate`) from base and `templates/.agents/skills/`.
 3. **H06-03** The system SHALL encode the consolidated behaviors in `SKILL.md` such that `wolven-guide` absorbs init/doctor/remove/update/skill-choice/audit, `wolven-pr` includes commit, `wolven-adr` operates proactively (`in-force` on Human tradeoff decision, `draft` when agent-initiated), and `wolven-wizard` adds a `build` ticket using Lean or Driven without a 1-ticket-per-session limit.
 4. **H06-04** The `wolven-swarm` v1 skill SHALL specify lean execution on disjoint files with immediate start up to 10 agents, asking above 10, 1 fresh evaluator, 1 fix pass, usability on a Lean plan, and explicit exclusion from `tlc-spec-driven`.
@@ -151,4 +156,4 @@ Only what no quoted reply settles: a default the code settles, one the user dele
 - `docs/specs/harness-06/harness-06-spec.md` - confirmed 0.6.0 specification (`status: stable`)
 - `docs/specs/harness-06/harness-06-plan.md` - ordered wave plan and unresolved items
 - `docs/notes/runtime-enforcement/runtime-enforcement-note.md` - 4-runtime Layer 1–3 hook schemas and fail-closed behavior
-- `docs/adrs/adr-007-quiet-install-contract.md` - `stable` 0.5 quiet install contract superseded in Wave 1
+- `docs/adrs/adr-008-harness-06-public-contract.md` - 0.6 public contract

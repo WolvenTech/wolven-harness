@@ -2,7 +2,7 @@
 type: adr
 title: "Wolven Harness 0.6 public contract: one-ok setup, automatic wiring, and in-place ADRs"
 description: Supersede ADR-007 with 0.6 two-phase one-ok setup, 3-layer enforcement across the 4 primary runtimes, marked root AGENTS.md block, uniform quiet layout, in-place ADRs, frozen legacy skill manifest upgrade, and 0.6.0/0.6.1 release split.
-status: draft
+status: stable
 ---
 
 # Wolven Harness 0.6 public contract: one-ok setup, automatic wiring, and in-place ADRs
@@ -21,34 +21,307 @@ multi-repo parent folders unfinished or failing `doctor`.
 This record defines the 0.6 public contract to close those gaps in a single
 `setup` pass, incorporating primary-source runtime enforcement research
 (`docs/notes/runtime-enforcement/runtime-enforcement-note.md`) and live Gate F
-empirical validation. PR #134 (dropping `harness-score`) also targets `ADR-007`;
-numbering and formal supersession of `ADR-007` will be finalized on promotion
-once PR #134's merge order is settled. The companion third-party TLC skills ADR
-records the upstream fetch mechanism for the spec skills adopted in 0.6.
+empirical validation. The companion third-party TLC skills ADR records the
+upstream fetch mechanism for the spec skills adopted in 0.6.
 
 ## Decision
 
 The items in this section are the public contract. Nothing else is.
 
-### Carried forward from `ADR-007`
+### Commands
 
-The following contract surface from `ADR-007` remains unchanged in 0.6:
+`wolven-harness <command> [options]`. The commands are `setup`, `doctor`,
+`validate`, `comments`, and `skills`.
 
-- **Commands and exit codes:** `wolven-harness <command> [options]` for
-  `setup`, `doctor`, `validate`, `comments`, and `skills`. `--help`/`-h` and
-  `--version`/`-v` behavior, unknown-command stderr/stdout handling, and exit
-  codes (`0` on success, `1` on any handled failure) are preserved.
-- **Registered runtime ids:** `claude`, `codex`, `cursor`, `opencode`, `amp`,
-  `copilot`, `gemini`, `kiro`, `antigravity`. Once listed, an id is never
-  removed without a superseding ADR.
-- **`validate`, `comments`, `doctor`, and `skills` guarantees:** Finding
-  formats, exit codes, finding codes/kinds, `--base` resolution order, and
-  `skills` load paths and replacement guarantees remain as recorded in
-  `ADR-007`.
-- **`.wolven-harness.json` schema `version: 1`:** Existing keys, validation
-  rules, unknown-key preservation, and key ordering remain compatible.
+- No command, `--help` or `-h` as the first argument prints usage to stdout
+  and exits 0.
+- `--version` or `-v` as the first argument prints `<package name> <version>`
+  and exits 0.
+- An unknown command writes the error message to stderr and usage to stdout,
+  then exits 1.
+- Every command exits 0 on success and 1 on any handled failure. No other
+  exit code is used.
 
-### Two-phase, one-command, one-ok `setup`
+### Runtime ids
+
+`claude`, `codex`, `cursor`, `opencode`, `amp`, `copilot`, `gemini`, `kiro`,
+`antigravity`. Each id names one agent runtime. Which files `setup` creates
+for an id is not contract (see Not contract), but an id, once listed, is
+never removed without a superseding ADR.
+
+### `doctor`
+
+Checks the installed harness without writing files or using the network.
+
+- Flag: `--dir <path>` or `--dir=<path>`, default the current directory.
+  A missing value or any other argument exits 1 before checks run.
+- It reads `.wolven-harness.json` in that folder. For `layout: "linked"`,
+  `harnessHome` names the harness home relative to that config file. Entry,
+  skills and rules wiring are checked under the open folder, following
+  symlinks; source rules and templates are checked in the harness home.
+- Findings print one per line as `<level> [<code>] <message>`. An error is
+  followed by `fix: <text>`. Level and code are contract; message and fix
+  text are not.
+- The last line is `doctor: ok` with no errors, otherwise
+  `doctor: <X> error(s), <Y> warning(s)`.
+- Exit 0 with no error-level findings, 1 otherwise. Warnings do not change
+  the exit code.
+- It never installs a tool, changes a file or commits.
+
+Finding codes:
+
+| Code | Level | Meaning |
+| --- | --- | --- |
+| `doctor-config` | error | The config is missing or invalid; no other check runs. |
+| `doctor-entry` | error | A wired runtime's instruction chain does not reach the harness section. |
+| `doctor-rules` | error | A wired runtime cannot reach its standing rules, or the inline block is missing or incomplete. |
+| `doctor-rules-stale` | error | A generated rule copy or the inline block differs from current source rules, or a generated copy has no source rule. |
+| `doctor-skills` | error | A wired runtime cannot reach the expected installed skills from the open folder. |
+| `doctor-docs` | error | The docs folder is missing, outside a git repository with a commit, or ignored. In a quiet install, the docs folder may be partly ignored by the nested `.gitignore`; the finding fires when `docs/adrs/` is ignored, including by a rule that ignores the harness home itself, and names that rule. |
+| `doctor-qmd` | error | qmd is absent from PATH, or the nearest index config found upward from the open folder does not reach the harness home's indexed `.qmd` folder. |
+| `doctor-code-repo` | error | A harness-owned path exists under the configured code repository; unrelated agent settings do not count. |
+| `doctor-not-global` | warn | The CLI is absent from PATH; a local or cached executable gets the resolved manager's global-install hint. |
+| `doctor-version-behind` | warn | The recorded package version is older than the running CLI. |
+| `doctor-drift-missing` | warn | An expected template file is absent. |
+| `doctor-drift-stale` | warn | A file matches a known earlier template form but differs from the current form. |
+| `doctor-drift-edited` | warn | A file differs from the current form and every known earlier form. |
+
+Rules and drift:
+
+- One install-wide rules mode applies. If any wired runtime reads the
+  inline block, all wired runtimes receive it and no native rules wiring
+  is required. A block finding names every runtime that reads it.
+- A generated per-rule copy is compared byte-for-byte with the registry's
+  rendering of the current source rule. An orphan generated copy also
+  fails. Direct links, import lists and file wiring point at source rules
+  and are checked for reachability rather than copied-body drift.
+- The inline block holds current rule bodies in file-name order, with YAML
+  frontmatter removed and headings transformed as `harness-init` writes
+  them. Whitespace runs count as one space; extra or changed body text is
+  stale. Fix guidance names `harness-doctor`.
+- qmd lookup walks upward from the open folder to the first
+  `.qmd/index.yaml` or `.qmd/index.yml`. That folder's real path must equal
+  the harness home's `.qmd`, and it must hold `index.sqlite`.
+- For a quiet install, Claude Code's `CLAUDE.local.md` links to the home's
+  `AGENTS.md`. Real `.claude/skills/` and `.claude/rules/` folders hold one
+  link per home skill or rule, beside client files. These satisfy the
+  entry, skills and rules checks. Other runtimes use the registry's
+  quiet-install entry points; missing wiring names the manual step.
+- In a quiet install, `doctor-code-repo` does not run without `codeRepo`.
+- `.wolven-harness/wiring.json` is an ignored, machine-local wiring record,
+  not a config key. It records each entry point's path and outcome:
+  `linked`, `merged`, `prefixed`, `skipped` or `unwired`. An entry recorded
+  as `merged`, `prefixed` or `skipped` raises a warning under its wiring
+  code, naming the kept client path and outcome, instead of an error.
+  A missing or dangling `linked` entry still fails. With no record, each
+  runtime gets one warning that it is not connected yet. Codex is a warning
+  that clears once the harness block is in the root `AGENTS.md`. A rerun
+  asks again only for a missing entry point with no recorded outcome.
+- File drift in a quiet install expects the bytes setup writes: the fixed
+  path map on skill and rule templates, and the rendered `.qmd/index.yml`.
+  Known forms hold those quiet forms too, so a stale file reports as stale
+  and a hand edit still counts as edited.
+- File drift compares current template bytes first, then known forms
+  shipped with the package. Earlier installs need no adoption step or
+  local write record. `WOLVEN.md` is not classified because initialization
+  folds it into the entry file and deletes it.
+
+### `skills`
+
+Copies selected ship and discovery skills from the package templates without
+running `setup`. It can run in any directory, without a Git repository or
+an installed harness.
+
+Each value flag accepts `--flag value` or `--flag=value`. Values and list
+entries are trimmed; empty list entries are ignored and duplicates removed.
+
+| Flag | Value |
+| --- | --- |
+| `--runtimes` | comma-separated `claude`, `codex`, `cursor` |
+| `--scope` | `project`, `global`, or both as `project,global` or `global,project` |
+| `--skills` | comma-separated ship or discovery skill names, the set names `ship` and `discovery`, or a mixture |
+
+- `skills --help` or `skills -h` alone prints help to stdout, exits 0,
+  and writes nothing. Help names the flags, values, available skills, and
+  that core skills are installed by `setup`.
+- An unknown argument or an omitted flag value exits 1 before prompting or
+  writing. `none` is not a valid skill choice; `both` is not a scope value.
+- Set names expand to their member skills. A skill selected through a set
+  and individually is installed once. Core and unknown skill names fail
+  with exit 1 before any write; the diagnostic names the choice and `setup`.
+- Prompts appear only when stdout and stdin are terminals. Without a
+  terminal, all three flags are required; a missing or invalid choice
+  exits 1 before writing. Choice prompts run in runtime, scope, skill order.
+- On a terminal, missing or invalid runtime and scope choices are prompted
+  again. Supplied valid choices are retained. Missing skills are prompted;
+  supplied core or unknown skill names fail rather than being re-prompted.
+- The skill prompt offers ship and discovery sets and individual members.
+  It names the core skills and directs users to the harness for code-lane,
+  `adr`, and `qmd`, but does not offer core skills for selection.
+
+Load paths:
+
+| Runtime | Project | Global |
+| --- | --- | --- |
+| Claude | `.claude/skills/<skill>/` | `~/.claude/skills/<skill>/` |
+| Codex and Cursor | `.agents/skills/<skill>/` | `~/.agents/skills/<skill>/` |
+
+Project paths are relative to the current directory. Global paths are
+relative to the home directory: a non-empty `HOME` takes precedence over
+`os.homedir()`. Destinations are deduplicated before any prompt or write,
+so selecting Codex and Cursor writes their shared directory once.
+
+Guarantees:
+
+- Only chosen skill folders are copied. No harness config, rules, runtime
+  links, import files, `AGENTS.md`, package scripts, or dependencies are
+  created or edited. The command never commits.
+- A folder with the same relative file paths and file bytes as the package
+  copy is left in place without a prompt or rewrite.
+- Each differing destination has its own replacement question, in sorted
+  path order. Every question is asked before any write. A yes replaces
+  that folder with the package copy, deleting extra files; a no preserves
+  it while allowing missing chosen folders to be added.
+- Without a terminal, differing folders are preserved without prompting,
+  and missing chosen folders are still copied. This is a successful run.
+- Cancelling any choice or replacement prompt exits 1 and writes nothing,
+  even when an earlier replacement question was answered yes.
+- A handled filesystem error exits 1 and writes a diagnostic to stderr.
+  Folders already written are not rolled back. A folder that was not
+  selected for replacement is not deleted.
+- Exit 0 when the run completes, including preserved existing folders.
+  Exit 1 on a handled flag, choice, cancellation, or filesystem failure.
+  Human-readable diagnostics and prompt wording remain outside the contract.
+
+### `validate`
+
+- Flag: `--verbose`. Any other argument exits 1.
+- Exit 0 when there are no error-level findings. Exit 1 when there is at
+  least one, when the config is invalid, or when not in a git repository.
+- Warnings never change the exit code.
+- Findings print one per line as `<level> [<code>] <file>:<line>: <message>`.
+  `level` is `error` or `warn`. The `:<line>` part and then the file part are
+  left out when there is no line or file. The level and code are contract;
+  the message is not.
+- The last line is `validate: ok` when there are no errors, else
+  `validate: <X> error(s), <Y> warning(s)`.
+- A finding marked verbose-only prints only with `--verbose` and never
+  counts.
+- `step0-pending` fires while `WOLVEN.md` exists and `AGENTS.md` lacks the
+  `<!-- wolven-harness:start -->` marker.
+- In a quiet install, run anywhere in the repository:
+  - profile docs are read under `.wolven-harness/docs/`, and the repository
+    root's own `docs/` is not a profile folder;
+  - claims resolve against `.wolven-harness/docs/adrs/` and are read only in
+    files under `.wolven-harness/`, including ignored files, so a client's
+    own ADR mentions are neither claims nor findings;
+  - `harness-ignored` checks only the paths the nested `.gitignore`
+    re-includes. The entry points and the rest of the harness home are
+    ignored by design and are not reported;
+  - `ignore` entries are relative to the harness home;
+  - a tracked or untracked-but-not-ignored Markdown file in a root `docs/`
+    folder (`adrs`, `prds`, `specs`, `notes`, `deferrals`, `maps`) with a
+    profile `type` raises a warning naming its proper home folder; no other
+    client file is read.
+
+Finding codes:
+
+| Code | Level |
+| --- | --- |
+| `ignore-entry` | error |
+| `profile-filename` | error |
+| `profile-adr-name` | error |
+| `profile-frontmatter` | error |
+| `profile-type-dir` | error |
+| `profile-status` | error |
+| `profile-superseded-by` | error |
+| `profile-flat-layout` | error |
+| `profile-missing-main-doc` | error |
+| `skill-frontmatter` | error |
+| `rule-missing` | error |
+| `harness-ignored` | error |
+| `claim-missing` | error |
+| `claim-duplicate` | error |
+| `claim-invalid` | error |
+| `claim-draft` | error |
+| `claim-deprecated` | error |
+| `claim-slug-mismatch` | error |
+| `profile-iteration-doc` | warn |
+| `profile-map-doc` | warn |
+| `skill-stub-open` | warn |
+| `step0-pending` | warn |
+| `harness-misplaced` | warn |
+| `adr-unrecognized` | warn |
+| `legacy-adr` | warn |
+| `adr-status-mismatch` | warn |
+| `legacy-claim` | warn, verbose-only |
+
+An `ignore-entry` error stops validation early. Only that finding and the
+summary line are printed.
+
+### `comments`
+
+- Flag: `--base <ref>`. A missing value or any other argument exits 1.
+- Without `--base`, the base is the merge-base with `origin/HEAD`, then
+  `origin/main`, then `main`. If none exists it exits 1 and asks for `--base`.
+- It judges comment lines added since the base, including untracked files.
+  Built-in extensions are `.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.cjs`.
+- Exit 0 with no findings. Exit 1 with any finding, an invalid `comments`
+  config, or when not in a git repository. Every finding is blocking.
+- Each finding is one line: `<file>:<line>: [<kind>] <reason>`. The kind is
+  contract; the reason is not.
+- The last line is `comments: ok (0 findings)` with no findings. A count of
+  files skipped for lack of a comment syntax appends `, N skipped: no syntax`
+  inside the parentheses. With findings it is `comments: N finding(s)`.
+
+Finding kinds: `untagged`, `over-length`, `change-narration`,
+`dead-citation`, `review-vantage`, `reviewer-addressed`, `flow-narration`,
+`planning-id`, `todo`.
+
+### `.wolven-harness.json`, schema `version: 1`
+
+A JSON object in the folder `setup` ran in: the repository root at a git
+top-level, otherwise that folder.
+
+| Key | Type | Rule |
+| --- | --- | --- |
+| `version` | number | Required. Must be `1`. It is the schema version, not the package version. |
+| `gitHost` | string | Required. `gh` or `bit`. |
+| `runtimes` | array | Required. Non-empty. Each entry a runtime id. |
+| `skillSets` | array | Optional. Each entry `ship` or `discovery`. |
+| `ignore` | array of strings | Optional. Each entry `<dir>/**`, with no glob characters in `<dir>`, no `..`, and `<dir>` not `docs` or `.agents` or under either. |
+| `packageVersion` | string | Optional. Rewritten by `setup` on every run. |
+| `packageManager` | string | Optional. `npm`, `yarn`, `pnpm` or `none`. |
+| `layout` | string | Optional. `home` or `linked`; `home` makes the open folder the harness home. An absent `layout` means `home`. |
+| `harnessHome` | string | Required for `linked`, forbidden otherwise. A non-empty path relative to this config file. |
+| `codeRepo` | string | Optional. A path relative to this file's folder. |
+| `commitConvention` | object | Optional. `{ "style": "conventional" }`, or `{ "style": "pattern", "pattern": "<regex>", "example": "<subject>" }` where `pattern` compiles as a JavaScript regular expression. |
+| `comments.paths` | non-empty array of strings | Optional. Directory prefixes. When set, it replaces the default scope, `ignore` included. |
+| `comments.languages` | object | Optional. Extension to `{ "line": "<non-empty string>", "block": ["<open>", "<close>"] }`. `block` is optional. |
+
+- Unknown extension keys are preserved untouched on rewrite. Unsupported
+  installation-layout combinations are rejected.
+- Existing keys keep their order. New keys are appended.
+- A file that is invalid JSON, not an object, or breaks a rule above makes
+  the command that reads it exit 1.
+
+### `setup`
+
+Flags. Each value flag takes `--flag value` or `--flag=value`.
+
+| Flag | Value |
+| --- | --- |
+| `--git-host` | `gh` or `bit` |
+| `--runtimes` | comma-separated runtime ids; entries are trimmed and deduplicated |
+| `--skills` | comma-separated `ship`, `discovery`, or `none` alone |
+| `--package-manager` | `npm`, `yarn`, `pnpm` or `none` |
+| `--verbose` | none |
+| `--debug` | none |
+| `--offline` | none |
+
+- Any other argument is an error and exits 1.
+
+#### Two-phase, one-command, one-ok setup
 
 - `setup` detects the repository location (in-repo, empty repository, or parent
   folder above one or more child git repositories), existing ADR folders,
@@ -101,7 +374,8 @@ The following contract surface from `ADR-007` remains unchanged in 0.6:
 ### In-place ADRs and search hygiene
 
 - Existing client ADRs stay where they are. `setup` detects common ADR folders
-  and adds them to `.qmd/index.yml`.
+  and adds them to `.qmd/index.yml`. QMD indexes ADRs and harness docs. Root
+  `.specs/` stays outside those collections.
 - `validate` enforces strict profile rules only on harness ADRs
   (`.wolven-harness/docs/adrs/`); pre-existing client ADRs stay untouched, are
   indexed in QMD, and the harness detects and warns on legacy formats or
@@ -229,8 +503,10 @@ number is not the guarantee. This policy is.
 
 ## Consequences
 
-- Upon promotion (once PR #134's merge order against `ADR-007` is settled),
-  this record supersedes `ADR-007`.
+- This record supersedes `ADR-007` directly.
+- Setup has no external score installation step. Existing user-managed score
+  configuration and scripts are preserved. Score tooling stays outside the
+  public contract.
 - **Rejected options:**
   - *Global `qmd` binary auto-install inside `setup`:* rejected to honor
     `ADR-007`'s precedent of never installing global binaries or dependencies

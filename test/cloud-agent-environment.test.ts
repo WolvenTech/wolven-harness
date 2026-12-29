@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { runtimeRulePath } from '../src/setup/runtimes.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const launcher = path.join(root, '.cursor', 'qmd-mcp.sh');
@@ -56,7 +57,7 @@ test('cloud-agent-environment: bootstrap files wire install, rules, and QMD MCP'
     .map((name) => name.replace(/\.md$/, ''));
   assert.ok(ruleBases.length > 0);
   for (const base of ruleBases) {
-    const mdcPath = path.join(root, '.cursor', 'rules', `wolven-${base}.mdc`);
+    const mdcPath = path.join(root, runtimeRulePath('.cursor/rules/wolven-{rule}.mdc', base));
     const raw = await readFile(mdcPath, 'utf8');
     assert.match(raw, /^---\nalwaysApply: true\n---\n/m, `${base} is always applied in Cursor`);
     assert.match(raw, /^# /m, `${base} keeps a heading in the rule body`);

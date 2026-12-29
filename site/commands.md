@@ -63,7 +63,7 @@ The commands, flags, exit codes, finding codes, summary lines, and configuration
 wolven-harness doctor [--dir <path>]
 ```
 
-`doctor` is read-only. In a quiet install, refresh a stale file in the harness folder by deleting that one file and rerunning `wolven-harness setup`. For a generated root file such as `.cursor/hooks.json`, delete it and ask your agent to run the `harness-init` skill, because `setup` does not write those. The `harness-doctor` skill does either after your yes. It checks the install from the current folder, or from the folder named by `--dir`, and prints each finding with its code. Error findings include a `fix:` line; warnings do not. It exits 1 when any error is present and 0 when only warnings or no findings remain. `doctor: ok` is the clean summary. Right after setup, expect `doctor-qmd` errors until QMD is installed and its index is built, as [Search](./search) explains. The `harness-doctor` core skill explains the findings and proposes repairs one at a time, after asking.
+`doctor` is read-only. In a quiet install, refresh a stale file in the harness folder by deleting that one file and rerunning `wolven-harness setup`. For a generated root file such as `.cursor/hooks.json`, delete it and ask your agent to run the `wolven-guide` skill, because `setup` does not write those. The `wolven-guide` skill does either after your yes. It checks the install from the current folder, or from the folder named by `--dir`, and prints each finding with its code. Error findings include a `fix:` line; warnings do not. It exits 1 when any error is present and 0 when only warnings or no findings remain. `doctor: ok` is the clean summary. Right after setup, expect `doctor-qmd` errors until QMD is installed and its index is built, as [Search](./search) explains. The `wolven-guide` skill explains the findings and proposes repairs one at a time, after asking.
 
 | Code | Level | Meaning |
 | --- | --- | --- |
@@ -183,7 +183,7 @@ wolven-harness validate [--verbose]
 Run validation from anywhere inside a Git repository. It scans tracked files, except paths excluded by valid `ignore` entries, and reports findings from four areas:
 
 1. **Document profile:** ADR naming and layout; required frontmatter; document type, slug folder, and status; required main documents; deprecated ADR successors.
-2. **ADR claims:** References such as `ADR-007` must resolve to one valid, stable ADR. A claim that points to a draft, deprecated, invalid, missing, duplicate, or slug-mismatched decision fails.
+2. **ADR claims:** References such as `ADR-001` must resolve to one valid, stable ADR. A claim that points to a draft, deprecated, invalid, missing, duplicate, or slug-mismatched decision fails.
 3. **Legacy decisions:** ADRs outside `docs/adrs/` and decision folders the harness cannot interpret are reported as warnings so they can be migrated.
 4. **Harness structure:** Skill frontmatter, cited rules, the `AGENTS.md` harness section marker, and whether required harness paths are hidden by Git ignore rules.
 

@@ -62,7 +62,7 @@ test('proof-install-experience-outside-root: outside a repository setup writes o
   }
 
   const output = result.stdout + result.stderr;
-  assert.match(output, /"harness-init"/);
+  assert.match(output, /"wolven-guide"/);
   assert.match(output, /in this folder/);
 });
 

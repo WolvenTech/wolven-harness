@@ -110,7 +110,7 @@ test('setup-skip: second run creates nothing', async () => {
   assert.deepEqual(second.skipped, ['.agents/rules/qmd-first.md', 'docs/notes/.gitkeep'].sort());
 });
 
-test('setup-skip: closing line names harness-init, and pre-existing files stay byte-identical', async () => {
+test('setup-skip: closing line names wolven-guide, and pre-existing files stay byte-identical', async () => {
   const dir = await makeRepo(
     {
       'AGENTS.md': 'AGENTS CONTENT\n',
@@ -124,7 +124,7 @@ test('setup-skip: closing line names harness-init, and pre-existing files stay b
   const result = await run(['setup', '--git-host', 'gh', '--runtimes', 'claude'], { cwd: dir });
 
   assert.equal(result.code, 0);
-  assert.match(result.stdout, /harness-init/);
+  assert.match(result.stdout, /wolven-guide/);
   assert.doesNotMatch(result.stdout, /skipped \(exists\)/);
 
   assert.match(result.stdout, /kept your existing CLAUDE\.md, \.claude\/skills, left untouched/);

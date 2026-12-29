@@ -1,0 +1,15 @@
+---
+alwaysApply: true
+---
+
+# Wolven Cynefin router
+- Start with QMD: search ADRs first, then widen. If `qmd` is absent, read `docs/adrs/` directly and check any local ADR folder.
+- Apply `pragmatic-guard` before choosing the smallest workflow that covers the work.
+- **Clear** — do it directly. Example: fix a typo in a known file.
+- **Complicated** — use `tlc-spec-lean` for low error cost or `tlc-spec-driven` for high error cost. Example: add a CLI flag with a compatibility contract.
+- **Complex** — use `wolven-wizard` to map unknowns. Example: choose a migration path with uncertain dependencies.
+- **Chaotic** — stabilize first, then reclassify. Example: restore service during an outage.
+- **Confused** — use `wolven-grilling` to clarify the ask. Example: two incompatible outcomes are requested.
+- For durable architecture tradeoffs, use `wolven-adr`; keep spec-local progress in root `.specs/STATE.md`.
+- **Só faz** bypasses workflow routing and its ceremony within the authorized scope.
+- Plan approval authorizes local per-slice commits. `git push` always requires separate Human confirmation.

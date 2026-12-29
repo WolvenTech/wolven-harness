@@ -48,10 +48,10 @@
 ## Handoff
 
 - **Feature**: `harness-06` / `.specs/features/harness-06/`
-- **Phase / Slice**: Design / Tasks (pre-implementation, awaiting cold review and Human approval)
-- **Completed**: none
-- **In-progress** (file:line): none
-- **Next step**: Run cold review on `design.md`, resolve findings, and present `spec.md` and `tasks.md` for Human approval.
-- **Blockers**: Open dispositions `U-pr134-adr-order` and `U-specs-qmd-indexing`; awaiting Human approval on `spec.md` and `tasks.md`.
-- **Uncommitted files**: `.specs/STATE.md`, `.specs/features/harness-06/spec.md`, `.specs/features/harness-06/design.md`, `.specs/features/harness-06/tasks.md`
-- **Branch**: current worktree branch
+- **Phase / Slice**: Execute / S1
+- **Completed**: Cold review and Human approval. Spec answers Q9 and Q10 record the two settled decisions.
+- **In-progress**: Execute preflight.
+- **Next step**: Pass the execute gate and implement S1.
+- **Blockers**: None.
+- **Uncommitted files**: Approval and disposition records.
+- **Branch**: `rafiti052/harness-06-tlc-driven`

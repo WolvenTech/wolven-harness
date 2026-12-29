@@ -1,0 +1,5 @@
+interface:
+  display_name: "Wolven Loop"
+  short_description: "Build and review an expressly requested change"
+policy:
+  allow_implicit_invocation: false

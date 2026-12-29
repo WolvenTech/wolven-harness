@@ -1,54 +1,13 @@
-import { existsSync } from 'node:fs';
 import { lstat, readdir, readFile, readlink } from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { pathExists } from '../path-exists.js';
 import { CONFIG_FILENAME, type Config, homeInsideRoot, readConfig } from '../setup/config.js';
 import { quietGeneratedFiles, RUNTIME_REGISTRY } from '../setup/runtimes.js';
+import { isKnownHarnessSkill, resolveTemplatesSkillsDir } from './legacy-skills.js';
 import { type SortedFiles, sortHarnessFiles } from './ownership.js';
 import type { DiscoveredInstall, HarnessLandscapeKind } from './types.js';
 
-const KNOWN_HARNESS_SKILLS = new Set([
-  'adr',
-  'code-ci',
-  'code-commit',
-  'code-execute',
-  'code-plan',
-  'code-pr',
-  'code-review',
-  'code-spec',
-  'create-prd',
-  'grilling',
-  'handoff',
-  'harness-doctor',
-  'harness-init',
-  'harness-remove',
-  'journey-map',
-  'pragmatic-guard',
-  'prototype',
-  'qmd',
-  'research',
-  'the-fool',
-  'the-jury',
-  'wayfinder',
-]);
-
-/** Resolves the shipped templates skill directory. */
-function resolveTemplatesSkillsDir(): string {
-  const here = path.dirname(fileURLToPath(import.meta.url));
-  return path.resolve(here, '..', '..', 'templates', '.agents', 'skills');
-}
-
-/** True when a skill directory name matches a known shipped harness skill. */
-export function isKnownHarnessSkill(name: string): boolean {
-  if (KNOWN_HARNESS_SKILLS.has(name)) return true;
-  try {
-    const templatesDir = resolveTemplatesSkillsDir();
-    return existsSync(path.join(templatesDir, name));
-  } catch {
-    return false;
-  }
-}
+export { isKnownHarnessSkill } from './legacy-skills.js';
 
 /** Extracts the name and description scalars from a SKILL.md frontmatter for identity comparison. */
 function skillIdentity(raw: string): { name?: string; description?: string } {
@@ -59,10 +18,12 @@ function skillIdentity(raw: string): { name?: string; description?: string } {
 
 /** True when a skill directory is this package's shipped copy, by frontmatter identity. */
 async function isShippedHarnessSkill(dir: string, name: string): Promise<boolean> {
-  if (!KNOWN_HARNESS_SKILLS.has(name)) return false;
+  if (!isKnownHarnessSkill(name)) return false;
   const candidate = await safeReadFile(path.join(dir, name, 'SKILL.md'));
+  if (!candidate) return false;
   const template = await safeReadFile(path.join(resolveTemplatesSkillsDir(), name, 'SKILL.md'));
-  if (!candidate || !template) return false;
+  // why: a retired skill ships no template, so its frozen-manifest name is the only identity left to match.
+  if (!template) return true;
   const candidateId = skillIdentity(candidate);
   const templateId = skillIdentity(template);
   return candidateId.name === templateId.name && candidateId.description === templateId.description;
@@ -221,14 +182,16 @@ async function inspectDirectory(
 
   const bootstrapSymlinks: string[] = [];
   const configuredHome = path.resolve(resolvedDir, config?.harnessHome ?? '.wolven-harness');
-  const initSource = path.join(configuredHome, '.agents', 'skills', 'harness-init');
   for (const row of RUNTIME_REGISTRY) {
     const skillsRel = row.quietInstall.skillsPath;
-    const initPath = path.join(resolvedDir, skillsRel, 'harness-init');
-    const initTarget = await safeReadlink(initPath);
-    // hazard: a project can have its own folder at this path, so only a link to the harness's copy counts.
-    if (initTarget !== undefined && path.resolve(path.dirname(initPath), initTarget) === initSource) {
-      bootstrapSymlinks.push(initPath);
+    for (const skill of ['harness-init', 'wolven-guide']) {
+      const skillPath = path.join(resolvedDir, skillsRel, skill);
+      const target = await safeReadlink(skillPath);
+      const source = path.join(configuredHome, '.agents', 'skills', skill);
+      // hazard: only a link to the harness copy proves ownership of the entry.
+      if (target !== undefined && path.resolve(path.dirname(skillPath), target) === source) {
+        bootstrapSymlinks.push(skillPath);
+      }
     }
     const skillsFull = path.join(resolvedDir, skillsRel);
     try {

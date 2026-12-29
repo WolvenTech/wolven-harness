@@ -263,12 +263,12 @@ test('doctor: a claude-and-codex install fails when a runtime entry or skill is 
   assert.match(missingEntry.stdout, /error \[doctor-entry\] Claude Code:.*CLAUDE\.md/);
 
   await writeFile(path.join(dir, 'CLAUDE.md'), '@AGENTS.md\n', 'utf8');
-  await rm(path.join(dir, '.agents', 'skills', 'harness-init', 'SKILL.md'));
+  await rm(path.join(dir, '.agents', 'skills', 'wolven-guide', 'SKILL.md'));
   const missingSkill = await run(['doctor'], options);
   assert.equal(missingSkill.code, 1, missingSkill.stdout);
-  assert.match(missingSkill.stdout, /error \[doctor-skills\] Claude Code:.*harness-init/);
-  assert.match(missingSkill.stdout, /error \[doctor-skills\] Codex:.*harness-init/);
-  assert.match(missingSkill.stdout, /warn \[doctor-drift-missing\].*harness-init\/SKILL\.md/);
+  assert.match(missingSkill.stdout, /error \[doctor-skills\] Claude Code:.*wolven-guide/);
+  assert.match(missingSkill.stdout, /error \[doctor-skills\] Codex:.*wolven-guide/);
+  assert.match(missingSkill.stdout, /warn \[doctor-drift-missing\].*wolven-guide\/SKILL\.md/);
 });
 
 test('proof-install-experience-doctor-gemini: a gemini-and-codex install passes until GEMINI.md is removed', async () => {

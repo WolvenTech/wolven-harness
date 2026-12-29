@@ -13,7 +13,7 @@ evidence supports. "No change" is a valid answer.
 Ask-only: it runs only on a direct ask, and nothing else invokes it.
 
 **Consult:** `qmd`. Use the [qmd skill](../qmd/SKILL.md) for search and retrieval mechanics only.
-**Input:** an explicit ask plus a concrete question, such as "should `code-plan`
+**Input:** an explicit ask plus a concrete question, such as "should `tlc-spec-lean`
 load its examples on demand?" or "why did the resume record drift?".
 **Output:** a consultation reply in the shape under [Answer](#5-answer). It
 writes no files.
@@ -135,7 +135,7 @@ the Human. In that scope:
 - Answering a question the repo already settles in an ADR, spec or skill:
   cite that file instead.
 - Researching a new pattern from primary sources: use `research`.
-- Deciding a durable choice: use `adr` once the consultation has informed it.
+- Deciding a durable choice: use `wolven-adr` once the consultation has informed it.
 
 ## Anti-patterns
 

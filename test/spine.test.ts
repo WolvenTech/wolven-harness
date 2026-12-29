@@ -295,13 +295,13 @@ test('step0-pending: fresh init warns, and a plain AGENTS.md mention does not cl
 
   const first = await run(['validate'], { cwd: dir });
   assert.equal(first.code, 0);
-  assert.match(first.stdout, /harness-init step 0 pending/);
+  assert.match(first.stdout, /wolven-guide step 0 pending/);
 
   await writeFile(path.join(dir, 'AGENTS.md'), '# Agents\n\nSee WOLVEN.md for the harness router.\n', 'utf8');
 
   const second = await run(['validate'], { cwd: dir });
   assert.equal(second.code, 0);
-  assert.match(second.stdout, /harness-init step 0 pending/);
+  assert.match(second.stdout, /wolven-guide step 0 pending/);
 });
 
 test('step0-pending: an AGENTS.md with the harness start marker clears it', async () => {
@@ -316,7 +316,7 @@ test('step0-pending: an AGENTS.md with the harness start marker clears it', asyn
   const result = await run(['validate'], { cwd: dir });
 
   assert.equal(result.code, 0);
-  assert.doesNotMatch(result.stdout, /harness-init step 0 pending/);
+  assert.doesNotMatch(result.stdout, /wolven-guide step 0 pending/);
 });
 
 test('step0-pending: a dangling WOLVEN.md symlink is absent, so there is no warning', async () => {
@@ -326,7 +326,7 @@ test('step0-pending: a dangling WOLVEN.md symlink is absent, so there is no warn
   const result = await run(['validate'], { cwd: dir });
 
   assert.equal(result.code, 0);
-  assert.doesNotMatch(result.stdout + result.stderr, /harness-init step 0 pending/);
+  assert.doesNotMatch(result.stdout + result.stderr, /wolven-guide step 0 pending/);
 });
 
 test('step0-pending: a dangling AGENTS.md symlink is absent, so the warning stays', async () => {
@@ -341,7 +341,7 @@ test('step0-pending: a dangling AGENTS.md symlink is absent, so the warning stay
   const result = await run(['validate'], { cwd: dir });
 
   assert.equal(result.code, 0);
-  assert.match(result.stdout, /harness-init step 0 pending/);
+  assert.match(result.stdout, /wolven-guide step 0 pending/);
 });
 
 test('step0-pending: no WOLVEN.md means no warning', async () => {
@@ -355,5 +355,5 @@ test('step0-pending: no WOLVEN.md means no warning', async () => {
   const result = await run(['validate'], { cwd: dir });
 
   assert.equal(result.code, 0);
-  assert.doesNotMatch(result.stdout, /harness-init step 0 pending/);
+  assert.doesNotMatch(result.stdout, /wolven-guide step 0 pending/);
 });

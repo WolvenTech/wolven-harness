@@ -15,13 +15,13 @@ The session skill list is the list of skills the runtime provided for this sessi
 
 ### 1. Grill the problem
 
-When the session skill list includes `grilling`, run `grilling` on the problem before drafting, with no cap on the number of questions. Start the tree from who hurts, what the pain is, why now, and what evidence backs it, and keep going until there is one problem: one set of users and one pain.
+When the session skill list includes `wolven-grilling`, run `wolven-grilling` on the problem before drafting, with no cap on the number of questions. Start the tree from who hurts, what the pain is, why now, and what evidence backs it, and keep going until there is one problem: one set of users and one pain.
 
 If the grilling surfaces a second problem, split it into its own PRD or park it under Open questions — do not fold two problems into one draft.
 
 Stop grilling only when you can state the problem in one sentence and the Human confirms it. Anything still unanswered goes under Open questions rather than being invented.
 
-When `grilling` is absent from the session skill list, draft from the ask with the term check and the template. The PRD file and the reply include `grilling did not run`. Do not interview in place of grilling. Do not name an install command for `grilling`.
+When `wolven-grilling` is absent from the session skill list, draft from the ask with the term check and the template. The PRD file and the reply include `wolven-grilling did not run`. Do not interview in place of grilling. Do not name an install command for `wolven-grilling`.
 
 ### 2. Term challenge
 
@@ -37,11 +37,11 @@ Before asking for approval of the first draft or a material revision, read and u
 
 Revise the draft in place until the Human approves it, then change `status` from `draft` to `stable`. Only the Human's explicit word moves the status — a quiet absence of objection is not approval.
 
-The approved PRD becomes `code-spec`'s input. Approval locks the requirements; it does not authorize writing code. At pre-merge closure, `code-pr` moves the whole PRD folder to `docs/prds/archived/<slug>/` with `status: deprecated`; that move is not this skill's job.
+The approved PRD becomes input to the routed Lean or Driven skill. Approval locks the requirements; it does not authorize writing code. At pre-merge closure, `wolven-pr` moves the whole PRD folder to `docs/prds/archived/<slug>/` with `status: deprecated`; that move is not this skill's job.
 
 ### 5. ADR offer
 
-If the PRD settles a decision that should outlive this one change — a durable choice about architecture, a dependency, or a convention — and the session skill list includes `adr`, offer to record it with the `adr` skill. When `adr` is absent from the session skill list, write no decision record and name `adr` in the reply. The PRD itself states requirements; it is not the decision record.
+If the PRD settles a decision that should outlive this one change — a durable choice about architecture, a dependency, or a convention — and the session skill list includes `wolven-adr`, offer to record it with the `wolven-adr` skill. When `wolven-adr` is absent from the session skill list, write no decision record and name `wolven-adr` in the reply. The PRD itself states requirements; it is not the decision record.
 
 ### 6. Prototype offer
 
@@ -52,12 +52,12 @@ If the PRD changes a user interface or a front-end design — what a screen, pag
 - Scoring or classifying how complicated the problem is before drafting.
 - A field naming who or what carries out the resulting work.
 - Handing the PRD to an external tracker, or writing steps shaped like its cards.
-- Implementation detail — how the code will be built belongs in `code-spec`, not here.
+- Implementation detail — how the code will be built belongs in the routed spec workflow, not here.
 - Emitting the stories or their acceptance as separate files instead of PRD sections.
 
 ## Anti-patterns
 
-- Drafting before the problem statement is confirmed while `grilling` is on the session skill list, or before a surfaced second problem is split out.
+- Drafting before the problem statement is confirmed while `wolven-grilling` is on the session skill list, or before a surfaced second problem is split out.
 - Reusing a borrowed term without checking it against local docs first.
 - Setting `status: stable` without the Human's explicit approval.
 - Treating an approved PRD as permission to start writing code.

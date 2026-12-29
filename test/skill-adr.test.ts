@@ -3,65 +3,67 @@ import { test } from 'node:test';
 import { makeRepo, run } from './helpers/fixture.js';
 import { assertSkillBasics, readSkill, renderInto } from './helpers/skill-contract.js';
 
-test('skill-adr: passes the shared skill contract checks, including the harness:validate mention', async () => {
-  await assertSkillBasics('adr', { requireHarnessValidate: true });
+test('skill-wolven-adr: passes the shared skill contract checks, including the validate command', async () => {
+  await assertSkillBasics('wolven-adr');
+  assert.match((await readSkill('wolven-adr')).body, /`wolven-harness validate`/);
 });
 
-test('skill-adr: describes create, promote, and supersede, each followed by validate', async () => {
-  const skill = await readSkill('adr');
-
-  assert.match(skill.body, /## Create/);
-  assert.match(skill.body, /## Promote/);
-  assert.match(skill.body, /## Supersede/);
-
-  const sections = skill.body.split(/^## /m).slice(1);
-  for (const name of ['Create', 'Promote', 'Supersede']) {
-    const section = sections.find((s) => s.startsWith(name));
-    assert.ok(section, `missing "## ${name}" section`);
-    assert.match(section!, /harness:validate/, `"## ${name}" section must run harness:validate`);
-  }
+test('skill-wolven-adr: checks existing decisions before creating, promoting, or superseding and validates after', async () => {
+  const { body } = await readSkill('wolven-adr');
+  assert.match(
+    body,
+    /Search existing decisions[\s\S]*Allocate the next free number[\s\S]*Promote only after[\s\S]*When superseding an ADR[\s\S]*Run `wolven-harness validate`/,
+  );
+  assert.match(body, /Check for duplicate or superseded decisions/);
 });
 
-test('skill-adr: creates the next free numbered file as draft from the template', async () => {
-  const skill = await readSkill('adr');
+test('skill-wolven-adr: uses the local ADR format and falls back to the harness template', async () => {
+  const skill = await readSkill('wolven-adr');
 
   assert.match(skill.body, /next free/i);
   assert.match(skill.body, /adr-NNN-<slug>\.md/);
-  assert.match(skill.body, /status: draft/);
+  assert.match(skill.body, /Preserve the folder and format/);
+  assert.match(skill.body, /agent-initiated proposal as `draft`/);
+  assert.match(await skill.read('references/adr-template.md'), /status: draft/);
 });
 
-test('skill-adr: promotes to stable only once the confirmation step approves it', async () => {
-  const skill = await readSkill('adr');
+test('skill-wolven-adr: promotes to stable only once the confirmation step approves it', async () => {
+  const skill = await readSkill('wolven-adr');
 
-  const promoteSection = skill.body.split(/^## Promote/m)[1]?.split(/^## /m)[0] ?? '';
-  assert.match(promoteSection, /human confirms/i);
-  assert.match(promoteSection, /stable/);
+  assert.match(skill.body, /Promote only after the Human confirms/);
+  assert.match(skill.body, /Human-confirmed tradeoff as in force \(`stable`/);
+  assert.match(skill.body, /Cite only in-force decisions/);
 });
 
-test('skill-adr: supersedes by deprecating the old ADR, setting superseded_by, and repointing its claims', async () => {
-  const skill = await readSkill('adr');
+test('skill-wolven-adr: supersedes by deprecating the old ADR, setting superseded_by, and repointing its claims', async () => {
+  const skill = await readSkill('wolven-adr');
 
-  const supersedeSection = skill.body.split(/^## Supersede/m)[1]?.split(/^## /m)[0] ?? '';
+  const supersedeSection = skill.body.split(/^4\. /m)[1]?.split(/^5\. /m)[0] ?? '';
   assert.match(supersedeSection, /deprecated/);
   assert.match(supersedeSection, /superseded_by/);
   assert.match(supersedeSection, /[Rr]epoint/);
 });
 
-test('skill-adr: renderInto writes a new ADR from the template that passes validate', async () => {
-  const cwd = await renderInto({}, '.agents/skills/adr/references/adr-template.md', 'docs/adrs/adr-001-use-x.md', {
-    title: 'Use X',
-    description: 'records the decision to use X',
-    context: 'A choice needed a durable record.',
-    decision: 'We use X.',
-    consequences: 'Future work builds on X.',
-  });
+test('skill-wolven-adr: renderInto writes a new ADR from the template that passes validate', async () => {
+  const cwd = await renderInto(
+    {},
+    '.agents/skills/wolven-adr/references/adr-template.md',
+    'docs/adrs/adr-001-use-x.md',
+    {
+      title: 'Use X',
+      description: 'records the decision to use X',
+      context: 'A choice needed a durable record.',
+      decision: 'We use X.',
+      consequences: 'Future work builds on X.',
+    },
+  );
 
   const result = await run(['validate'], { cwd });
 
   assert.equal(result.code, 0, result.stdout + result.stderr);
 });
 
-test('skill-adr: a supersession fixture (old deprecated, new stable, claim repointed) passes validate', async () => {
+test('skill-wolven-adr: a supersession fixture (old deprecated, new stable, claim repointed) passes validate', async () => {
   const cwd = await makeRepo(
     {
       'docs/adrs/adr-001-old-decision.md': [

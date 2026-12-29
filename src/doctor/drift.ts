@@ -10,7 +10,7 @@ import { type SkillSet, skillFolders } from '../setup/skill-sets.js';
 import type { DoctorContext } from './index.js';
 import type { DoctorFinding } from './report.js';
 
-/** The router file `harness-init` folds into `AGENTS.md` and then deletes. */
+/** The router file `wolven-guide` folds into `AGENTS.md` and then deletes. */
 const WOLVEN_MD = 'WOLVEN.md';
 
 /** The template `setup` renders with `applySetMarkers` rather than copying. */
@@ -100,7 +100,7 @@ export async function runDriftChecks(
     const bytes = await readBytes(path.join(baseDir, ...installed.split('/')));
     const templateText = await readText(path.join(ctx.templatesDir, ...source.split('/')));
 
-    // why: setup renders WOLVEN.md's skills table and harness-init deletes it
+    // why: setup renders WOLVEN.md's skills table and wolven-guide deletes it
     // after the fold, so neither its absence nor its bytes say anything.
     if (installed === WOLVEN_MD) continue;
 
