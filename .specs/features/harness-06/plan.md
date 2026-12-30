@@ -3,7 +3,7 @@
 **Approved**: 2026-12-29 - user: "Sim — aprovo explicitamente spec.md + tasks.md (#139) e plan.md (#140, com essas 2 decisões aplicadas) para as 3 sessões já iniciarem a implementação agora"
 **Settled mid-build:** none
 **Review:** sent at b22dda2
-**Fix pass:** pending
+**Fix pass:** done - excluded deprecated ADRs from the qmd index and narrowed the claim scan to skip .qmd/ and .specs/
 **Break the plan:** round 1 - critical: 5 - (1) extract full `tlc-spec-lean/` & `tlc-spec-driven/` skill dirs + atomic swap (`src/setup/tlc.ts`), (2) `isShippedHarnessSkill()` frozen fallback when retired templates are deleted (`src/uninstall/discover.ts`), (3) `--runtime antigravity` dispatch in `secret-path-guard.mjs` + existing hook-config merge & `.codex/config.toml` `[features] hooks = true` (`src/setup/runtimes.ts`), (4) refuse unpaired/duplicate `AGENTS.md` markers without truncating user text, (5) added `render-wolven.ts`/`apply.ts`/`options.ts`/`index.ts`/`spine.ts`/`drift.ts` to `Changes underneath`
 
 ## Problem
