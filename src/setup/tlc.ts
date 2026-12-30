@@ -56,13 +56,28 @@ async function checkPython3(execFileImpl: ExecFile): Promise<string | undefined>
   return undefined;
 }
 
-/** Replaces a directory with `src` atomically, restoring the previous contents on failure. */
+/**
+ * Moves `src` to `dest`, falling back to a copy when they sit on different
+ * filesystems. why: extraction stages in the OS temp dir, which on Linux can
+ * be a separate tmpfs, so a plain rename throws EXDEV.
+ */
+async function moveReplace(src: string, dest: string): Promise<void> {
+  try {
+    await fs.rename(src, dest);
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code !== 'EXDEV') throw err;
+    await fs.cp(src, dest, { recursive: true });
+    await fs.rm(src, { recursive: true, force: true });
+  }
+}
+
+/** Replaces a directory with `src`, restoring the previous contents on failure. */
 async function swapDir(src: string, dest: string): Promise<void> {
   const backup = `${dest}.wolven-backup`;
   const hadDest = await pathExists(dest);
   if (hadDest) await fs.rename(dest, backup);
   try {
-    await fs.rename(src, dest);
+    await moveReplace(src, dest);
   } catch (err) {
     if (hadDest) await fs.rename(backup, dest).catch(() => undefined);
     throw err;
@@ -70,13 +85,13 @@ async function swapDir(src: string, dest: string): Promise<void> {
   if (hadDest) await fs.rm(backup, { recursive: true, force: true });
 }
 
-/** Replaces a single file with `src` atomically. */
+/** Replaces a single file with `src`. */
 async function swapFile(src: string, dest: string): Promise<void> {
   const backup = `${dest}.wolven-backup`;
   const hadDest = await pathExists(dest);
   if (hadDest) await fs.rename(dest, backup);
   try {
-    await fs.rename(src, dest);
+    await moveReplace(src, dest);
   } catch (err) {
     if (hadDest) await fs.rename(backup, dest).catch(() => undefined);
     throw err;
