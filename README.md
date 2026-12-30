@@ -33,17 +33,18 @@ Then run setup from the top level of a Git repository, or from any folder near y
 wolven-harness setup
 ```
 
-At your repo root, setup does a quiet install: the harness lives in `.wolven-harness/`, with `.wolven-harness.json` and a few untracked symlinks to wire up the harness. Your git sees only what you pick. 
+At your repo root, setup does a quiet install: the harness lives in `.wolven-harness/`, with `.wolven-harness.json` and a few untracked symlinks to wire up the harness. Your git sees only what you pick. Setup presents one summary — including the exact short marked block it will write into your root `AGENTS.md` — and asks for a single ok, then wires the four primary runtimes and fetches the TLC spec skills. 
 
-Next, open your coding agent in that folder and ask it to run the `harness-init` skill. A skill is a set of instructions your agent follows when you ask for it by name. To have git track the whole harness, see [Files and validation](https://wolventech.github.io/wolven-harness/layout).
+Next, open your coding agent in that folder and ask it to run the `wolven-guide` skill for updates, diagnostics, removal, skill selection, and ADR audits. A skill is a set of instructions your agent follows when you ask for it by name. To have git track the whole harness, see [Files and validation](https://wolventech.github.io/wolven-harness/layout).
 
 Running `npx @wolven-tech/harness setup` works without a global install, but setup then recommends the global install so you can use other commands like `doctor` and `validate`.
 
 ## Setup
 
-`setup` generates the harness scaffold, with skills, rules and hooks. It never creates or edits your `AGENTS.md`, and it never commits to your repo. It also:
+`setup` generates the harness scaffold, with skills, rules and hooks, in two phases after a single ok. It writes or updates one marked block in your `AGENTS.md` and preserves everything outside it, and it never commits to your repo. It also:
 
-- in a full install, connects each coding agent you select (the CLI calls them runtimes) to the skills, and to the rules where that agent reads them directly; a quiet install copies the skills and rules into `.wolven-harness/` and connects only a `harness-init` link for each agent, and the `harness-init` skill connects the rest;
+- wires the four primary runtimes (Claude Code, Cursor, Codex, Antigravity) to the skills, rules and the `secret-path-guard` hook; a quiet install copies the skills and rules into `.wolven-harness/` and connects a `wolven-guide` link for each agent;
+- fetches `tlc-spec-lean` and `tlc-spec-driven` from their upstream, and checks for `qmd` on `PATH` (running `qmd update` when present); Phase 2 failures warn without corrupting the install, and `--offline` skips it;
 - in a full install, adds missing `harness:validate`, `harness:comments` and `harness:score` scripts to an existing `package.json`, and writes a starter `.harness-score.json`;
 - a quiet install adds neither and keeps its score config in `.wolven-harness/`;
 - rewrites `.wolven-harness.json` on every run, with your setup choices and `packageVersion`.
@@ -52,35 +53,29 @@ In an interactive terminal, `setup` asks for your Git host, runtimes, and option
 
 | Set | Installed | Skills |
 | --- | --- | --- |
-| `core` | Always | `harness-init`, `adr`, `grilling`, `pragmatic-guard`, `qmd`, `research`, `code-spec`, `code-plan`, `code-execute`, `harness-doctor`, `harness-remove` |
-| `ship` | Default (`--skills ship`) | `code-commit`, `code-pr`, `code-review`, `code-ci`, `orchestrate`, `code-loop` |
-| `discovery` | Optional (`--skills discovery`) | `create-prd`, `prototype`, `journey-map`, `wayfinder`, `handoff`, `the-fool`, `the-jury` |
+| `core` | Always | `wolven-guide`, `wolven-grilling`, `wolven-pr`, `wolven-review`, `wolven-adr`, `wolven-wizard`, `wolven-swarm`, `qmd`, `pragmatic-guard`, `prototype`, `the-fool`, `the-jury`, `handoff` |
+| `ship` | Default (`--skills ship`) | `wolven-loop` |
+| `discovery` | Optional (`--skills discovery`) | `create-prd`, `journey-map`, `research` |
 
 Use `--skills ship,discovery` to pick sets, or `--skills none` for core only. Re-runs never remove an installed set.
 
-## Harness Init
+## Development workflow
 
-Ask your agent to run `harness-init`. It first asks how much setup you want right now. 
-
-`Quick setup` connects the harness to your coding agents, then hands back; [`lean-path.md`](https://github.com/WolvenTech/wolven-harness/blob/main/templates/.agents/skills/harness-init/references/lean-path.md) lists what it leaves for later. 
-
-`Guided setup` walks through every step one at a time, and you run or skip each. Either way, the run ends by asking what to work on next. See [Installation](https://wolventech.github.io/wolven-harness/install). Then:
+For a small change, ask for `tlc-spec-lean` (or `tlc-spec-driven` when a mistake is expensive). For a one-file change, ask for `wolven-pr` directly. Approving a plan authorizes local per-slice commits; `git push` still needs a separate confirmation.
 
 | Step | Skill | What it does |
 | --- | --- | --- |
-| 1. Specify | `code-spec` | Agree on the change and how to verify it. |
-| 2. Plan | `code-plan` | Approve the implementation steps. |
-| 3. Execute | `code-execute` | Make the change and run the checks (go straight here for a one-file change). |
-| 4. Commit | `code-commit` | Commit the result when you are ready (manual by default). |
-| Ship (only when you ask) | `code-pr`, `code-review`, `code-ci` | Open or update a PR, review it, or resolve CI checks; none ever merges. |
-| Full loop (only when you ask) | `code-loop` | Approve a PRD and run size to carry a new ask through build and independent review to a merge-ready report. |
-| Discovery | `create-prd`, `prototype`, `journey-map`, `wayfinder`, `handoff`, `the-fool`, `the-jury` | Explore problems and decisions (`wolven-harness setup --skills discovery`; `handoff` runs only when you ask). |
+| Specify and build | `tlc-spec-lean` / `tlc-spec-driven` | Freeze what must be true, then build the change in vertical slices with a gate and a commit each. |
+| Commit and open a PR (only when you ask) | `wolven-pr` | Commit in-scope work, push the branch with your confirmation, and open or amend a pull request; never merges. |
+| Review (only when you ask) | `wolven-review` | Review an open PR against the refs it cites; never merges. |
+| Full loop (only when you ask) | `wolven-loop` | Carry a new ask through the harness flow and review until it is ready, stopping at `TRIED / NEED`. |
+| Discovery | `create-prd`, `journey-map`, `research` | Explore problems and decisions (`wolven-harness setup --skills discovery`). |
 
 Every skill is listed on the [skills page](https://wolventech.github.io/wolven-harness/skills).
 
 ## Install QMD
 
-`harness-init` connects the harness, but it does not build the search index your agent uses. Install QMD, the local tool that searches your repo's docs, and build the index:
+`setup` checks for QMD, the local tool that searches your repo's docs. When it is present, `setup` runs `qmd update`; when it is absent, setup prints the one-line install command:
 
 ```sh
 npm install -g @tobilu/qmd
@@ -94,7 +89,7 @@ Then run the check:
 wolven-harness doctor
 ```
 
-It lists what needs attention and exits 1 when an error remains. Run before these steps, it reports errors you can expect, so wait until they are done. If something is still wrong, ask your agent to run the `harness-doctor` skill, which explains each finding and repairs it with your approval. See [Search](https://wolventech.github.io/wolven-harness/search).
+It lists what needs attention and exits 1 when an error remains. Run before these steps, it reports errors you can expect, so wait until they are done. If something is still wrong, ask your agent to run the `wolven-guide` skill, which explains each finding and repairs it with your approval. See [Search](https://wolventech.github.io/wolven-harness/search).
 
 ## Remove the harness
 

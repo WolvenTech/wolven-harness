@@ -376,8 +376,6 @@ test('pm-commands: the warnings default to the recorded manager', async () => {
 });
 
 const TEMPLATES_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'templates');
-const VALIDATE_WIRING = '.agents/skills/harness-init/references/validate-wiring.md';
-
 test('pm-templates: no template command hard-codes a package manager', async () => {
   const offenders: string[] = [];
 
@@ -385,31 +383,9 @@ test('pm-templates: no template command hard-codes a package manager', async () 
     const lines = (await readFile(path.join(TEMPLATES_ROOT, rel), 'utf8')).split('\n');
     for (const [index, line] of lines.entries()) {
       if (!line.includes('pnpm ')) continue;
-      // why: the CI wiring reference is the one place each manager's own commands belong.
-      if (rel === VALIDATE_WIRING && line.trimStart().startsWith('|')) continue;
       offenders.push(`${rel}:${index + 1}: ${line.trim()}`);
     }
   }
 
   assert.deepEqual(offenders, []);
-});
-
-test('pm-templates: the CI wiring reference has a branch for every package manager', async () => {
-  const wiring = await readFile(path.join(TEMPLATES_ROOT, VALIDATE_WIRING), 'utf8');
-
-  assert.match(wiring, /recorded `packageManager`/);
-  for (const manager of ['npm', 'yarn', 'pnpm', 'none']) {
-    assert.match(wiring, new RegExp(`\\| \`${manager}\` \\|`), `${manager} has a branch`);
-  }
-  assert.match(wiring, /`npm ci`/);
-  assert.match(wiring, /`npm run harness:validate`/);
-  assert.match(wiring, /`yarn install --frozen-lockfile`/);
-  assert.match(wiring, /`yarn harness:validate`/);
-  assert.match(wiring, /`pnpm\/action-setup`/);
-  assert.match(wiring, /`pnpm install --frozen-lockfile`/);
-  assert.match(wiring, /`pnpm harness:validate`/);
-  assert.match(wiring, /no install step/);
-  assert.match(wiring, /globally installed `wolven-harness validate`/);
-  assert.match(wiring, /`corepack enable`/);
-  assert.match(wiring, /`actions\/setup-node`/);
 });

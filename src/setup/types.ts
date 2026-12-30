@@ -48,7 +48,7 @@ export type Runtime =
   | 'kiro'
   | 'antigravity';
 
-/** `root` scaffolds the harness at a git top-level; `outside` writes only what `harness-init` needs. */
+/** `root` scaffolds the harness at a git top-level; `outside` writes only what `wolven-guide` needs. */
 export type SetupMode = 'root' | 'outside';
 
 export interface Options {
@@ -60,6 +60,8 @@ export interface Options {
   keptSets: SkillSet[];
   /** Which write set this run uses, decided by whether the folder is a git top-level. */
   mode: SetupMode;
+  /** When true, `setup` skips the Phase 2 network steps (TLC fetch and `qmd update`). */
+  offline: boolean;
 }
 
 export interface Context {

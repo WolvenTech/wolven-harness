@@ -75,7 +75,7 @@ test('proof-uninstall-shared-home-clean: an untouched install is removed whole a
     const home = path.join(root, '.wolven-harness');
     await writeFile(
       path.join(home, 'wiring.json'),
-      JSON.stringify({ entries: [{ path: '.claude/skills/harness-init', outcome: 'linked' }] }),
+      JSON.stringify({ entries: [{ path: '.claude/skills/wolven-guide', outcome: 'linked' }] }),
     );
     await appendFile(path.join(home, '.qmd/index.yml'), 'models:\n  embed: some-model\n');
     await writeFile(path.join(home, '.qmd/index.sqlite'), 'db');
@@ -143,7 +143,7 @@ test('proof-uninstall-shared-home-linked: project rules and hooks in a harness h
 });
 
 test('proof-uninstall-shared-home-wiring: a record is removed only when a link it names leads to harness content', async () => {
-  const entry = { path: '.claude/skills/harness-init', outcome: 'linked' };
+  const entry = { path: '.claude/skills/wolven-guide', outcome: 'linked' };
   const cases: Array<[unknown, boolean]> = [
     [{ entries: [entry, { path: 'CLAUDE.md', outcome: 'unwired' }] }, false],
     [{ entries: [{ path: 'src/worker.ts', outcome: 'linked' }] }, true],

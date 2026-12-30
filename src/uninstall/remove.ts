@@ -1,6 +1,7 @@
 import { lstat, readdir, rm, rmdir } from 'node:fs/promises';
 import path from 'node:path';
 import { pathExists } from '../path-exists.js';
+import { RUNTIME_REGISTRY } from '../setup/runtimes.js';
 import type { Io } from '../setup/types.js';
 import { sortHarnessFiles } from './ownership.js';
 import type { DiscoveredInstall } from './types.js';
@@ -138,6 +139,23 @@ async function cleanupEmptyParents(
   }
 }
 
+/** Rechecks per-runtime standalone paths against their canonical shipped skill paths. */
+async function recheckStandalone(install: DiscoveredInstall) {
+  const dirs = new Set(RUNTIME_REGISTRY.map((row) => path.join(install.root, row.skills.path)));
+  const owned: string[] = [];
+  const kept: string[] = [];
+  for (const dir of dirs) {
+    const rels = install.checkedFiles
+      .filter((file) => file.startsWith(dir + path.sep))
+      .map((file) => path.relative(dir, file).split(path.sep).join('/'));
+    if (rels.length === 0) continue;
+    const current = await sortHarnessFiles(dir, install.root, rels, '.agents/skills/');
+    owned.push(...current.owned);
+    kept.push(...current.kept);
+  }
+  return { owned, kept };
+}
+
 /**
  * Deterministically removes all harness-owned files and symlinks for an install,
  * strictly preserving docs directories and leaving shared files intact.
@@ -154,7 +172,10 @@ export async function removeHarnessInstall(
   // was edited or replaced meanwhile must be judged by what it holds now.
   const checked = new Set(install.checkedFiles ?? []);
   const rels = [...checked].map((file) => path.relative(install.harnessHome, file).split(path.sep).join('/'));
-  const now = await sortHarnessFiles(install.harnessHome, install.root, rels);
+  const now =
+    install.kind === 'standalone'
+      ? await recheckStandalone(install)
+      : await sortHarnessFiles(install.harnessHome, install.root, rels);
   const stillOwned = new Set(now.owned);
 
   for (const artifact of artifacts) {

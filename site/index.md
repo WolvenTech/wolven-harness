@@ -36,13 +36,13 @@ For all commands, flags, configuration, and exit behavior, see the [CLI referenc
 
 ## Harness Init
 
-Ask your coding agent to run `harness-init`. It proposes how to connect the harness files to your repo’s existing instructions in `AGENTS.md`.
+Ask your coding agent to run `wolven-guide`. It proposes how to connect the harness files to your repo’s existing instructions in `AGENTS.md`.
 
 Follow the instructions and review the proposed diff before approving each write. [Installation](./install) explains the steps.
 
 ## Install QMD
 
-`harness-init` connects the harness, but it does not build the search index your agent uses. Install QMD, the local tool that searches your repo's docs, and build the index:
+`wolven-guide` connects the harness, but it does not build the search index your agent uses. Install QMD, the local tool that searches your repo's docs, and build the index:
 
 ```sh
 npm install -g @tobilu/qmd
@@ -50,10 +50,10 @@ qmd update
 qmd embed
 ```
 
-Then run `wolven-harness doctor`. It lists what needs attention, with a code for each finding, and exits 1 when an error remains. Run before these steps, it reports errors you can expect, so wait until they are done. If something is still wrong, ask your agent to run the `harness-doctor` skill, which explains each finding and guides repairs one approved change at a time. See [Search](./search).
+Then run `wolven-harness doctor`. It lists what needs attention, with a code for each finding, and exits 1 when an error remains. Run before these steps, it reports errors you can expect, so wait until they are done. If something is still wrong, ask your agent to run the `wolven-guide` skill, which explains each finding and guides repairs one approved change at a time. See [Search](./search).
 
 ## Try it
 
 Try a small change with the [Development workflow](./cycle) example.
 
-`setup`, `skills`, `doctor`, `validate`, `comments`, and `uninstall` are terminal commands. `harness-init`, `harness-doctor`, `code-spec`, `code-plan`, and `code-execute` are skills you ask the agent to run.
+`setup`, `skills`, `doctor`, `validate`, `comments`, and `uninstall` are terminal commands. `wolven-guide`, `tlc-spec-lean`, and `tlc-spec-driven` are skills you ask the agent to run.

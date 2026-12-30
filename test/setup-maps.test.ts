@@ -54,7 +54,8 @@ test('proof-wayfinder-setup-absent: ship and none create no maps pieces', async 
     assert.ok(!qmd.includes('maps'), skills);
     assert.ok(qmd.includes('  deferrals:\n    path: ./docs/deferrals\n    pattern: "!(archived)/**/*.md"\n'), skills);
     const wolven = await readFile(path.join(dir, 'WOLVEN.md'), 'utf8');
-    assert.ok(!wolven.includes('docs/maps'), skills);
+    // why: wolven-wizard (core) names docs/maps in its description, so only the maps table row is gated by discovery.
+    assert.ok(!wolven.includes(ROW), skills);
     for (const [rel, text] of await snapshot(dir)) {
       assert.doesNotMatch(text, /set:(discovery|ship)\b/, rel);
     }

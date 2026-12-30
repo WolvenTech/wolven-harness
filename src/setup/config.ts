@@ -20,7 +20,7 @@ export type PackageManager = 'npm' | 'yarn' | 'pnpm' | 'none';
 /** Whether the harness home is the open folder (`home`) or one it reaches from above (`linked`). */
 export type HarnessLayout = 'home' | 'linked';
 
-/** The subject shape `code-commit` and `code-pr` apply to `codeRepo` work. */
+/** The subject shape `wolven-pr` apply to `codeRepo` work. */
 export type CommitConvention = { style: 'conventional' } | { style: 'pattern'; pattern: string; example: string };
 
 /**

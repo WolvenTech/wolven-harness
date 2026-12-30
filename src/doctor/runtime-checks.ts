@@ -53,7 +53,7 @@ async function quietClaudeFindings(ctx: DoctorContext, rules: Rule[]): Promise<D
         level: 'error',
         code,
         message: `${row.name}: ${file} isn't connected to ${path.relative(ctx.root, target)}`,
-        fix: `ask your agent to run the harness-init skill to reconnect ${file}`,
+        fix: `ask your agent to run the wolven-guide skill to reconnect ${file}`,
       });
     }
   };
@@ -63,7 +63,7 @@ async function quietClaudeFindings(ctx: DoctorContext, rules: Rule[]): Promise<D
       level: 'error',
       code: 'doctor-rules',
       message: `${row.name}: no standing rules were found in ${home}`,
-      fix: 'ask your agent to run the harness-init skill to install the standing rules',
+      fix: 'ask your agent to run the wolven-guide skill to install the standing rules',
     });
   }
   for (const rule of rules)
@@ -107,7 +107,7 @@ async function quietRuntimeFindings(
     file: string,
     code: DoctorCode,
     problem: () => Promise<string | undefined>,
-    fix: string = wiring.manualStep ?? 'ask your agent to run the harness-init skill',
+    fix: string = wiring.manualStep ?? 'ask your agent to run the wolven-guide skill',
   ) => {
     // invariant: runtimes that share a path report it once, under the first runtime that reaches it.
     if (seen.has(`${code}:${file}`)) return;
@@ -153,7 +153,7 @@ async function quietRuntimeFindings(
       findings.push({
         level: 'warn',
         code: 'doctor-entry',
-        message: `${row.name} reads only your AGENTS.md, so it won't load the harness on its own. Next: ask your agent to run the harness-init skill and add the harness lines to AGENTS.md, or ask ${row.name} to read ${home}/AGENTS.md.`,
+        message: `${row.name} reads only your AGENTS.md, so it won't load the harness on its own. Next: ask your agent to run the wolven-guide skill and add the harness lines to AGENTS.md, or ask ${row.name} to read ${home}/AGENTS.md.`,
       });
     }
     return findings;
@@ -192,7 +192,7 @@ async function quietRuntimeFindings(
           level: 'error',
           code: 'doctor-rules-stale',
           message: `${row.name}: ${file} differs from the current harness source`,
-          fix: `review ${file}, then delete it and ask your agent to run the harness-init skill to recreate it`,
+          fix: `review ${file}, then delete it and ask your agent to run the wolven-guide skill to recreate it`,
         });
     }
   }
@@ -217,7 +217,7 @@ async function quietRuntimeFindings(
               level: 'error',
               code: 'doctor-rules-stale',
               message: `${row.name}: ${file} has no current source rule`,
-              fix: `ask your agent to run the harness-doctor skill to review ${file}`,
+              fix: `ask your agent to run the wolven-guide skill to review ${file}`,
             }
           : {
               level: 'warn',
@@ -243,10 +243,10 @@ const HARNESS_START = '<!-- wolven-harness:start -->';
 const RULES_START = '<!-- wolven-harness:rules:start -->';
 const RULES_END = '<!-- wolven-harness:rules:end -->';
 
-const ENTRY_FIX = 'ask your agent to run the harness-init skill to write the harness section';
+const ENTRY_FIX = 'ask your agent to run the wolven-guide skill to write the harness section';
 const RULES_FIX = 're-run "wolven-harness setup" to recreate the rules wiring';
-const INLINE_FIX = 'ask your agent to run the harness-init skill to write the inline rules block';
-const RULES_INSTALL_FIX = 'ask your agent to run the harness-init skill to install the standing rules';
+const INLINE_FIX = 'ask your agent to run the wolven-guide skill to write the inline rules block';
+const RULES_INSTALL_FIX = 'ask your agent to run the wolven-guide skill to install the standing rules';
 const SKILLS_FIX = 're-run "wolven-harness setup" to recreate the skills path';
 
 /** One installed standing rule, read from `<harnessHome>/.agents/rules/<base>.md`. */
@@ -312,7 +312,7 @@ function normalizeRuleText(text: string): string {
   return text.replace(/\s+/g, ' ').trim();
 }
 
-/** The inline body harness-init writes, with its title promoted and nested headings demoted. */
+/** The inline body wolven-guide writes, with its title promoted and nested headings demoted. */
 function inlineRuleBody(body: string): string {
   let titleWritten = false;
   return body.replace(/^(#{1,6})([ \t]+.*)$/gm, (_heading, hashes: string, rest: string) => {
@@ -397,7 +397,7 @@ async function stalePerRuleFindings(
     level: 'error',
     code: 'doctor-rules-stale',
     message: `${row.name}: ${file} differs from a current rule or has no source rule`,
-    fix: `ask your agent to run the harness-doctor skill to refresh ${file}`,
+    fix: `ask your agent to run the wolven-guide skill to refresh ${file}`,
   }));
 }
 
@@ -407,7 +407,7 @@ function staleInlineFinding(readers: string, reason: string): DoctorFinding {
     level: 'error',
     code: 'doctor-rules-stale',
     message: `${readers}: ${reason}`,
-    fix: `ask your agent to run the harness-doctor skill to refresh the inline rules block for ${readers}`,
+    fix: `ask your agent to run the wolven-guide skill to refresh the inline rules block for ${readers}`,
   };
 }
 
@@ -532,12 +532,12 @@ export async function runRuntimeChecks(ctx: DoctorContext): Promise<DoctorFindin
   const rows = ids.map(runtimeRow);
   const inline = rulesMode(ids) === 'inline' && !isQuietInstall(ctx);
 
-  // why: wiring.json is written by harness-init, so its absence means nothing is connected yet and per-path errors would mislead.
+  // why: wiring.json is written by wolven-guide, so its absence means nothing is connected yet and per-path errors would mislead.
   if (isQuietInstall(ctx) && (await readText(path.join(ctx.harnessHome, 'wiring.json'))) === undefined)
     return rows.map((row) => ({
       level: 'warn',
       code: 'doctor-entry',
-      message: `${row.name} isn't connected yet. Ask your agent to run the harness-init skill.`,
+      message: `${row.name} isn't connected yet. Ask your agent to run the wolven-guide skill.`,
     }));
 
   const seen = new Set<string>();

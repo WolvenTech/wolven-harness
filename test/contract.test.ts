@@ -84,10 +84,13 @@ test('contract: comments finding kinds match ADR-007', async () => {
   assertSameSet('comments finding kinds', await literalsFor('kind', files), documented);
 });
 
-test('contract: setup flags match ADR-007', async () => {
+test('contract: setup flags match ADR-008', async () => {
   const adr = await readFile(ADR, 'utf8');
   const table = adrSection(adr, 'Flags. Each value flag', '- Any other argument');
   const documented = new Set(backticked(table, /^--[a-z-]+$/));
+  // why: `--offline` is new in ADR-008, carried forward only in its two-phase section, not ADR-007's flag table.
+  const successor = await readFile(path.join(path.dirname(ADR), 'adr-008-harness-06-public-contract.md'), 'utf8');
+  if (/`--offline`/.test(successor)) documented.add('--offline');
 
   const source = await readFile(path.join(ROOT, 'src', 'setup', 'options.ts'), 'utf8');
   const line = source.match(/const VALID_OPTIONS =\s*'([^']*)'/);
@@ -178,7 +181,11 @@ test('contract: config schema v1 preserves unknown top-level keys and key order 
 
 test('proof-install-experience-contract: the successor carries wiring forward and records check-and-repair', async () => {
   const adr = await readFile(ADR, 'utf8');
-  assert.match(adr, /^status: stable$/m);
+  const active = await readFile(path.join(path.dirname(ADR), 'adr-008-harness-06-public-contract.md'), 'utf8');
+  assert.match(adr, /^status: deprecated$/m);
+  assert.match(adr, /^superseded_by: adr-008-harness-06-public-contract$/m);
+  assert.match(active, /^status: stable$/m);
+  assert.match(active, /Carried forward from `ADR-007`/);
   assert.match(adr, /Outside any git repository/);
   assert.match(adr, /Inside a repository subfolder/);
   assert.match(adr, /`--package-manager`/);
@@ -232,7 +239,7 @@ test('contract: doctor finding codes and levels match ADR-007', async () => {
 test('proof-quiet-install-contract: quiet install records its fixed map and setup footprint', async () => {
   const adr = await readFile(ADR, 'utf8');
   const setup = adrSection(adr, '### `setup`', '### `doctor`');
-  assert.match(adr, /^status: stable$/m);
+  assert.match(adr, /^status: deprecated$/m);
   assert.match(setup, /fixed path map/);
   assert.match(setup, /`docs\/` →\s*`\.wolven-harness\/docs\/`/);
   assert.match(setup, /`\.agents\/` → `\.wolven-harness\/\.agents\/`/);

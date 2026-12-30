@@ -35,26 +35,9 @@ test('quiet-install path map is idempotent', () => {
   assert.equal(mapQuietInstallPaths(mapped), mapped);
 });
 
-/**
- * Installed skill text keeps its true root paths: a path that means the repository
- * root is written with a `./` prefix so the map skips it.
- */
-test('proof-iter1-root-paths: mapping the real layout and doctor skills leaves root paths at the root', () => {
-  const root = new URL('../templates/.agents/skills/', import.meta.url);
-  const rootSentences = [
-    ['harness-init/references/layout.md', 'per skill in `./.agents/skills/`'],
-    ['harness-init/references/layout.md', '| Codex | `./.agents/skills/<name>` |'],
-    [
-      'harness-init/references/layout.md',
-      '| Antigravity | `./.agents/skills/<name>`, `./.agents/rules/wolven-harness.md` |',
-    ],
-  ] as const;
-  for (const [file, sentence] of rootSentences) {
-    const mapped = mapQuietInstallPaths(readFileSync(new URL(file, root), 'utf8'));
-    assert.ok(mapped.includes(sentence), `${file}: ${sentence}`);
-    assert.ok(
-      !mapped.includes(sentence.replaceAll('`./', '`.wolven-harness/')),
-      `${file}: ${sentence} gained the prefix`,
-    );
-  }
+test('proof-iter1-root-paths: mapping the wizard skill preserves its repository-root map path', () => {
+  const source = new URL('../templates/.agents/skills/wolven-wizard/SKILL.md', import.meta.url);
+  const mapped = mapQuietInstallPaths(readFileSync(source, 'utf8'));
+  assert.match(mapped, /path: \.\/docs\/maps/);
+  assert.doesNotMatch(mapped, /path: \.wolven-harness\/docs\/maps/);
 });

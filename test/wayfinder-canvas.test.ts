@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const fixtures = path.join(root, 'test', 'fixtures', 'wayfinder');
-const buildScript = path.join(root, 'templates', '.agents', 'skills', 'wayfinder', 'scripts', 'build-canvas.mjs');
+const buildScript = path.join(root, 'templates', '.agents', 'skills', 'wolven-wizard', 'scripts', 'build-canvas.mjs');
 const expectedCanvas = path.join(fixtures, 'billing-30-canvas.json');
 
 /** Runs `body` with a fresh repo-shaped temp dir holding `docs/maps/.gitignore`, unless `ignore` is false. */
@@ -258,7 +258,7 @@ test('proof-wayfinder-build-renderer-local: a missing skill renderer file exits 
     const skillRenderer = path.join(repo, 'nested', 'wayfinder', 'renderer');
     mkdirSync(skillScripts, { recursive: true });
     cpSync(buildScript, path.join(skillScripts, 'build-canvas.mjs'));
-    cpSync(path.join(root, 'templates', '.agents', 'skills', 'wayfinder', 'renderer'), skillRenderer, {
+    cpSync(path.join(root, 'templates', '.agents', 'skills', 'wolven-wizard', 'renderer'), skillRenderer, {
       recursive: true,
     });
     rmSync(path.join(skillRenderer, 'canvas.js'));

@@ -50,6 +50,7 @@ test('setup-surfaces: creates exactly the expected paths', async () => {
     '.agents/rules/comments.md',
     '.agents/rules/project-skill-precedence.md',
     '.agents/rules/qmd-first.md',
+    '.agents/rules/router.md',
     '.agents/rules/secrets.md',
     '.agents/rules/yagni-strict.md',
     '.agents/hooks/README.md',
@@ -84,16 +85,17 @@ test('proof-secret-path-guard-inline-rules-list: a codex install lists secrets.m
   const wolven = await readFile(path.join(dir, 'WOLVEN.md'), 'utf8');
   const standingRules = wolven.split('## Standing rules')[1].split('\n## ')[0];
   for (const rule of await readdir(path.join(dir, '.agents', 'rules'))) {
+    if (rule === 'router.md') continue; // why: the router rule is always-loaded wiring, not a standing rule with a description.
     assert.ok(standingRules.includes(`\`.agents/rules/${rule}\``), `standing rules list ${rule}`);
   }
   assert.ok(standingRules.includes('`.agents/rules/secrets.md`'));
 });
 
-test('wolven-template: first line points to harness-init step 0', async () => {
+test('wolven-template: first line points to wolven-guide step 0', async () => {
   const raw = await readFile(path.join(repoTemplatesDir, 'WOLVEN.md'), 'utf8');
   const firstLine = raw.split('\n')[0];
 
-  assert.match(firstLine, /harness-init/);
+  assert.match(firstLine, /wolven-guide/);
   assert.match(firstLine, /step 0/);
 });
 
@@ -124,7 +126,7 @@ test('wolven-template: has router, QMD-first, standing rules, claim rule, valida
   assert.match(rendered, /adr-NNN-<slug>/);
   assert.match(rendered, /docs\/adrs\//);
   assert.match(rendered, /stable/);
-  assert.match(rendered, /harness-init/);
+  assert.match(rendered, /wolven-guide/);
 
   assert.ok(rendered.includes('wolven-harness validate'));
   assert.ok(!rendered.includes('pnpm harness:validate'));

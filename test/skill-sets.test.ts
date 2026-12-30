@@ -20,17 +20,12 @@ test('skill-sets: core and the optional sets partition the template skill folder
 });
 
 test('skill-sets: the folders for all sets are every template skill', async () => {
-  assert.equal(skillFolders(['ship', 'discovery']).length, 24);
+  assert.equal(skillFolders(['ship', 'discovery']).length, 17);
   assert.equal(skillFolders([]).length, CORE_SKILLS.length);
 });
 
-test('skill-sets: core skills cope with an absent code-commit', async () => {
-  const harnessInit = (await readSkill('harness-init')).body;
-  assert.match(harnessInit, /`code-commit`\s+is not installed[\s\S]*plain `git commit`/);
-
-  const execute = (await readSkill('code-execute')).body;
-  assert.match(execute, /`code-commit` not installed[\s\S]*never\s+commit automatically/);
-
-  const spec = (await readSkill('code-spec')).body;
-  assert.match(spec, /PRD is optional input/);
+test('skill-sets: wolven-pr commits locally and never pushes without confirmation', async () => {
+  const pr = (await readSkill('wolven-pr')).body;
+  assert.match(pr, /commit/i);
+  assert.match(pr, /does not authorize a push/i);
 });

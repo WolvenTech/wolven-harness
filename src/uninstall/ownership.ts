@@ -21,6 +21,7 @@ interface Place {
   home: string;
   root: string;
   known: KnownForms;
+  formPrefix: string;
 }
 
 /** Absolute paths in a harness folder, split by whether the harness wrote them. */
@@ -88,7 +89,8 @@ async function isHarnessFile(place: Place, rel: string): Promise<boolean> {
   // why: the databases have no fixed content, so they belong to whoever owns the index beside them.
   if (QMD_DATABASE.test(rel)) return isHarnessFile(place, QMD_INDEX);
 
-  const forms = Object.hasOwn(known.forms, rel) ? known.forms[rel] : undefined;
+  const formPath = place.formPrefix + rel;
+  const forms = Object.hasOwn(known.forms, formPath) ? known.forms[formPath] : undefined;
   if (forms === undefined && rel !== WIRING) return false;
 
   let bytes: Buffer;
@@ -147,6 +149,11 @@ async function sortPath(place: Place, rel: string): Promise<SortedFiles> {
  * hazard: a harness home can be a folder the project already used, so a file
  * the harness does not recognise, edited harness files included, is kept.
  */
-export async function sortHarnessFiles(home: string, root: string, rels: readonly string[]): Promise<SortedFiles> {
-  return sortPaths({ home, root, known: await readKnownForms() }, rels);
+export async function sortHarnessFiles(
+  home: string,
+  root: string,
+  rels: readonly string[],
+  formPrefix = '',
+): Promise<SortedFiles> {
+  return sortPaths({ home, root, known: await readKnownForms(), formPrefix }, rels);
 }

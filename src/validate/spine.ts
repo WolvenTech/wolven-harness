@@ -186,7 +186,7 @@ async function checkStep0Pending(root: string): Promise<Finding[]> {
   const hasHarnessSection = agentsContent?.includes(HARNESS_START_MARKER) ?? false;
   if (hasHarnessSection) return [];
 
-  return [{ level: 'warn', rule: 'step0-pending', file: 'WOLVEN.md', message: 'harness-init step 0 pending' }];
+  return [{ level: 'warn', rule: 'step0-pending', file: 'WOLVEN.md', message: 'wolven-guide step 0 pending' }];
 }
 
 /**

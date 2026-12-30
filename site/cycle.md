@@ -1,37 +1,23 @@
 ---
-description: Specify, plan, and implement a small change with your coding agent.
+description: Specify, build, and review a small change with your coding agent.
 ---
 
 # Development workflow
 
 After [Installation](./install), try a small change: add a retry limit to outbound calls.
 
-## Specify
+## Specify and build
 
-Use `code-spec` to start a new code development. For example:
+Use `tlc-spec-lean` for a low-error-cost change, or `tlc-spec-driven` for one where a mistake is expensive. For example:
 
 > “I need to limit outbound calls to three retries and add a test that proves we stop at the cap.”
 
-The agent reads the documentation, then writes a document with the requirements and how to verify them. You then review and approve the spec before implementation.
-
-## Plan
-
-Ask for `code-plan` along with a clear implementation description or a spec written with `code-spec`.
-
-The agent identifies the files to change, the tests to add, and the checks to run. It then gives you a task plan that groups the work and names the checks that must pass. You approve the plan before work starts.
-
-## Execute
-
-Ask for `code-execute` and the agent makes a code change and runs the tests and harness checks. If you pass along a plan written with `code-plan`, it can use subagents to run it in one go, stopping wherever the plan needs your approval.
-
-You review the diff and results, then proceed.
+The agent freezes what must be true, builds the change in vertical slices, and runs the checks after each slice. You approve the plan before it builds. For a one-file change, skip the spec and ask for `wolven-pr` directly.
 
 ## Commits and pull requests
 
-By default, the work stays uncommitted until you ask for `code-commit`.
+Approving a plan authorizes local per-slice commits, but `git push` always needs a separate confirmation from you. When the change is ready, ask for `wolven-pr` to commit in-scope work, push the branch with your confirmation, and open or amend a pull request. Ask for `wolven-review` to review an open PR against the refs it cites. None of these merges the PR, and resolving CI failures is a separate manual step.
 
-You can enable automatic commits in `.agents/code-commit.config.yml` (`.wolven-harness/.agents/code-commit.config.yml` in a quiet install) with `autocommit: true`. Set `autocommit-rule` to `unit` to commit after each planned work unit, or `wave` to commit after a group of units passes its checks. The defaults are `false` and `wave`; `setup` does not create this config.
+For an end-to-end run from a new ask through a reviewed PR, ask for `wolven-loop`; it stops at `TRIED / NEED` and never merges.
 
-Automatic commits require a plan, the `code-commit` skill, and passing validation. Invalid config values stop execution. Without a plan or the commit skill, the work stays uncommitted.
-
-Opening a pull request (`code-pr`), reviewing it (`code-review`), and resolving CI failures (`code-ci`) each require a separate request. None merges the PR.
+For a larger effort, `wolven-swarm` runs a Lean plan with parallel builders on disjoint files, one fresh evaluator, and one fix pass.

@@ -2,6 +2,7 @@ import type { Dirent } from 'node:fs';
 import { lstat, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathExists } from '../path-exists.js';
+import type { AdrCollection } from './adr.js';
 import { mapQuietInstallPaths } from './path-map.js';
 import { renderQmdIndex, renderWolven } from './render-wolven.js';
 import { SET_PATHS, SKILL_SETS, type SkillSet } from './skill-sets.js';
@@ -133,7 +134,12 @@ export async function applyTemplates(
   ctx: Context,
   skillFolders?: readonly string[],
   sets?: readonly SkillSet[],
-  options: { skillsOnly?: boolean; quiet?: boolean; write?: TemplateWriter } = {},
+  options: {
+    skillsOnly?: boolean;
+    quiet?: boolean;
+    write?: TemplateWriter;
+    adrCollections?: readonly AdrCollection[];
+  } = {},
 ): Promise<StepResult> {
   const created: string[] = [];
   const skipped: string[] = [];
@@ -165,7 +171,7 @@ export async function applyTemplates(
       source === WOLVEN_MD
         ? await renderWolven(ctx, skillFolders, sets, options.quiet)
         : rel === QMD_INDEX
-          ? renderQmdIndex(await raw(), sets, options.quiet)
+          ? renderQmdIndex(await raw(), sets, options.quiet, options.adrCollections ?? [])
           : await raw();
 
     const mapped = options.quiet && isQuietMapped(rel) ? mapQuietInstallPaths(content) : content;

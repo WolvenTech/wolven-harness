@@ -73,7 +73,7 @@ export async function readSkill(name: string): Promise<SkillContract> {
 }
 
 /** The shared git-host operations table, relative to the skills root. */
-const SHARED_HOST_TABLE = ['code-pr', 'references', 'host-operations.md'];
+const SHARED_HOST_TABLE = ['wolven-pr', 'references', 'host-operations.md'];
 
 function isExternalLink(url: string): boolean {
   return /^([a-z][a-z0-9+.-]*:)/i.test(url) || url.startsWith('#');
@@ -96,11 +96,7 @@ function assertLocalLinksResolve(skillDir: string, rel: string, content: string)
     const resolved = path.resolve(fileDir, withoutAnchor);
     const withinSkill = resolved === skillDir || resolved.startsWith(skillDir + path.sep);
     const isSharedHostTable = resolved === path.join(path.dirname(skillDir), ...SHARED_HOST_TABLE);
-    const isApprovalSummary =
-      path.basename(skillDir) === 'code-plan' &&
-      resolved === path.join(path.dirname(skillDir), 'code-spec', 'references', 'approval-summary.md');
-
-    assert.ok(withinSkill || isSharedHostTable || isApprovalSummary, `${rel}: link "${url}" leaves the skill folder`);
+    assert.ok(withinSkill || isSharedHostTable, `${rel}: link "${url}" leaves the skill folder`);
     assert.ok(existsSync(resolved), `${rel}: link "${url}" does not resolve to an existing file`);
   }
 }
