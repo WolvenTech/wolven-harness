@@ -3,7 +3,7 @@ import { lstat, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathExists } from '../path-exists.js';
 import { mapQuietInstallPaths } from './path-map.js';
-import { renderQmdIndex, renderWolven } from './render-wolven.js';
+import { detectClientAdrFolders, renderQmdIndex, renderWolven } from './render-wolven.js';
 import { SET_PATHS, SKILL_SETS, type SkillSet } from './skill-sets.js';
 import type { Context, StepResult } from './types.js';
 import { SetupError } from './types.js';
@@ -234,7 +234,7 @@ export async function applyTemplates(
       source === WOLVEN_MD
         ? await renderWolven(ctx, skillFolders, sets, options.quiet)
         : rel === QMD_INDEX
-          ? renderQmdIndex(await raw(), sets, options.quiet)
+          ? renderQmdIndex(await raw(), sets, options.quiet, await detectClientAdrFolders(ctx.io.cwd))
           : await raw();
 
     const mapped = options.quiet && isQuietMapped(rel) ? mapQuietInstallPaths(content) : content;

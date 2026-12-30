@@ -58,13 +58,80 @@ export function applySetMarkers(text: string, sets?: readonly SkillSet[]): strin
   return out.join('\n');
 }
 
+/** Folder basenames a repo commonly keeps ADR-shaped records in, besides `docs/adrs`. */
+const ADR_FOLDER_NAMES = new Set(['adr', 'adrs', 'decisions']);
+
+/** A folder basename holding 3- or 4-digit-numbered decision files. */
+const NUMBERED_ADR = /^(?:adr-?)?\d{3,4}-.*\.md$/i;
+
+/**
+ * Detects pre-existing client ADR folders at the repository root (`adr`,
+ * `adrs`, `decisions`, `docs/adr`, `docs/decisions`, or a `docs/` child of
+ * numbered decision files), returning repo-root-relative posix paths. The
+ * harness's own `docs/adrs` and the quiet `.wolven-harness/` home are skipped.
+ */
+export async function detectClientAdrFolders(root: string): Promise<string[]> {
+  const found: string[] = [];
+  const list = async (dir: string): Promise<import('node:fs').Dirent[]> => {
+    try {
+      return await readdir(dir, { withFileTypes: true });
+    } catch {
+      return [];
+    }
+  };
+
+  const rootEntries = await list(root);
+  for (const entry of rootEntries) {
+    if (!entry.isDirectory()) continue;
+    if (entry.name.startsWith('.') || entry.name === 'node_modules') continue;
+    if (entry.name === 'docs') {
+      for (const sub of await list(path.join(root, 'docs'))) {
+        if (!sub.isDirectory()) continue;
+        const rel = `docs/${sub.name}`;
+        if (rel === 'docs/adrs') continue;
+        const base = sub.name.toLowerCase();
+        const numbered = (await list(path.join(root, 'docs', sub.name))).some(
+          (f) => f.isFile() && NUMBERED_ADR.test(f.name),
+        );
+        if (ADR_FOLDER_NAMES.has(base) || numbered) found.push(rel);
+      }
+      continue;
+    }
+    if (ADR_FOLDER_NAMES.has(entry.name.toLowerCase())) {
+      found.push(entry.name);
+      continue;
+    }
+    const numbered = (await list(path.join(root, entry.name))).some((f) => f.isFile() && NUMBERED_ADR.test(f.name));
+    if (numbered) found.push(entry.name);
+  }
+
+  return found.sort();
+}
+
+/** The YAML block adding one QMD collection per detected client ADR folder. */
+function clientAdrCollections(folders: readonly string[], quiet: boolean): string {
+  if (folders.length === 0) return '';
+  const rows = folders.map((folder, i) => {
+    const pathPrefix = quiet ? '..' : '.';
+    return `  client-adrs-${i + 1}:\n    path: ${pathPrefix}/${folder}\n    pattern: "*.md"`;
+  });
+  return `${rows.join('\n')}\n`;
+}
+
 /**
  * Renders `.qmd/index.yml` from its template for setup, drift and known forms.
  * A quiet install indexes `./.wolven-harness/docs/...`, so a client `docs/` is never a collection.
  */
-export function renderQmdIndex(template: string, sets?: readonly SkillSet[], quiet = false): string {
+export function renderQmdIndex(
+  template: string,
+  sets?: readonly SkillSet[],
+  quiet = false,
+  clientAdrFolders: readonly string[] = [],
+): string {
   const rendered = applySetMarkers(template, sets);
-  return quiet ? rendered.replace(/^(\s*path: )\.\/docs\//gm, '$1./.wolven-harness/docs/') : rendered;
+  const withClient =
+    clientAdrFolders.length > 0 ? `${rendered.trimEnd()}\n${clientAdrCollections(clientAdrFolders, quiet)}` : rendered;
+  return quiet ? withClient.replace(/^(\s*path: )\.\/docs\//gm, '$1./.wolven-harness/docs/') : withClient;
 }
 
 /**
