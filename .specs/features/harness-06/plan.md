@@ -1,6 +1,6 @@
 # Harness 0.6 — Lean Setup, Cynefin Routing, TLC Specs & In-Place ADRs
 
-**Approved**: pending Human approval
+**Approved**: 2026-12-29 - user: "Sim — aprovo explicitamente spec.md + tasks.md (#139) e plan.md (#140, com essas 2 decisões aplicadas) para as 3 sessões já iniciarem a implementação agora"
 **Settled mid-build:** none
 **Review:** pending
 **Fix pass:** pending
@@ -42,7 +42,7 @@ When this ships, a single `setup` confirmation leaves a repo-local `.wolven-harn
 Reuses `src/skills/parse.ts` for skill metadata parsing, `src/setup/summary.ts` / `src/doctor/report.ts` / `src/validate/report.ts` for CLI reporting, `templates/.agents/hooks/secret-path-guard.mjs` as the shared security guard base, and `ADR-001` claim semantics. All outcome-changing rules (skill-set resolution, legacy manifest discovery, 2-phase setup orchestration, runtime/hook wiring, TLC tarball extraction, `secret-paths.mjs` matching, and ADR folder/deprecated detection) live in `src/` and `templates/.agents/hooks/` where `pnpm test` (`tsx --test "test/**/*.test.ts"`) covers them directly.
 
 1. Operator runs `wolven-harness setup [--offline]` -> `src/cli.ts` (exists) -> `src/setup/index.ts` (exists) detects repo context, ADR folders, agent files, and runtimes, then renders one summary + marked `AGENTS.md` preview via `src/setup/summary.ts` (exists) for a single ok
-2. Phase 1 atomic local writes: `src/setup/apply.ts` (exists) writes uniform `.wolven-harness/` layout (`ADR-007` superseded by 0.6 contract ADR, door 1), updates `.wolven-harness.json` (door 2), inserts/updates marked `AGENTS.md` block (door 3), writes `.qmd/index.yml` excluding `deprecated` ADRs, and surfaces any 0.4/0.5 legacy cleanup offer via `src/uninstall/discover.ts` (exists, door 5)
+2. Phase 1 atomic local writes: `src/setup/apply.ts` (exists) writes uniform `.wolven-harness/` layout (`ADR-008`, door 1), updates `.wolven-harness.json` (door 2), inserts/updates marked `AGENTS.md` block (door 3), writes `.qmd/index.yml` scoped to ADRs and harness docs, excluding root `.specs/` and `deprecated` ADRs, and surfaces any 0.4/0.5 legacy cleanup offer via `src/uninstall/discover.ts` (exists, door 5)
 3. `src/setup/runtimes.ts` (exists, `rulesMode` fixed) wires Layer 1 inline Cynefin router rules (`.claude/rules/wolven-router.md` + `CLAUDE.local.md`, `.cursor/rules/wolven-router.mdc`, marked `AGENTS.md`, `.agents/rules/wolven-router.md` + `.agents/skills.json`), Layer 2 `SessionStart` reminder hook, and Layer 3 `secret-path-guard.mjs` (exists, door 6) using `secret-paths.mjs` (exists)
 4. Phase 2 best-effort external steps (skipped on `--offline`): `src/setup/tlc.ts` (new, door 4) fetches `codeload.github.com` tarball via Node `fetch` + `tar`, dynamically discovers `tlc-spec-lean/SKILL.md` and `tlc-spec-driven/SKILL.md` to locate the prefix, stages and atomically extracts the full `tlc-spec-lean/` and `tlc-spec-driven/` directories plus root `LICENSE` into `.wolven-harness/.agents/skills/`, and warns if `tar` or `python3` (3.8+) is absent; `src/setup/index.ts` checks `qmd` on `PATH` and runs `qmd update` or prints the 1-line install command
 5. Verification & ongoing usage: `src/validate/` (exists) enforces strict profile rules on harness ADRs and detects-and-warns on legacy/unfilterable client ADRs; `src/doctor/` (exists) verifies 4-runtime wiring, hooks, `qmd`, and TLC skills; `wolven-adr` inspects neighbor ADRs and respects `.specs/STATE.md` boundary
@@ -62,7 +62,7 @@ flowchart TD
 | --- | --- |
 | domain | Base Wolven skills consolidate under `wolven-*` (`wolven-guide`, `wolven-grilling`, `wolven-pr`, `wolven-review`, `wolven-adr`, `wolven-wizard`, `wolven-swarm`), `wolven-loop` moves to catalogue, and `code-spec`/`code-plan`/`code-execute`/`code-commit`/`code-ci`/`harness-init`/`harness-doctor`/`harness-remove`/`wayfinder`/`orchestrate` retire from base |
 | domain | `setup` quiet-install contract changes from create-only `AGENTS.md` + `harness-init` follow-up to 2-phase single-ok `setup` with marked `AGENTS.md` block and automatic 4-runtime 3-layer wiring |
-| stored data | `.wolven-harness.json` stays `version: 1` (backward-compatible, unknown keys preserved); root `AGENTS.md` gains `<!-- wolven-harness:start -->` ... `<!-- wolven-harness:end -->` markers; `.qmd/index.yml` adds detected client ADR folders and `deprecated` exclusion |
+| stored data | `.wolven-harness.json` stays `version: 1` (backward-compatible, unknown keys preserved); root `AGENTS.md` gains `<!-- wolven-harness:start -->` ... `<!-- wolven-harness:end -->` markers; `.qmd/index.yml` adds detected client ADR folders and excludes root `.specs/` and `deprecated` ADRs |
 | readers | `src/doctor/{runtime-checks,drift,env-checks}.ts`, `src/validate/{config,repo,spine,adr-folders}.ts`, `src/uninstall/discover.ts`, `src/setup/summary.ts`, and `qmd` read the updated layouts |
 | shared code | `src/setup/skill-sets.ts`, `src/setup/runtimes.ts`, `src/setup/render-wolven.ts` (`renderQmdIndex`, `renderRouter`), `src/setup/apply.ts` (`applyTemplates`), `src/setup/options.ts` (`resolveOptions`), `src/setup/index.ts` (`runSetup`), `src/uninstall/discover.ts` (`KNOWN_HARNESS_SKILLS`, `isShippedHarnessSkill`), `src/validate/spine.ts` (`HARNESS_PATHS`), `src/doctor/drift.ts`, `templates/.agents/hooks/secret-paths.mjs`, and `templates/.agents/hooks/secret-path-guard.mjs` — callers (`grep -rn` across `src/` and `test/`) updated in Wave 1/2 |
 
@@ -99,7 +99,7 @@ None - CLI commands (`wolven-harness setup [--offline]`, `validate`, `doctor`, `
 
 | One-way door | Literal shape | Alternative rejected |
 | --- | --- | --- |
-| 0.6 public contract superseding `ADR-007` | 2-phase single-ok `setup`, uniform `.wolven-harness/` layout, 4-runtime 3-layer wiring, in-place ADRs, 0.6.0/0.6.1 split | Keeping `harness-init` as a mandatory post-`setup` step — left quiet installs incomplete and failing `doctor` |
+| 0.6 public contract superseding the quiet-install contract | 2-phase single-ok `setup`, uniform `.wolven-harness/` layout, 4-runtime 3-layer wiring, in-place ADRs, 0.6.0/0.6.1 split | Keeping `harness-init` as a mandatory post-`setup` step — left quiet installs incomplete and failing `doctor` |
 | `.wolven-harness.json` schema compatibility | `version: 1` preserved, existing keys/ordering/unknown-key preservation unchanged | Bumping schema to `version: 2` — breaks existing 0.4/0.5 installs on upgrade |
 | Marked root `AGENTS.md` block | `<!-- wolven-harness:start -->` ... `<!-- wolven-harness:end -->` with exact preview before single ok; outside text untouched | Create-only `AGENTS.md` — cannot update router block idempotently when root `AGENTS.md` already exists |
 | Dynamic TLC GitHub tarball fetch | `fetch("https://codeload.github.com/tech-leads-club/agent-skills/tar.gz/refs/heads/main")` + `tar -tzf` locating `tlc-spec-lean/SKILL.md`, `tlc-spec-driven/SKILL.md`, and `LICENSE`, staging and atomically swapping full `tlc-spec-lean/` and `tlc-spec-driven/` directories + `LICENSE` into `.wolven-harness/.agents/skills/`; root `.specs/` unchanged | Bundling/forking TLC in `templates/` (causes drift), pinning a SHA (violates upstream decision), extracting only `SKILL.md` (breaks `references/` and `scripts/*.py`), or `npx @tech-leads-club/agent-skills` (2.6x slower, writes `~/.cache/agent-skills/`) |
@@ -115,7 +115,7 @@ Wave 1 establishes the 0.6 `wolven-*` skill roster, legacy 0.4/0.5 manifest, and
 
 **Acceptance Criteria**
 
-1. WHEN Wave 1 ADR promotion runs after `U-pr134-adr-order` is resolved THEN the system SHALL promote the two draft 0.6 ADRs in `docs/adrs/` to `status: stable` via the `adr` skill and `pnpm validate` SHALL exit `0`
+1. WHEN Wave 1 ADR promotion runs THEN the system SHALL promote the two draft 0.6 ADRs in `docs/adrs/` to `status: stable` via the `adr` skill. The 0.6.0 contract ADR SHALL supersede the prior quiet-install contract directly and incorporate the required scope from PR #134 without waiting for that PR to merge. `pnpm validate` SHALL exit `0`.
 2. WHEN `src/setup/skill-sets.ts`, `.agents/skills/`, and `templates/.agents/skills/` are inspected THEN base skills SHALL consist of `wolven-guide`, `wolven-grilling`, `wolven-pr`, `wolven-review`, `wolven-adr`, `wolven-wizard`, `wolven-swarm`, `qmd`, `pragmatic-guard`, plus untouched vendor skills (`prototype`, `the-fool`, `the-jury`, `handoff`), with `wolven-loop` in the optional catalogue and retired skills (`code-spec`, `code-plan`, `code-execute`, `code-commit`, `code-ci`, `harness-init`, `harness-doctor`, `harness-remove`, `wayfinder`, `orchestrate`) absent from base
 3. WHEN `wolven-guide`, `wolven-pr`, `wolven-adr`, and `wolven-wizard` `SKILL.md` files are read THEN `wolven-guide` SHALL absorb `harness-init`, `harness-doctor`, `harness-remove`, skill-choice help, and optional ADR audit; `wolven-pr` SHALL include commit; `wolven-adr` SHALL record `stable` on Human tradeoff decisions and `draft` when agent-initiated; and `wolven-wizard` SHALL support a `build` ticket using Lean/Driven without a 1-ticket-per-session limit
 4. WHEN `wolven-swarm/SKILL.md` is read THEN it SHALL specify lean execution mode with disjoint files, immediate parallel start up to `10` agents (ask Human above `10`), `1` fresh evaluator, `1` fix pass, and SHALL forbid combining `wolven-swarm` with `tlc-spec-driven`
@@ -155,7 +155,7 @@ Wave 3 enables in-place client ADR indexing, strict-on-harness / warn-on-client 
 
 17. WHEN `setup` runs on a repo with existing ADR folders (`docs/decisions`, `adr`, `adrs`, `docs/adr`, 3-digit or 4-digit) THEN it SHALL detect and add them to `.qmd/index.yml`, and `validate` SHALL enforce strict profile rules on `.wolven-harness/docs/adrs/` while detecting-and-warning on legacy/unfilterable client ADRs without forcing migration
 18. WHEN `wolven-adr` creates a new ADR THEN it SHALL inspect a neighbor ADR in the active repo to match its folder, numbering, and template format and respect the durable-ADR boundary vs. `.specs/STATE.md`
-19. WHEN `.qmd/index.yml` is generated or checked on a repo with `status: deprecated` / superseded ADRs THEN harness and archived deprecated ADRs SHALL be excluded from QMD search (Issue #137), and unfilterable client formats SHALL emit a warning
+19. WHEN `.qmd/index.yml` is generated or checked THEN QMD SHALL be scoped to ADRs and harness docs and exclude root `.specs/`. Harness and archived deprecated or superseded ADRs SHALL be excluded from QMD search (Issue #137), and unfilterable client formats SHALL emit a warning.
 20. WHEN `setup` runs on a repo with `0` existing ADRs THEN it SHALL default to incremental recording and print a 1-line summary hint offering an optional simple (~5 ADRs) or full ADR audit via `wolven-guide` without an interactive audit prompt
 
 ### S5: Full Automated Gates, 4-Runtime Clean-Session Acceptance & Docs Sync (P2)
@@ -185,17 +185,17 @@ Wave 4 validates all automated gates, live 4-runtime behavior, and documentation
 
 | Assumption | Chosen default | Rationale | Confirmed? |
 | --- | --- | --- | --- |
-| `U-pr134-adr-order`: whether PR #134 merges before 0.6 or is folded into 0.6 | Unsettled — blocks Wave 1 ADR promotion/supersession | Determines whether 0.6 contract ADR supersedes `ADR-007` directly or PR #134's ADR | n |
-| `U-specs-qmd-indexing`: whether `.qmd/index.yml` also indexes root `.specs/` | Unsettled — blocks Wave 2/3 `.qmd/index.yml` rendering rule | Gate F confirmed `.specs/` stays at repo root | n |
-| `U-lean-vs-swarm-benchmark`: whether to run `tlc-spec-lean` vs `wolven-swarm` comparison before finalizing `wolven-swarm` v1 wording or after Wave 1 | Run after Wave 1 lands (non-blocking) | Informs post-0.6 `swarm-multi-round-eval` deferral | n |
+| `U-pr134-adr-order`: 0.6.0 ADR supersession and PR #134 | The 0.6.0 contract ADR directly supersedes the prior quiet-install contract and incorporates the required scope from PR #134 | All three implementation sessions can start without waiting for PR #134 to merge | y |
+| `U-specs-qmd-indexing`: QMD collection scope | Restrict QMD to ADRs and harness docs. Exclude root `.specs/` from `.qmd/index.yml`. | Gate F confirmed TLC keeps its working files in root `.specs/` | y |
 
-**Open questions:**
-- `U-pr134-adr-order` (blocks): Does PR #134 (drops `harness-score`, also superseding `ADR-007`) merge before 0.6, or is it folded into 0.6?
-- `U-specs-qmd-indexing` (blocks): Should `.qmd/index.yml` also index TLC's root `.specs/` directory, or keep QMD scoped to ADRs and harness docs?
-- `U-lean-vs-swarm-benchmark` (open): Should the real-task `tlc-spec-lean` vs `wolven-swarm` comparison run before finalizing `wolven-swarm` v1 wording or after Wave 1 lands?
+The plan schedules the non-blocking `tlc-spec-lean` vs. `wolven-swarm` benchmark after Wave 1 lands. Its results inform the post-0.6 `swarm-multi-round-eval` deferral.
+
+**Open questions:** none - all resolved or logged above
 
 ## Answers
 
+- `U-pr134-adr-order`: "Substituir diretamente o ADR&#45;007 na 0.6.0 (incorporando o que precisar do #134) para as 3 sessões já começarem agora" - criterion 1
+- `U-specs-qmd-indexing`: "Manter o QMD restrito a ADRs e docs do harness (não indexar .specs/)" - criterion 19
 - Jury 5–0 verdict & 0.6.0/0.6.1 split: "Split parent-folder multi-repo install (`R3.5`) and broad external ADR auto-normalization to additive `0.6.1`; ship single-repo 0.6.0 core with 2-phase single-ok `setup`, 3-layer primary runtime enforcement, in-place ADRs, frozen legacy manifest, and direct TLC fetch." - Out of scope, criteria 1–23
 - Upstream TLC channel: "Fetch only `tlc-spec-lean` and `tlc-spec-driven` latest from `tech-leads-club/agent-skills` `main` via Node `fetch` + `tar` with CC-BY-4.0 `LICENSE`; never fork or pin; keep `.specs/` at repo root." - AD-005, criterion 12
 
@@ -209,5 +209,5 @@ None - no visual capture was attached; scope translates `docs/specs/harness-06/h
 - `docs/specs/harness-06/harness-06-plan.md` - binding - ordered 16 work units across 4 waves
 - `docs/notes/runtime-enforcement/runtime-enforcement-note.md` - primary-source 4-runtime loading, hooks, and 3-layer enforcement
 - `docs/notes/install-journeys/install-journeys-note.md` - 0.4.1 quiet-install failure evidence
-- `docs/adrs/adr-000-record-architecture-decisions.md`, `docs/adrs/adr-001-claim-path.md`, `docs/adrs/adr-002-public-npm-oidc.md`, `docs/adrs/adr-007-quiet-install-contract.md` - `stable` repo ADRs
+- `docs/adrs/adr-000-record-architecture-decisions.md`, `docs/adrs/adr-001-claim-path.md`, `docs/adrs/adr-002-public-npm-oidc.md`, `docs/adrs/adr-008-harness-06-public-contract.md`, `docs/adrs/adr-009-third-party-tlc-skills.md` - `stable` repo ADRs
 - `docs/deferrals/multi-repo-install/multi-repo-install-deferral.md`, `docs/deferrals/child-repo-local-shortcut/child-repo-local-shortcut-deferral.md`, `docs/deferrals/swarm-multi-round-eval/swarm-multi-round-eval-deferral.md`, `docs/deferrals/secondary-runtimes-06-wiring/secondary-runtimes-06-wiring-deferral.md` - `stable` deferrals

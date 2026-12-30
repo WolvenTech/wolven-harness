@@ -169,7 +169,7 @@ export function buildSummary(
         if (entryPath !== undefined && skipped.includes(entryPath)) {
           kept.push(entryPath);
           notes.push(
-            `Run the harness-init skill to point your existing ${entryPath} at AGENTS.md; setup left it untouched.`,
+            `Run the wolven-guide skill to point your existing ${entryPath} at AGENTS.md; setup left it untouched.`,
           );
         }
       }
@@ -189,7 +189,7 @@ export function buildSummary(
       const needsInit = rulesSkipped.filter((entry) => row.rules.kind === 'file' && entry === row.rules.path);
       if (needsInit.length > 0) {
         notes.push(
-          `Run the harness-init skill to point your existing ${joinNames(needsInit)} at .agents/rules/; setup left ${needsInit.length === 1 ? 'it' : 'them'} untouched.`,
+          `Run the wolven-guide skill to point your existing ${joinNames(needsInit)} at .agents/rules/; setup left ${needsInit.length === 1 ? 'it' : 'them'} untouched.`,
         );
       }
     }
@@ -234,16 +234,16 @@ export function quietSummary(apply: StepResult, bootstrap: BootstrapResult, runt
       'Quiet install',
       QUIET_INSTALL_DESCRIPTION,
       `Harness files for ${joinNames(runtimes.map(runtimeName))} in .wolven-harness/`,
-      ...bootstrap.created.map((file) => `harness-init symlink: ${file}`),
+      ...bootstrap.created.map((file) => `wolven-guide symlink: ${file}`),
     ],
     kept: [...apply.skipped.map((file) => `.wolven-harness/${file}`), ...bootstrap.skipped],
     notes: [QUIET_UNDO_LINE],
   };
 }
 
-/** Hands setup over to harness-init and names any manual entry; the summary's undo note covers removal. */
+/** Hands setup over to wolven-guide and names any manual entry; the summary's undo note covers removal. */
 export function quietNextSteps(bootstrap: BootstrapResult): string[] {
-  const steps = ['Open your coding agent and ask it to run the harness-init skill to connect the harness.'];
+  const steps = ['Open your coding agent and ask it to run the wolven-guide skill to connect the harness.'];
   if (bootstrap.created.length > 0) {
     steps.push(`git status shows ${bootstrap.created.join(', ')} as untracked until you do; that's expected.`);
   }

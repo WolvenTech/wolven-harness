@@ -47,7 +47,7 @@ export interface RuntimeRegistryRow {
   skills: ProjectSkills;
   rules: RulesWiring;
   entryFile?: { path: string; content: string };
-  /** Project hook config that runs the secret-path guard before reads and shell commands. */
+  /** Project hook config setup writes: the SessionStart reminder plus the secret-path guard. */
   hookConfig?: { path: string; content: string };
 }
 
@@ -67,20 +67,10 @@ function cursorHooks(script: string): string {
   });
 }
 
-const cursorHooksJson = cursorHooks(GUARD_SCRIPT);
+// why: the registry's default home matches the quiet-install harness home setup writes into.
+const cursorHooksJson = cursorHooksConfig('.wolven-harness');
 
-const claudeSettingsJson = jsonFile({
-  hooks: {
-    PreToolUse: [
-      {
-        matcher: 'Bash|Read|Grep|Glob',
-        // why: Claude Code expands $CLAUDE_PROJECT_DIR, so the hook resolves from any working directory.
-        // why: only exit 2 blocks a call, so a missing node or script (127, 1) is forced to 2.
-        hooks: [{ type: 'command', command: `node "$CLAUDE_PROJECT_DIR/${GUARD_SCRIPT}" || exit 2` }],
-      },
-    ],
-  },
-});
+const claudeSettingsJson = claudeSettings('.wolven-harness');
 
 function envDir(env: RuntimeEnv, key: string): string | undefined {
   const value = env[key];
@@ -145,7 +135,7 @@ export const RUNTIME_REGISTRY: readonly RuntimeRegistryRow[] = [
     id: 'cursor',
     quietInstall: {
       skillsPath: '.agents/skills',
-      manualStep: 'ask your agent to run the harness-init skill to recreate the Cursor rules',
+      manualStep: 'ask your agent to run the wolven-guide skill to recreate the Cursor rules',
     },
     name: 'Cursor',
     machineMarkers: (env) => markerUnder(homeDir(env), '.cursor'),
@@ -183,7 +173,7 @@ export const RUNTIME_REGISTRY: readonly RuntimeRegistryRow[] = [
     id: 'copilot',
     quietInstall: {
       skillsPath: '.agents/skills',
-      manualStep: 'ask your agent to run the harness-init skill to recreate the Copilot instruction files',
+      manualStep: 'ask your agent to run the wolven-guide skill to recreate the Copilot instruction files',
     },
     name: 'GitHub Copilot',
     machineMarkers: (env) => markerUnder(homeDir(env), '.copilot'),
@@ -212,7 +202,7 @@ export const RUNTIME_REGISTRY: readonly RuntimeRegistryRow[] = [
     id: 'kiro',
     quietInstall: {
       skillsPath: '.kiro/skills',
-      manualStep: 'ask your agent to run the harness-init skill to recreate the Kiro steering file',
+      manualStep: 'ask your agent to run the wolven-guide skill to recreate the Kiro steering file',
     },
     name: 'Kiro',
     machineMarkers: (env) => markerUnder(homeDir(env), '.kiro'),
@@ -224,7 +214,7 @@ export const RUNTIME_REGISTRY: readonly RuntimeRegistryRow[] = [
     id: 'antigravity',
     quietInstall: {
       skillsPath: '.agents/skills',
-      manualStep: 'ask your agent to run the harness-init skill to recreate the Antigravity rule',
+      manualStep: 'ask your agent to run the wolven-guide skill to recreate the Antigravity rule',
     },
     name: 'Antigravity',
     // hazard: Antigravity documents no home directory, so it reports no machine marker.
@@ -433,13 +423,13 @@ export async function wireQuietBootstrap(opts: Options, ctx: Context, harnessHom
     created: [],
     skipped: [],
     manualRuntimes: [],
-    skillPath: `${path.relative(ctx.root, harnessHome).split(path.sep).join('/')}/.agents/skills/harness-init/SKILL.md`,
+    skillPath: `${path.relative(ctx.root, harnessHome).split(path.sep).join('/')}/.agents/skills/wolven-guide/SKILL.md`,
   };
   const visited = new Set<string>();
   for (const runtime of opts.runtimes) {
     const row = runtimeRow(runtime);
     const skillsPath = row.quietInstall.skillsPath;
-    const rel = `${skillsPath}/harness-init`;
+    const rel = `${skillsPath}/wolven-guide`;
     if (visited.has(rel)) {
       if (result.skipped.includes(rel)) result.manualRuntimes.push(runtime);
       continue;
@@ -450,7 +440,7 @@ export async function wireQuietBootstrap(opts: Options, ctx: Context, harnessHom
     } else {
       const target = path.relative(
         path.join(ctx.root, skillsPath),
-        path.join(harnessHome, '.agents/skills/harness-init'),
+        path.join(harnessHome, '.agents/skills/wolven-guide'),
       );
       if (!(await linksTo(path.join(ctx.root, ...rel.split('/')), path.join(ctx.root, skillsPath), target))) {
         await createSymlink(ctx, rel, target, row.name, result.created, result.skipped);
@@ -523,7 +513,10 @@ export async function wireRuntimes(opts: Options, ctx: Context): Promise<StepRes
 
 /** The one rules strategy for a selected runtime set. */
 export function rulesMode(runtimes: readonly Runtime[]): RulesStrategy {
-  return runtimes.some((runtime) => runtimeRow(runtime).rules.kind === 'inline') ? 'inline' : 'native';
+  // why: an inline runtime (codex/antigravity) must not suppress native rule files for claude/cursor/copilot/gemini/kiro.
+  return runtimes.length > 0 && runtimes.every((runtime) => runtimeRow(runtime).rules.kind === 'inline')
+    ? 'inline'
+    : 'native';
 }
 
 export function quietGeneratedFiles(
@@ -560,4 +553,258 @@ export function quietEntryRequirements(
   if (row.id === 'amp' || row.id === 'gemini')
     return { file: row.id === 'amp' ? 'AGENTS.md' : 'GEMINI.md', needles: [`@${home}/AGENTS.md`], json: false };
   return undefined;
+}
+
+const ROUTER_RULE = '.agents/rules/wolven-router.md';
+
+/** The inline Cynefin router body, from the shipped template, without its frontmatter. */
+export async function readRouterBody(ctx: Context): Promise<string> {
+  const raw = await fs.readFile(path.join(ctx.templatesDir, ...ROUTER_RULE.split('/')), 'utf8');
+  return `${stripFrontmatter(raw).trimEnd()}\n`;
+}
+
+/** Wraps an inline rule body in `frontmatter` (e.g. `alwaysApply: true`, `trigger: always_on`). */
+export function wrapInlineRule(body: string, frontmatter: string): string {
+  return `---\n${frontmatter}\n---\n\n${body}`;
+}
+
+/** What Layer 2 + Layer 3 wiring reports beyond files written: trust hints and merge warnings. */
+export interface LayerWiringResult extends StepResult {
+  notes: string[];
+  warnings: string[];
+}
+
+/** The four primary runtimes that get deterministic Layer 1/2/3 wiring. */
+const PRIMARY_RUNTIMES: readonly Runtime[] = ['claude', 'cursor', 'codex', 'antigravity'];
+
+/** True when a hook config already exists in a shape the merge can extend; returns the merged JSON text. */
+function mergeJsonHookConfig(existing: string, ours: string): string | undefined {
+  let existingObj: unknown;
+  let oursObj: unknown;
+  try {
+    existingObj = JSON.parse(existing);
+    oursObj = JSON.parse(ours);
+  } catch {
+    return undefined;
+  }
+  if (!isJsonObject(existingObj) || !isJsonObject(oursObj)) return undefined;
+  const merged: Record<string, unknown> = { ...existingObj };
+  if (isJsonObject(oursObj.hooks)) {
+    merged.hooks = mergeEventArrays(isJsonObject(existingObj.hooks) ? existingObj.hooks : {}, oursObj.hooks);
+  }
+  return `${JSON.stringify(merged, null, 2)}\n`;
+}
+
+function isJsonObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** Appends each of `ours`'s hook-event arrays to `existing`, deduped by entry JSON. */
+function mergeEventArrays(existing: Record<string, unknown>, ours: Record<string, unknown>): Record<string, unknown> {
+  const merged: Record<string, unknown> = { ...existing };
+  for (const [event, value] of Object.entries(ours)) {
+    if (Array.isArray(value) && Array.isArray(existing[event])) {
+      merged[event] = dedupeEntries([...existing[event], ...value]);
+    } else if (Array.isArray(value)) {
+      merged[event] = value;
+    } else if (isJsonObject(value) && isJsonObject(existing[event])) {
+      merged[event] = mergeEventArrays(existing[event], value);
+    } else {
+      merged[event] = value;
+    }
+  }
+  return merged;
+}
+
+function dedupeEntries(entries: unknown[]): unknown[] {
+  const seen = new Set<string>();
+  return entries.filter((entry) => {
+    const key = typeof entry === 'string' ? entry : JSON.stringify(entry);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+/**
+ * Writes `rel` from `content`, merging it into an existing JSON hook config
+ * when present. A mergeable existing file is extended in place; a file that
+ * cannot be merged (not JSON, or not an object) is left untouched and
+ * reported in `warnings` instead of being silently skipped.
+ */
+async function writeHookConfig(
+  ctx: Context,
+  rel: string,
+  content: string,
+  created: string[],
+  skipped: string[],
+  warnings: string[],
+): Promise<void> {
+  const full = path.join(ctx.root, ...rel.split('/'));
+  if (!(await pathExists(full))) {
+    await fs.mkdir(path.dirname(full), { recursive: true });
+    await fs.writeFile(full, content, 'utf8');
+    created.push(rel);
+    return;
+  }
+  const existing = await fs.readFile(full, 'utf8');
+  const merged = mergeJsonHookConfig(existing, content);
+  if (merged === undefined) {
+    skipped.push(rel);
+    warnings.push(`${rel} already exists and could not be merged; add the wolven harness hooks to it by hand.`);
+    return;
+  }
+  if (merged === existing) {
+    skipped.push(rel);
+    return;
+  }
+  await fs.writeFile(full, merged, 'utf8');
+  created.push(rel);
+}
+
+/** Codex `.codex/hooks.json` needs `[features] hooks = true` in `.codex/config.toml`. */
+async function writeCodexConfig(ctx: Context, created: string[], skipped: string[], warnings: string[]): Promise<void> {
+  const rel = '.codex/config.toml';
+  const full = path.join(ctx.root, ...rel.split('/'));
+  const content = '[features]\nhooks = true\n';
+  if (!(await pathExists(full))) {
+    await fs.mkdir(path.dirname(full), { recursive: true });
+    await fs.writeFile(full, content, 'utf8');
+    created.push(rel);
+    return;
+  }
+  const existing = await fs.readFile(full, 'utf8');
+  if (/^\s*hooks\s*=\s*true\s*$/m.test(existing)) {
+    skipped.push(rel);
+    return;
+  }
+  skipped.push(rel);
+  warnings.push(`${rel} does not enable hooks; add "[features]\\nhooks = true" so Codex runs .codex/hooks.json.`);
+}
+
+function claudeSettings(home: string): string {
+  return jsonFile({
+    hooks: {
+      SessionStart: [
+        {
+          matcher: 'startup|resume|clear|compact',
+          hooks: [
+            {
+              type: 'command',
+              command: `node "$CLAUDE_PROJECT_DIR/${home}/.agents/hooks/session-start.mjs"`,
+              source: 'compact',
+            },
+          ],
+        },
+      ],
+      PreToolUse: [
+        {
+          matcher: 'Bash|Read|Grep|Glob',
+          hooks: [
+            {
+              type: 'command',
+              command: `node "$CLAUDE_PROJECT_DIR/${home}/.agents/hooks/secret-path-guard.mjs" || exit 2`,
+            },
+          ],
+        },
+      ],
+    },
+  });
+}
+
+function cursorHooksConfig(home: string): string {
+  return jsonFile({
+    version: 1,
+    hooks: {
+      sessionStart: [{ command: `node ${home}/.agents/hooks/session-start.mjs` }],
+      beforeReadFile: [{ command: `node ${home}/.agents/hooks/secret-path-guard.mjs`, failClosed: true }],
+      beforeShellExecution: [{ command: `node ${home}/.agents/hooks/secret-path-guard.mjs`, failClosed: true }],
+    },
+  });
+}
+
+function codexHooksConfig(home: string): string {
+  return jsonFile({
+    hooks: {
+      SessionStart: [{ command: `node ${home}/.agents/hooks/session-start.mjs` }],
+      PreToolUse: [{ command: `node ${home}/.agents/hooks/secret-path-guard.mjs`, matcher: 'Bash|Read|Grep|Glob' }],
+    },
+  });
+}
+
+function antigravityHooksConfig(home: string): string {
+  return jsonFile({
+    hooks: {
+      SessionStart: [{ command: `node ${home}/.agents/hooks/session-start.mjs` }],
+      PreToolUse: [{ command: `node ${home}/.agents/hooks/secret-path-guard.mjs --runtime antigravity` }],
+    },
+  });
+}
+
+function antigravitySkillsJson(home: string): string {
+  return jsonFile({ entries: [{ path: `${home}/.agents/skills` }] });
+}
+
+/**
+ * Wires the 3-layer enforcement for the selected primary runtimes: Layer 1
+ * inline Cynefin router (`.claude/rules/wolven-router.md` + `CLAUDE.local.md`,
+ * `.cursor/rules/wolven-router.mdc`, `.agents/rules/wolven-router.md` +
+ * `.agents/skills.json`), Layer 2 `SessionStart` reminder, and Layer 3
+ * security-only `PreToolUse` guard (Codex also gets `[features] hooks = true`).
+ * Secondary runtimes keep the marked AGENTS.md fallback and get no wiring here.
+ */
+export async function wireRuntimeLayers(opts: Options, ctx: Context, harnessHome: string): Promise<LayerWiringResult> {
+  const created: string[] = [];
+  const skipped: string[] = [];
+  const notes: string[] = [];
+  const warnings: string[] = [];
+  const home = harnessHome || '.wolven-harness';
+  const router = await readRouterBody(ctx);
+
+  for (const runtime of opts.runtimes) {
+    if (!PRIMARY_RUNTIMES.includes(runtime)) continue;
+    switch (runtime) {
+      case 'claude': {
+        await createFile(ctx, '.claude/rules/wolven-router.md', router, created, skipped);
+        await createFile(ctx, 'CLAUDE.local.md', '@AGENTS.md\n', created, skipped);
+        await writeHookConfig(ctx, '.claude/settings.json', claudeSettings(home), created, skipped, warnings);
+        break;
+      }
+      case 'cursor': {
+        await createFile(
+          ctx,
+          '.cursor/rules/wolven-router.mdc',
+          wrapInlineRule(router, 'alwaysApply: true'),
+          created,
+          skipped,
+        );
+        await writeHookConfig(ctx, '.cursor/hooks.json', cursorHooksConfig(home), created, skipped, warnings);
+        break;
+      }
+      case 'codex': {
+        await writeHookConfig(ctx, '.codex/hooks.json', codexHooksConfig(home), created, skipped, warnings);
+        await writeCodexConfig(ctx, created, skipped, warnings);
+        notes.push('Codex: run /hooks once in a Codex session to trust .codex/hooks.json.');
+        break;
+      }
+      case 'antigravity': {
+        await createFile(
+          ctx,
+          '.agents/rules/wolven-router.md',
+          wrapInlineRule(router, 'trigger: always_on'),
+          created,
+          skipped,
+        );
+        await createFile(ctx, '.agents/skills.json', antigravitySkillsJson(home), created, skipped);
+        await writeHookConfig(ctx, '.agents/hooks.json', antigravityHooksConfig(home), created, skipped, warnings);
+        break;
+      }
+      default:
+        break;
+    }
+  }
+
+  created.sort();
+  skipped.sort();
+  return { created, skipped, notes, warnings };
 }

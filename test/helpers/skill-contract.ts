@@ -73,7 +73,7 @@ export async function readSkill(name: string): Promise<SkillContract> {
 }
 
 /** The shared git-host operations table, relative to the skills root. */
-const SHARED_HOST_TABLE = ['code-pr', 'references', 'host-operations.md'];
+const SHARED_HOST_TABLE = ['wolven-pr', 'references', 'host-operations.md'];
 
 function isExternalLink(url: string): boolean {
   return /^([a-z][a-z0-9+.-]*:)/i.test(url) || url.startsWith('#');

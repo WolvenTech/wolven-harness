@@ -211,9 +211,9 @@ test('claim-fail-closed: claim-deprecated — the message names superseded_by', 
       'docs/adrs/adr-006-old-decision.md': stableAdr({
         title: 'Old decision',
         status: 'deprecated',
-        supersededBy: 'adr-007-new-decision',
+        supersededBy: 'adr-107-new-decision',
       }),
-      'docs/adrs/adr-007-new-decision.md': stableAdr({ title: 'New decision' }),
+      'docs/adrs/adr-107-new-decision.md': stableAdr({ title: 'New decision' }),
       'README.md': 'see ADR-006 for the decision\n',
     },
     { git: true },
@@ -225,7 +225,7 @@ test('claim-fail-closed: claim-deprecated — the message names superseded_by', 
   assert.match(result.stdout, /claim-deprecated/);
   assert.match(result.stdout, /README\.md:1/);
   assert.match(result.stdout, /ADR-006/);
-  assert.match(result.stdout, /adr-007-new-decision/);
+  assert.match(result.stdout, /adr-107-new-decision/);
 });
 
 test('claim-fail-closed: claim-slug-mismatch — a slug-form token with the wrong slug exits 1', async () => {
@@ -265,7 +265,7 @@ test('claim-fail-closed: claim-ok — a stable ADR with a bare and a correct slu
 test("self-claim: the package repo's own ADR-001 doc and AGENTS.md citation pass validate", async () => {
   // why: the folded harness section cites ADR-000 and the standing rules, so the fixture has to include them.
   const read = (rel: string) => readFile(path.join(repoRoot, rel), 'utf8');
-  const [adr001, adr000, agentsMd, qmdFirst, yagni, comments, precedence] = await Promise.all([
+  const [adr001, adr000, agentsMd, qmdFirst, yagni, comments, precedence, router] = await Promise.all([
     read('docs/adrs/adr-001-claim-path.md'),
     read('docs/adrs/adr-000-record-architecture-decisions.md'),
     read('AGENTS.md'),
@@ -273,6 +273,7 @@ test("self-claim: the package repo's own ADR-001 doc and AGENTS.md citation pass
     read('.agents/rules/yagni-strict.md'),
     read('.agents/rules/comments.md'),
     read('.agents/rules/project-skill-precedence.md'),
+    read('.agents/rules/wolven-router.md'),
   ]);
 
   const dir = await makeRepo(
@@ -284,6 +285,7 @@ test("self-claim: the package repo's own ADR-001 doc and AGENTS.md citation pass
       '.agents/rules/yagni-strict.md': yagni,
       '.agents/rules/comments.md': comments,
       '.agents/rules/project-skill-precedence.md': precedence,
+      '.agents/rules/wolven-router.md': router,
     },
     { git: true },
   );

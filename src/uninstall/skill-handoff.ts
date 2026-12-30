@@ -1,60 +1,55 @@
-import { copyFile, mkdir } from 'node:fs/promises';
+import { cp, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as p from '@clack/prompts';
 import { RUNTIME_REGISTRY, runtimeRow } from '../setup/runtimes.js';
-import type { Choice, Io, Prompter, Runtime } from '../setup/types.js';
+import type { Choice, Io, Runtime } from '../setup/types.js';
 
-interface HandoffPrompter extends Partial<Prompter> {
-  confirm?: (opts: { message: string; initialValue?: boolean }) => Promise<boolean | undefined>;
-}
-
-/** Resolves the template SKILL.md for harness-remove from shipped package templates. */
-function resolveTemplateHarnessRemoveSkill(): string {
+/** Resolves the template directory for wolven-guide from shipped package templates. */
+function resolveTemplateWolvenGuide(): string {
   const here = path.dirname(fileURLToPath(import.meta.url));
-  return path.resolve(here, '..', '..', 'templates', '.agents', 'skills', 'harness-remove', 'SKILL.md');
+  return path.resolve(here, '..', '..', 'templates', '.agents', 'skills', 'wolven-guide');
 }
 
 /**
- * Installs the harness-remove skill into the target directory for the given runtime.
+ * Installs the wolven-guide skill into the target directory for the given runtime.
  *
  * @param targetDir - The root project directory to install the skill into.
- * @param runtime - The target AI runtime whose skills path should receive harness-remove.
+ * @param runtime - The target AI runtime whose skills path should receive wolven-guide.
  * @returns The destination skill directory path.
  */
-export async function installHarnessRemoveSkill(targetDir: string, runtime: Runtime): Promise<string> {
+export async function installWolvenGuide(targetDir: string, runtime: Runtime): Promise<string> {
   const row = runtimeRow(runtime);
   // invariant: runtime skill paths are derived solely from RUNTIME_REGISTRY without hardcoded literals.
-  const targetSkillDir = path.join(targetDir, ...row.skills.path.split('/'), 'harness-remove');
-  const sourceSkillFile = resolveTemplateHarnessRemoveSkill();
+  const targetSkillDir = path.join(targetDir, ...row.skills.path.split('/'), 'wolven-guide');
+  const sourceSkillDir = resolveTemplateWolvenGuide();
 
   await mkdir(targetSkillDir, { recursive: true });
-  await copyFile(sourceSkillFile, path.join(targetSkillDir, 'SKILL.md'));
+  await cp(sourceSkillDir, targetSkillDir, { recursive: true, force: false });
 
   return targetSkillDir;
 }
 
 /**
- * Offers to install the harness-remove skill into a chosen runtime after uninstall removal completes.
+ * Offers to install the wolven-guide skill into a chosen runtime after uninstall removal completes.
  *
  * @param targetDir - The root project directory where uninstall ran.
  * @param io - Terminal I/O streams and prompter context.
  */
 export async function offerSkillHandoff(targetDir: string, io: Io): Promise<void> {
-  const prompter = (io.prompts ?? (io as { prompter?: HandoffPrompter }).prompter) as HandoffPrompter | undefined;
+  const prompter = io.prompts;
 
   let confirmed = false;
 
   if (prompter !== undefined) {
     if (typeof prompter.confirm === 'function') {
       const answer = await prompter.confirm({
-        message: 'Install harness-remove skill for agent-assisted cleanup of remaining shared files?',
-        initialValue: false,
+        message: 'Install wolven-guide skill for agent-assisted cleanup of remaining shared files?',
       });
       confirmed = answer === true;
     } else if (typeof prompter.select === 'function') {
       const answer = await prompter.select<'yes' | 'no'>({
-        message: 'Install harness-remove skill for agent-assisted cleanup of remaining shared files?',
+        message: 'Install wolven-guide skill for agent-assisted cleanup of remaining shared files?',
         options: [
           { value: 'yes', label: 'yes' },
           { value: 'no', label: 'no' },
@@ -66,7 +61,7 @@ export async function offerSkillHandoff(targetDir: string, io: Io): Promise<void
     const streams = { input: io.stdin as NodeJS.ReadStream, output: io.stdout as NodeJS.WriteStream };
     try {
       const answer = await p.confirm({
-        message: 'Install harness-remove skill for agent-assisted cleanup of remaining shared files?',
+        message: 'Install wolven-guide skill for agent-assisted cleanup of remaining shared files?',
         initialValue: false,
         ...streams,
       });
@@ -92,14 +87,14 @@ export async function offerSkillHandoff(targetDir: string, io: Io): Promise<void
 
   if (typeof prompter?.select === 'function') {
     selectedRuntime = await prompter.select<Runtime>({
-      message: 'Select runtime to install harness-remove skill into:',
+      message: 'Select runtime to install wolven-guide skill into:',
       options: runtimeOptions,
     });
   } else if (io.isTTY) {
     const streams = { input: io.stdin as NodeJS.ReadStream, output: io.stdout as NodeJS.WriteStream };
     try {
       const answer = await p.select({
-        message: 'Select runtime to install harness-remove skill into:',
+        message: 'Select runtime to install wolven-guide skill into:',
         options: runtimeOptions,
         ...streams,
       });
@@ -116,11 +111,9 @@ export async function offerSkillHandoff(targetDir: string, io: Io): Promise<void
     return;
   }
 
-  const targetSkillDir = await installHarnessRemoveSkill(targetDir, selectedRuntime);
+  const targetSkillDir = await installWolvenGuide(targetDir, selectedRuntime);
 
-  io.stdout.write(`\nInstalled harness-remove skill to ${targetSkillDir}\n`);
+  io.stdout.write(`\nInstalled wolven-guide skill to ${targetSkillDir}\n`);
   io.stdout.write('Invocation instructions:\n');
-  io.stdout.write(
-    '  Ask your agent: "Run the harness-remove skill to inspect and clean up remaining harness traces."\n',
-  );
+  io.stdout.write('  Ask your agent: "Run the wolven-guide skill to inspect and clean up remaining harness traces."\n');
 }

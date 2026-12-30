@@ -162,15 +162,18 @@ test('runtime-wiring: symlink failure exits 1 naming macOS/Linux', async () => {
   }
 });
 
-test('runtime-wiring: end-to-end codex,cursor via CLI creates only the cursor hook config', async () => {
-  const dir = await makeRepo({ 'AGENTS.md': '# AGENTS\n' }, { git: true, layout: 'home' });
+test('runtime-wiring: end-to-end codex,cursor via CLI wires both hook configs and cursor router', async () => {
+  const dir = await makeRepo({ 'AGENTS.md': '# AGENTS\n' }, { git: true });
 
-  await run(['setup', '--git-host', 'gh', '--runtimes', 'codex,cursor'], { cwd: dir });
+  const result = await run(['setup', '--git-host', 'gh', '--runtimes', 'codex,cursor'], { cwd: dir });
+  assert.equal(result.code, 0, result.stderr);
 
-  for (const rel of ['.claude', '.codex', '.cursor/rules']) {
-    await assert.rejects(fs.lstat(path.join(dir, rel)), `${rel} does not exist`);
-  }
-  assert.deepEqual(await fs.readdir(path.join(dir, '.cursor')), ['hooks.json']);
+  // why: codex needs the [features] hooks toggle, cursor needs only the hook config.
+  assert.ok((await fs.lstat(path.join(dir, '.codex/hooks.json'))).isFile());
+  assert.ok((await fs.lstat(path.join(dir, '.codex/config.toml'))).isFile());
+  assert.ok((await fs.lstat(path.join(dir, '.cursor/hooks.json'))).isFile());
+  assert.ok((await fs.lstat(path.join(dir, '.cursor/rules/wolven-router.mdc'))).isFile());
+  await assert.rejects(fs.lstat(path.join(dir, '.claude')), '.claude does not exist');
 });
 
 test('runtime-wiring: runtimes page cites three URLs; README install lines cite macOS/Linux', async () => {
@@ -241,7 +244,7 @@ test('runtime-detect: an empty home and no repo markers preselect nothing but li
 
 test('runtime-flag: --runtimes accepts every registry id', async () => {
   for (const id of IDS) {
-    const dir = await makeRepo({}, { git: true, layout: 'home' });
+    const dir = await makeRepo({}, { git: true });
     const result = await run(['setup', '--git-host', 'gh', '--runtimes', id], { cwd: dir });
 
     assert.equal(result.code, 0, `${id}: ${result.stderr}`);
@@ -251,7 +254,9 @@ test('runtime-flag: --runtimes accepts every registry id', async () => {
     assert.deepEqual(config.runtimes, [id], id);
   }
 
-  const opencode = await makeRepo({}, { git: true, layout: 'home' });
+  // why: secondary runtimes keep the AGENTS.md fallback and write no native rule file.
+  const opencode = await makeRepo({}, { git: true });
   await run(['setup', '--git-host', 'gh', '--runtimes', 'opencode'], { cwd: opencode });
-  assert.ok((await fs.lstat(path.join(opencode, 'opencode.json'))).isFile(), 'opencode wiring was created');
+  await assert.rejects(fs.lstat(path.join(opencode, 'opencode.json')), 'opencode gets no per-runtime wiring');
+  assert.ok((await fs.lstat(path.join(opencode, 'AGENTS.md'))).isFile(), 'marked AGENTS.md is written');
 });

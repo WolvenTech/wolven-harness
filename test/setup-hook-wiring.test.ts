@@ -6,10 +6,11 @@ import { test } from 'node:test';
 import { pathExists } from '../src/path-exists.js';
 import { makeRepo, run } from './helpers/fixture.js';
 
-const GUARD = '.agents/hooks/secret-path-guard.mjs';
+const GUARD = '.wolven-harness/.agents/hooks/secret-path-guard.mjs';
+const SESSION = '.wolven-harness/.agents/hooks/session-start.mjs';
 
 async function setup(dir: string, runtimes: string) {
-  return run(['setup', '--git-host', 'gh', '--runtimes', runtimes], { cwd: dir });
+  return run(['setup', '--git-host', 'gh', '--runtimes', runtimes, '--offline'], { cwd: dir });
 }
 
 async function readJson(dir: string, rel: string): Promise<Record<string, unknown>> {
@@ -17,7 +18,7 @@ async function readJson(dir: string, rel: string): Promise<Record<string, unknow
 }
 
 test('proof-secret-path-guard-cursor-wiring: cursor gets .cursor/hooks.json running the guard on reads and shell', async () => {
-  const dir = await makeRepo({ 'README.md': '# demo\n' }, { git: true, layout: 'home' });
+  const dir = await makeRepo({ 'README.md': '# demo\n' }, { git: true });
 
   const result = await setup(dir, 'cursor');
   assert.equal(result.code, 0, result.stderr);
@@ -38,74 +39,132 @@ test('proof-secret-path-guard-cursor-wiring: cursor gets .cursor/hooks.json runn
   assert.ok(await pathExists(path.join(dir, GUARD)), `${GUARD} should be copied`);
 });
 
-test('proof-secret-path-guard-claude-wiring: claude gets .claude/settings.json with a PreToolUse guard', async () => {
-  const dir = await makeRepo({ 'README.md': '# demo\n' }, { git: true, layout: 'home' });
+test('proof-secret-path-guard-claude-wiring: claude gets .claude/settings.json with SessionStart and a PreToolUse guard', async () => {
+  const dir = await makeRepo({ 'README.md': '# demo\n' }, { git: true });
 
   const result = await setup(dir, 'claude');
   assert.equal(result.code, 0, result.stderr);
 
   const config = await readJson(dir, '.claude/settings.json');
-  const preToolUse = (config.hooks as Record<string, unknown>).PreToolUse as {
+  const hooks = config.hooks as Record<string, unknown>;
+  const sessionStart = hooks.SessionStart as {
     matcher: string;
-    hooks: { type: string; command: string }[];
+    hooks: { type: string; command: string; source?: string }[];
   }[];
-  const matched = preToolUse[0].matcher.split('|');
-  assert.ok(matched.includes('Read') && matched.includes('Bash'), preToolUse[0].matcher);
+  assert.ok(sessionStart[0].hooks[0].command.includes(SESSION), sessionStart[0].hooks[0].command);
+  assert.equal(sessionStart[0].hooks[0].source, 'compact');
+
+  const preToolUse = hooks.PreToolUse as { matcher: string; hooks: { type: string; command: string }[] }[];
+  assert.ok(preToolUse[0].matcher.split('|').includes('Read') && preToolUse[0].matcher.split('|').includes('Bash'));
   assert.equal(preToolUse[0].hooks[0].type, 'command');
   assert.ok(preToolUse[0].hooks[0].command.includes(GUARD), preToolUse[0].hooks[0].command);
-  assert.ok(await pathExists(path.join(dir, '.claude/skills')), '.claude/skills should coexist with the settings file');
 });
 
-test('proof-secret-path-guard-no-hook-for-inline-only: codex alone writes no hook config', async () => {
-  const dir = await makeRepo({ 'README.md': '# demo\n' }, { git: true, layout: 'home' });
+test('proof-secret-path-guard-codex-wiring: codex gets .codex/hooks.json and .codex/config.toml with hooks enabled', async () => {
+  const dir = await makeRepo({ 'README.md': '# demo\n' }, { git: true });
 
   const result = await setup(dir, 'codex');
   assert.equal(result.code, 0, result.stderr);
 
-  assert.equal(await pathExists(path.join(dir, '.cursor/hooks.json')), false);
-  assert.equal(await pathExists(path.join(dir, '.claude/settings.json')), false);
+  const config = await readJson(dir, '.codex/hooks.json');
+  const hooks = config.hooks as Record<string, { command: string }[]>;
+  assert.ok(hooks.PreToolUse?.some((entry) => entry.command.includes(GUARD)));
+  assert.ok(hooks.SessionStart?.some((entry) => entry.command.includes(SESSION)));
+  assert.equal(await readFile(path.join(dir, '.codex/config.toml'), 'utf8'), '[features]\nhooks = true\n');
+});
+
+test('proof-secret-path-guard-antigravity-wiring: antigravity gets .agents/hooks.json with --runtime antigravity', async () => {
+  const dir = await makeRepo({ 'README.md': '# demo\n' }, { git: true });
+
+  const result = await setup(dir, 'antigravity');
+  assert.equal(result.code, 0, result.stderr);
+
+  const config = await readJson(dir, '.agents/hooks.json');
+  const hooks = config.hooks as Record<string, { command: string }[]>;
+  const preToolUse = hooks.PreToolUse ?? [];
+  assert.ok(
+    preToolUse.some((entry) => entry.command.includes('--runtime antigravity')),
+    JSON.stringify(preToolUse),
+  );
+  assert.ok(preToolUse.some((entry) => entry.command.includes(GUARD)));
 });
 
 test('hook config is written for cursor even when an inline runtime is also selected', async () => {
-  const dir = await makeRepo({ 'README.md': '# demo\n' }, { git: true, layout: 'home' });
+  const dir = await makeRepo({ 'README.md': '# demo\n' }, { git: true });
 
   const result = await setup(dir, 'codex,cursor');
   assert.equal(result.code, 0, result.stderr);
 
   assert.ok(await pathExists(path.join(dir, '.cursor/hooks.json')));
+  assert.ok(await pathExists(path.join(dir, '.codex/hooks.json')));
   assert.equal(await pathExists(path.join(dir, '.claude/settings.json')), false);
 });
 
-test('pre-existing hook config is skipped, not merged', async () => {
+test('pre-existing hook config is merged, not skipped', async () => {
   const cursorHooks = '{ "version": 1, "hooks": { "stop": [{ "command": "./mine.sh" }] } }\n';
   const claudeSettings = '{ "permissions": { "allow": ["Bash(ls)"] } }\n';
   const dir = await makeRepo(
     { 'README.md': '# demo\n', '.cursor/hooks.json': cursorHooks, '.claude/settings.json': claudeSettings },
-    { git: true, layout: 'home' },
+    { git: true },
   );
 
   const result = await setup(dir, 'claude,cursor');
   assert.equal(result.code, 0, result.stderr);
 
-  assert.equal(await readFile(path.join(dir, '.cursor/hooks.json'), 'utf8'), cursorHooks);
-  assert.equal(await readFile(path.join(dir, '.claude/settings.json'), 'utf8'), claudeSettings);
+  const cursor = await readJson(dir, '.cursor/hooks.json');
+  const cursorHooksObj = cursor.hooks as Record<string, { command: string }[]>;
+  assert.ok(
+    cursorHooksObj.stop?.some((entry) => entry.command === './mine.sh'),
+    'existing stop hook preserved',
+  );
+  assert.ok(
+    cursorHooksObj.beforeReadFile?.some((entry) => entry.command.includes(GUARD)),
+    'guard merged in',
+  );
+
+  const claude = await readJson(dir, '.claude/settings.json');
+  assert.deepEqual(
+    (claude.permissions as Record<string, unknown>).allow,
+    ['Bash(ls)'],
+    'existing permissions preserved',
+  );
+  const claudeHooks = claude.hooks as Record<string, unknown>;
+  assert.ok(claudeHooks.PreToolUse !== undefined, 'guard merged in');
 });
 
-test('proof-quiet-install-parity-wiring: the root scaffold copies worktree-parity.mjs and wires no SessionStart', async () => {
-  const dir = await makeRepo({ 'README.md': '# demo\n' }, { git: true, layout: 'home' });
+test('unmergeable pre-existing hook config is warned, not overwritten', async () => {
+  const dir = await makeRepo({ 'README.md': '# demo\n', '.cursor/hooks.json': 'not-json\n' }, { git: true });
 
-  const result = await setup(dir, 'claude,cursor');
+  const result = await setup(dir, 'cursor');
   assert.equal(result.code, 0, result.stderr);
+  assert.equal(await readFile(path.join(dir, '.cursor/hooks.json'), 'utf8'), 'not-json\n');
+  assert.match(result.stderr, /\.cursor\/hooks\.json already exists and could not be merged/);
+});
 
-  assert.ok(await pathExists(path.join(dir, '.agents/hooks/worktree-parity.mjs')));
-  const claude = JSON.stringify(await readJson(dir, '.claude/settings.json'));
-  const cursor = JSON.stringify(await readJson(dir, '.cursor/hooks.json'));
-  assert.ok(!claude.includes('SessionStart') && !claude.includes('worktree-parity'), claude);
-  assert.ok(!cursor.includes('sessionStart') && !cursor.includes('worktree-parity'), cursor);
+test('proof-layer2-session-start: all four primary runtimes wire the shared reminder with no per-turn hook', async () => {
+  const dir = await makeRepo({ 'README.md': '# demo\n' }, { git: true });
+
+  const result = await setup(dir, 'claude,cursor,codex,antigravity');
+  assert.equal(result.code, 0, result.stderr);
+  assert.ok(await pathExists(path.join(dir, SESSION)), `${SESSION} copied once`);
+
+  for (const rel of ['.claude/settings.json', '.cursor/hooks.json', '.codex/hooks.json', '.agents/hooks.json']) {
+    const raw = await readFile(path.join(dir, rel), 'utf8');
+    assert.ok(
+      raw.includes('session-start.mjs') || raw.includes('SessionStart') || raw.includes('sessionStart'),
+      `${rel} wires the reminder`,
+    );
+  }
+  // invariant: no unconditional per-turn hooks (UserPromptSubmit / PreInvocation).
+  for (const rel of ['.claude/settings.json', '.codex/hooks.json']) {
+    const raw = await readFile(path.join(dir, rel), 'utf8');
+    assert.doesNotMatch(raw, /UserPromptSubmit/);
+  }
+  assert.doesNotMatch(await readFile(path.join(dir, '.agents/hooks.json'), 'utf8'), /PreInvocation/);
 });
 
 test('the wired guard command denies a secret read from the repo root', async () => {
-  const dir = await makeRepo({ 'README.md': '# demo\n' }, { git: true, layout: 'home' });
+  const dir = await makeRepo({ 'README.md': '# demo\n' }, { git: true });
 
   const result = await setup(dir, 'claude,cursor');
   assert.equal(result.code, 0, result.stderr);
@@ -121,7 +180,7 @@ test('the wired guard command denies a secret read from the repo root', async ()
 });
 
 test('proof-sp-it1-claude-unavailable-blocks: the wired claude command exits 2 without node or without the script', async () => {
-  const dir = await makeRepo({ 'README.md': '# demo\n' }, { git: true, layout: 'home' });
+  const dir = await makeRepo({ 'README.md': '# demo\n' }, { git: true });
 
   const result = await setup(dir, 'claude');
   assert.equal(result.code, 0, result.stderr);
@@ -147,7 +206,7 @@ test('proof-sp-it1-claude-unavailable-blocks: the wired claude command exits 2 w
 });
 
 test('proof-sp-it1-readme-parity: README snippets are byte-equal to the full-install hook config', async () => {
-  const dir = await makeRepo({ 'README.md': '# demo\n' }, { git: true, layout: 'home' });
+  const dir = await makeRepo({ 'README.md': '# demo\n' }, { git: true });
   const result = await setup(dir, 'cursor,claude');
   assert.equal(result.code, 0, result.stderr);
 

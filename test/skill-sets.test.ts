@@ -4,7 +4,6 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { CORE_SKILLS, SET_SKILLS, skillFolders } from '../src/setup/skill-sets.js';
-import { readSkill } from './helpers/skill-contract.js';
 
 const skillsDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'templates', '.agents', 'skills');
 
@@ -19,18 +18,21 @@ test('skill-sets: core and the optional sets partition the template skill folder
   assert.equal(new Set(listed).size, listed.length, 'no skill is in two sets');
 });
 
-test('skill-sets: the folders for all sets are every template skill', async () => {
-  assert.equal(skillFolders(['ship', 'discovery']).length, 24);
-  assert.equal(skillFolders([]).length, CORE_SKILLS.length);
-});
-
-test('skill-sets: core skills cope with an absent code-commit', async () => {
-  const harnessInit = (await readSkill('harness-init')).body;
-  assert.match(harnessInit, /`code-commit`\s+is not installed[\s\S]*plain `git commit`/);
-
-  const execute = (await readSkill('code-execute')).body;
-  assert.match(execute, /`code-commit` not installed[\s\S]*never\s+commit automatically/);
-
-  const spec = (await readSkill('code-spec')).body;
-  assert.match(spec, /PRD is optional input/);
+test('skill-sets: base installs the Wolven and vendor skills, with the loop in the optional ship set', () => {
+  assert.deepEqual([...skillFolders([])].sort(), [
+    'handoff',
+    'pragmatic-guard',
+    'prototype',
+    'qmd',
+    'the-fool',
+    'the-jury',
+    'wolven-adr',
+    'wolven-grilling',
+    'wolven-guide',
+    'wolven-pr',
+    'wolven-review',
+    'wolven-swarm',
+    'wolven-wizard',
+  ]);
+  assert.deepEqual(SET_SKILLS.ship, ['wolven-loop']);
 });

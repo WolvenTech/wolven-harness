@@ -115,7 +115,7 @@ test('setup-prompts: a folder outside any repository runs the outside mode', asy
   assert.equal(await configExists(dir), true);
   assert.equal(await readFile(path.join(dir, 'README.md'), 'utf8'), '# fixture\n');
   const files = (await walkFiles(dir)).sort();
-  assert.ok(files.includes('.agents/skills/harness-init/SKILL.md'));
+  assert.ok(files.includes('.agents/skills/wolven-guide/SKILL.md'));
   assert.equal(files.includes('WOLVEN.md'), false);
 });
 
@@ -182,7 +182,6 @@ test('setup-config: a hand-added ignore key survives the re-run', async () => {
 test('proof-install-experience-config-rerun', async () => {
   const preserved = {
     ignore: ['templates/**', 'test/**'],
-    layout: 'home',
     codeRepo: '../client',
     commitConvention: { style: 'pattern', pattern: '^TASK-[0-9]+:', example: 'TASK-42: add feature' },
     comments: { paths: ['src/**', 'test/**'] },
@@ -192,6 +191,7 @@ test('proof-install-experience-config-rerun', async () => {
     version: 1,
     gitHost: 'bit',
     runtimes: ['codex'],
+    layout: 'home',
     ...preserved,
   };
   const dir = await makeRepo({ '.wolven-harness.json': `${JSON.stringify(initial)}\n` }, { git: true });
@@ -212,6 +212,9 @@ test('proof-install-experience-config-rerun', async () => {
   assert.equal(typeof config.packageVersion, 'string');
   assert.ok((config.packageVersion as string).length > 0);
   assert.equal(config.packageManager, 'none');
+  // why: an existing layout: home install retains its root-tracked full layout (ADR-008).
+  assert.equal(config.layout, 'home');
+  assert.equal(config.harnessHome, undefined);
 });
 
 test('proof-install-experience-config-rerun-linked', async () => {

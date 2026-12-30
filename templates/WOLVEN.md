@@ -1,4 +1,4 @@
-Before anything else: run the `harness-init` skill, step 0 — it integrates this file into `AGENTS.md` and then removes it. `WOLVEN.md` is transient; do not treat it as durable documentation.
+Use the `wolven-guide` skill for setup, repair, and cleanup help. `WOLVEN.md` is transient.
 
 <!-- wolven-harness:start -->
 
@@ -35,17 +35,13 @@ qmd query "<question>"
 
 ## Standing rules
 
+- `.agents/rules/wolven-router.md` — Cynefin routing and approval boundaries
+
 - `.agents/rules/qmd-first.md` — QMD before web, ADRs first
 - `.agents/rules/yagni-strict.md` — strict YAGNI; deferrals under `docs/deferrals/` only
 - `.agents/rules/secrets.md` — never read or print secret-shaped files; ask the Human when access is truly needed
 - `.agents/rules/comments.md` — comment style for added lines; run `harness:comments` before handing work back
 - `.agents/rules/project-skill-precedence.md` — before using a skill, check `.agents/skills/<name>/SKILL.md` and `.claude/skills/<name>/SKILL.md`; follow an available project copy, use the user-level copy only when neither exists, and resolve relative references from the selected skill directory
-
-## Harness score
-
-`harness:score` rates this repo's agent harness from its files alone, from L0
-to L4. Checks the repo chooses not to build are dropped in
-`.harness-score.json`, and every drop shows in the report.
 
 ## Architecture claims
 
@@ -55,7 +51,7 @@ profile ADR under `docs/adrs/`:
 
 - No matching profile ADR and no live legacy ADR — the claim **fails**, unless exactly one archived legacy ADR has that number, which **warns**.
 - A **legacy** ADR (an ADR-shaped file outside `docs/adrs/`) — the claim
-  **warns** until it is migrated into `docs/adrs/` via the `harness-init`
+  **warns** until it is migrated into `docs/adrs/` with the `wolven-adr`
   skill.
 - A `draft` or `deprecated` profile ADR, or more than one match — the claim
   **fails**.

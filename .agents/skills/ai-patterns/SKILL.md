@@ -13,7 +13,7 @@ evidence supports. "No change" is a valid answer.
 Ask-only: it runs only on a direct ask, and nothing else invokes it.
 
 **Consult:** `qmd`. Use the [qmd skill](../qmd/SKILL.md) for search and retrieval mechanics only.
-**Input:** an explicit ask plus a concrete question, such as "should `code-plan`
+**Input:** an explicit ask plus a concrete question, such as "should `tlc-spec-lean`
 load its examples on demand?" or "why did the resume record drift?".
 **Output:** a consultation reply in the shape under [Answer](#5-answer). It
 writes no files.
@@ -51,8 +51,8 @@ Each card has frontmatter (`review`, `checked`, `upstream`), then
    and the active skill's permissions all outrank a card. When a card conflicts
    with one, report the conflict and keep the local rule. For example, a card
    that suggests automatic PR review does not change
-   [code-review](../code-review/SKILL.md)'s explicit-ask rule, nor
-   [code-ci](../code-ci/SKILL.md)'s or [handoff](../handoff/SKILL.md)'s.
+   [wolven-review](../wolven-review/SKILL.md)'s explicit-ask rule, nor
+   [wolven-loop](../wolven-loop/SKILL.md)'s or [handoff](../handoff/SKILL.md)'s.
 3. **Always scope the search.** `knowledge` is excluded from default searches,
    so always pass `-c knowledge`; a search without it can never return a card.
 4. **Three cards at most** to start. Read a fourth only after naming the open

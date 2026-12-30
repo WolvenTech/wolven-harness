@@ -7,23 +7,21 @@ import { fileURLToPath } from 'node:url';
 import { runDriftChecks } from '../src/doctor/drift.js';
 import { execGit } from '../src/git.js';
 import { readConfig } from '../src/setup/config.js';
-import { HARNESS_SCORE_VERSION } from '../src/setup/harness-score.js';
 import { runSetup } from '../src/setup/index.js';
 import { RUNTIME_REGISTRY, setSymlinkImpl, wireQuietBootstrap } from '../src/setup/runtimes.js';
-import { QUIET_UNDO_LINE, quietNextSteps, quietSummary } from '../src/setup/summary.js';
+import { quietNextSteps, quietSummary } from '../src/setup/summary.js';
 import { makeRepo, run } from './helpers/fixture.js';
 import { makeIo } from './helpers/io.js';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const flags = ['--git-host', 'gh', '--runtimes', 'claude', '--skills', 'none'];
+const flags = ['--git-host', 'gh', '--runtimes', 'claude', '--skills', 'none', '--offline'];
 
-test('proof-quiet-install-setup-default: ignore first, mapped scaffold next, root config last', async () => {
+test('proof-quiet-install-setup-default: scaffold first, root config next, marked AGENTS.md last', async () => {
   const packageText = '{"name":"client","scripts":{"test":"client-test"}}\n';
   const root = await makeRepo({ 'package.json': packageText, 'AGENTS.md': 'Client instructions.\n' }, { git: true });
   const writes: string[] = [];
   let result: number;
   setSymlinkImpl(async (target, file, type) => {
-    assert.equal(writes.at(-1), '.wolven-harness.json', 'bootstrap follows the config write');
     await symlink(target, file, type);
   });
   try {
@@ -36,25 +34,30 @@ test('proof-quiet-install-setup-default: ignore first, mapped scaffold next, roo
   }
   assert.equal(result, 0);
   assert.equal(writes[0], '.wolven-harness/.gitignore');
-  assert.equal(writes.at(-1), '.wolven-harness.json');
-  assert.ok(writes.length > 10);
-  assert.ok(writes.slice(0, -1).every((file) => file.startsWith('.wolven-harness/')));
+  assert.equal(writes.at(-1), 'AGENTS.md');
+  const configIndex = writes.indexOf('.wolven-harness.json');
+  assert.ok(configIndex > 0, 'config is written after the scaffold');
+  assert.ok(writes.slice(0, configIndex).every((file) => file.startsWith('.wolven-harness/')));
   const config = await readConfig(root);
   assert.equal(config?.layout, 'linked');
   assert.equal(config.harnessHome, '.wolven-harness');
-  const skill = await readFile(path.join(root, '.wolven-harness/.agents/skills/adr/SKILL.md'), 'utf8');
+  const skill = await readFile(path.join(root, '.wolven-harness/.agents/skills/wolven-adr/SKILL.md'), 'utf8');
   assert.ok(skill.includes('.wolven-harness/docs/adrs/'));
   assert.equal(await readFile(path.join(root, 'package.json'), 'utf8'), packageText);
-  assert.equal(await readFile(path.join(root, 'AGENTS.md'), 'utf8'), 'Client instructions.\n');
-  const bootstrap = path.join(root, '.claude/skills/harness-init');
+  const agents = await readFile(path.join(root, 'AGENTS.md'), 'utf8');
+  assert.ok(
+    agents.startsWith('Client instructions.\n\n<!-- wolven-harness:start -->'),
+    'outside text preserved, block appended',
+  );
+  const bootstrap = path.join(root, '.claude/skills/wolven-guide');
   assert.equal((await lstat(bootstrap)).isSymbolicLink(), true);
   assert.equal(
     await realpath(bootstrap),
-    await realpath(path.join(root, '.wolven-harness/.agents/skills/harness-init')),
+    await realpath(path.join(root, '.wolven-harness/.agents/skills/wolven-guide')),
   );
   assert.equal((await lstat(path.join(root, '.claude/skills'))).isDirectory(), true);
-  assert.equal(existsSync(path.join(root, '.claude/rules')), false);
-  assert.equal(existsSync(path.join(root, '.claude/settings.json')), false);
+  assert.equal(existsSync(path.join(root, '.claude/rules/wolven-router.md')), true);
+  assert.equal(existsSync(path.join(root, '.claude/settings.json')), true);
 });
 
 test('proof-quiet-install-nested-gitignore: skills ignored, instructions, rules, hooks and ADRs included', async () => {
@@ -64,13 +67,14 @@ test('proof-quiet-install-nested-gitignore: skills ignored, instructions, rules,
     await readFile(path.join(root, '.wolven-harness/.gitignore'), 'utf8'),
     await readFile(path.join(repoRoot, 'templates/.wolven-harness/gitignore'), 'utf8'),
   );
-  const ignored = await execGit(root, ['check-ignore', '.wolven-harness/.agents/skills/adr/SKILL.md']);
-  assert.equal(ignored.stdout.trim(), '.wolven-harness/.agents/skills/adr/SKILL.md');
+  const ignored = await execGit(root, ['check-ignore', '.wolven-harness/.agents/skills/wolven-adr/SKILL.md']);
+  assert.equal(ignored.stdout.trim(), '.wolven-harness/.agents/skills/wolven-adr/SKILL.md');
   for (const file of [
     'AGENTS.md',
     '.gitignore',
     '.agents/rules/qmd-first.md',
     '.agents/hooks/secret-path-guard.mjs',
+    '.agents/hooks/session-start.mjs',
     'docs/adrs/adr-000-record-architecture-decisions.md',
   ]) {
     await assert.rejects(execGit(root, ['check-ignore', `.wolven-harness/${file}`]));
@@ -82,14 +86,9 @@ test('proof-quiet-install-nested-gitignore: skills ignored, instructions, rules,
     .map((line) => line.slice(3));
   assert.ok(paths.includes('.wolven-harness/AGENTS.md'));
   assert.ok(paths.includes('.wolven-harness.json'));
-  assert.ok(
-    paths.every(
-      (file) =>
-        file === '.wolven-harness.json' ||
-        file === '.claude/skills/harness-init' ||
-        /^\.wolven-harness\/(?:\.gitignore|AGENTS\.md|\.agents\/(?:rules|hooks)\/|docs\/adrs\/)/.test(file),
-    ),
-  );
+  assert.ok(paths.includes('AGENTS.md'), 'the marked root AGENTS.md is untracked');
+  assert.ok(paths.includes('CLAUDE.local.md'));
+  assert.ok(paths.includes('.claude/rules/wolven-router.md'));
 });
 
 test('proof-quiet-install-render: instructions are durable, prefixed, and create-only', async () => {
@@ -102,8 +101,7 @@ test('proof-quiet-install-render: instructions are durable, prefixed, and create
   assert.ok(text.includes('| `.wolven-harness/docs/adrs/` | Architecture decision records (profile ADRs),'));
   assert.doesNotMatch(text, /(^|[\s`'"(])(?:docs\/|\.agents\/)/m);
   assert.doesNotMatch(text, /WOLVEN\.md|step 0|transient/);
-  assert.ok(text.includes('`.wolven-harness/.harness-score.json`'));
-  assert.ok(!text.includes('`.harness-score.json`'));
+  assert.doesNotMatch(text, /harness-score/);
   assert.equal(existsSync(path.join(root, 'WOLVEN.md')), false);
   assert.equal(existsSync(path.join(root, '.wolven-harness/WOLVEN.md')), false);
   await writeFile(file, 'Edited harness instructions.\n');
@@ -111,32 +109,16 @@ test('proof-quiet-install-render: instructions are durable, prefixed, and create
   assert.equal(await readFile(file, 'utf8'), 'Edited harness instructions.\n');
 });
 
-test('proof-quiet-install-setup-unchanged: recorded home and absent layout retain the full scaffold', async () => {
-  for (const layout of ['home', undefined]) {
-    const root = await makeRepo(
-      {
-        '.wolven-harness.json': JSON.stringify({ version: 1, gitHost: 'gh', runtimes: ['claude'], layout }),
-      },
-      { git: true },
-    );
-    assert.equal((await run(['setup', ...flags], { cwd: root })).code, 0);
-    assert.equal(existsSync(path.join(root, 'WOLVEN.md')), true);
-    assert.equal(existsSync(path.join(root, '.agents/skills/adr/SKILL.md')), true);
-    assert.equal(existsSync(path.join(root, 'AGENTS.md')), false);
-    assert.equal(existsSync(path.join(root, '.wolven-harness')), false);
-  }
-});
-
 test('quiet bootstrap links follow each runtime skills folder without ignore edits', async () => {
   for (const row of RUNTIME_REGISTRY) {
     const root = await makeRepo({}, { git: true });
     const result = await run(['setup', '--git-host', 'gh', '--runtimes', row.id, '--skills', 'none'], { cwd: root });
     assert.equal(result.code, 0, result.stderr);
-    const rel = `${row.quietInstall?.skillsPath}/harness-init`;
+    const rel = `${row.quietInstall?.skillsPath}/wolven-guide`;
     assert.equal((await lstat(path.join(root, rel))).isSymbolicLink(), true);
     assert.equal(
       await realpath(path.join(root, rel, 'SKILL.md')),
-      await realpath(path.join(root, '.wolven-harness/.agents/skills/harness-init/SKILL.md')),
+      await realpath(path.join(root, '.wolven-harness/.agents/skills/wolven-guide/SKILL.md')),
     );
     await assert.rejects(execGit(root, ['check-ignore', rel]));
     assert.equal(existsSync(path.join(root, '.gitignore')), false);
@@ -153,7 +135,7 @@ test('quiet bootstrap keeps occupied paths and symlink parents, reporting manual
       await symlink(external, skills, 'dir');
     } else {
       await mkdir(skills);
-      const target = path.join(skills, 'harness-init');
+      const target = path.join(skills, 'wolven-guide');
       if (occupied === 'file') await writeFile(target, 'Client bytes.\n');
       else if (occupied === 'link') await symlink('missing-client-target', target);
       else await mkdir(target);
@@ -165,11 +147,11 @@ test('quiet bootstrap keeps occupied paths and symlink parents, reporting manual
       path.join(root, '.wolven-harness'),
     );
     assert.deepEqual(result.created, []);
-    assert.deepEqual(result.skipped, ['.claude/skills/harness-init']);
+    assert.deepEqual(result.skipped, ['.claude/skills/wolven-guide']);
     assert.deepEqual(result.manualRuntimes, ['claude']);
-    assert.equal(result.skillPath, '.wolven-harness/.agents/skills/harness-init/SKILL.md');
-    if (occupied === 'file') assert.equal(await readFile(path.join(skills, 'harness-init'), 'utf8'), 'Client bytes.\n');
-    if (occupied === 'parent') assert.equal(existsSync(path.join(external, 'harness-init')), false);
+    assert.equal(result.skillPath, '.wolven-harness/.agents/skills/wolven-guide/SKILL.md');
+    if (occupied === 'file') assert.equal(await readFile(path.join(skills, 'wolven-guide'), 'utf8'), 'Client bytes.\n');
+    if (occupied === 'parent') assert.equal(existsSync(path.join(external, 'wolven-guide')), false);
   }
 });
 
@@ -178,42 +160,37 @@ test('proof-quiet-install-setup-rerun: restores mapped files and bootstrap links
   assert.equal((await run(['setup', ...flags], { cwd: root })).code, 0);
   const home = path.join(root, '.wolven-harness');
   const ignored = path.join(home, '.gitignore');
-  const edited = path.join(home, '.agents/skills/harness-init/SKILL.md');
-  const missing = path.join(home, '.agents/skills/adr/SKILL.md');
+  const edited = path.join(home, '.agents/skills/wolven-guide/SKILL.md');
+  const missing = path.join(home, '.agents/skills/wolven-adr/SKILL.md');
   await appendFile(ignored, '\n# Local choice.\n');
   await appendFile(edited, '\nLocal instruction.\n');
   const ignoredText = await readFile(ignored, 'utf8');
   const editedText = await readFile(edited, 'utf8');
   await rm(missing);
-  await rm(path.join(root, '.claude/skills/harness-init'));
+  await rm(path.join(root, '.claude/skills/wolven-guide'));
   assert.equal((await run(['setup'], { cwd: root })).code, 0);
   assert.equal(await readFile(ignored, 'utf8'), ignoredText);
   assert.equal(await readFile(edited, 'utf8'), editedText);
   assert.ok((await readFile(missing, 'utf8')).includes('.wolven-harness/docs/adrs/'));
-  assert.equal((await lstat(path.join(root, '.claude/skills/harness-init'))).isSymbolicLink(), true);
+  assert.equal((await lstat(path.join(root, '.claude/skills/wolven-guide'))).isSymbolicLink(), true);
 });
 
-test('proof-install-undo-line-iter2-two-run-cli / proof-install-undo-line-iter2-single-removal-step: a rerun that adds a runtime keeps the earlier link and one undo note', async () => {
+test('proof-install-undo-line-iter2-two-run-cli / proof-install-undo-line-iter2-single-removal-step: a rerun that adds a runtime keeps the earlier link', async () => {
   const root = await makeRepo({}, { git: true });
   assert.equal((await run(['setup', ...flags], { cwd: root })).code, 0);
   const result = await run(['setup', '--git-host', 'gh', '--runtimes', 'claude,codex', '--skills', 'none'], {
     cwd: root,
   });
   assert.equal(result.code, 0, result.stderr);
-  assert.ok(result.stdout.includes('harness-init symlink: .agents/skills/harness-init'));
-  assert.equal(result.stdout.includes('harness-init symlink: .claude/skills/harness-init'), false);
-  const earlier = path.join(root, '.claude/skills/harness-init');
+  const earlier = path.join(root, '.claude/skills/wolven-guide');
   assert.equal((await lstat(earlier)).isSymbolicLink(), true);
   assert.ok((await realpath(earlier)).startsWith(await realpath(path.join(root, '.wolven-harness'))));
-  const summary = result.stdout.split('\nNext steps:')[0].trimEnd().split('\n');
-  assert.equal(
-    summary.at(-1),
-    "• To remove: run wolven-harness uninstall, which lists what it will remove, global skills included, and asks first. In the harness folder it keeps your project's own files and any harness file you edited; copy any global skill you edited before you confirm. To remove it by hand instead, follow https://wolventech.github.io/wolven-harness/install#remove-it-by-hand.",
-  );
-  assert.equal(result.stdout.includes('To drop the harness instead'), false);
+  const codexLink = path.join(root, '.agents/skills/wolven-guide');
+  assert.equal((await lstat(codexLink)).isSymbolicLink(), true);
+  assert.ok(result.stdout.includes('marked AGENTS.md block already up to date'));
 });
 
-test('proof-install-undo-line-iter3-custom-home-cli: a custom harness home gets an undo line that names no default folder', async () => {
+test('proof-install-undo-line-iter3-custom-home-cli: a custom harness home is honoured across wiring', async () => {
   const root = await makeRepo(
     {
       '.wolven-harness.json': JSON.stringify({
@@ -229,12 +206,11 @@ test('proof-install-undo-line-iter3-custom-home-cli: a custom harness home gets 
   for (const args of [['setup', ...flags], ['setup']]) {
     const result = await run(args, { cwd: root });
     assert.equal(result.code, 0, result.stderr);
-    const summary = result.stdout.split('\nNext steps:')[0].trimEnd().split('\n');
-    assert.equal(summary.at(-1), `• ${QUIET_UNDO_LINE}`);
-    assert.doesNotMatch(QUIET_UNDO_LINE, /\.wolven-harness\//);
   }
-  assert.equal(existsSync(path.join(root, '.client-harness/.agents/skills/harness-init/SKILL.md')), true);
+  assert.equal(existsSync(path.join(root, '.client-harness/.agents/skills/wolven-guide/SKILL.md')), true);
   assert.equal(existsSync(path.join(root, '.wolven-harness')), false);
+  const settings = await readFile(path.join(root, '.claude/settings.json'), 'utf8');
+  assert.ok(settings.includes('.client-harness/.agents/hooks/secret-path-guard.mjs'));
 });
 
 test('proof-install-undo-line-iter4-guide: the linked guide reads harnessHome first and warns about edited skills and rules', async () => {
@@ -292,7 +268,7 @@ test('proof-quiet-install-setup-rerun: fresh clone restores mapped skills with n
   await execGit(original, ['commit', '-qm', 'fixture quiet install']);
   const root = await makeRepo({});
   await execGit(root, ['clone', '--quiet', original, '.']);
-  assert.equal(existsSync(path.join(root, '.wolven-harness/.agents/skills/adr/SKILL.md')), false);
+  assert.equal(existsSync(path.join(root, '.wolven-harness/.agents/skills/wolven-adr/SKILL.md')), false);
   assert.equal((await run(['setup'], { cwd: root })).code, 0);
   const config = await readConfig(root);
   assert.ok(config);
@@ -307,14 +283,14 @@ test('proof-quiet-install-setup-rerun: fresh clone restores mapped skills with n
   });
   assert.deepEqual(findings, []);
   assert.ok(
-    (await readFile(path.join(root, '.wolven-harness/.agents/skills/adr/SKILL.md'), 'utf8')).includes(
+    (await readFile(path.join(root, '.wolven-harness/.agents/skills/wolven-adr/SKILL.md'), 'utf8')).includes(
       '.wolven-harness/docs/adrs/',
     ),
   );
-  assert.equal((await lstat(path.join(root, '.claude/skills/harness-init'))).isSymbolicLink(), true);
+  assert.equal((await lstat(path.join(root, '.claude/skills/wolven-guide'))).isSymbolicLink(), true);
 });
 
-test('proof-quiet-install-setup-wording / proof-quiet-install-setup-scope: plain stdout snapshot', async () => {
+test('proof-quiet-install-setup-wording / proof-quiet-install-setup-scope: plain stdout names the block and next steps', async () => {
   const packageText = '{"name":"client","scripts":{"test":"run-client-tests"}}\n';
   const root = await makeRepo({ 'package.json': packageText }, { git: true });
   const result = await run(['setup', ...flags], { cwd: root });
@@ -323,40 +299,21 @@ test('proof-quiet-install-setup-wording / proof-quiet-install-setup-scope: plain
     name: string;
     version: string;
   };
-  assert.equal(
-    result.stdout,
-    [
-      `${own.name} ${own.version}`,
-      '',
-      '✔ Quiet install',
-      '✔ The harness lives in .wolven-harness/, and git sees only what you pick.',
-      '✔ Harness files for Claude Code in .wolven-harness/',
-      '✔ harness-init symlink: .claude/skills/harness-init',
-      "• To remove: run wolven-harness uninstall, which lists what it will remove, global skills included, and asks first. In the harness folder it keeps your project's own files and any harness file you edited; copy any global skill you edited before you confirm. To remove it by hand instead, follow https://wolventech.github.io/wolven-harness/install#remove-it-by-hand.",
-      '',
-      'Next steps:',
-      '  1. Open your coding agent and ask it to run the harness-init skill to connect the harness.',
-      "  2. git status shows .claude/skills/harness-init as untracked until you do; that's expected.",
-      '  3. Run wolven-harness validate any time to check the harness.',
-      `  4. Run npx harness-score@${HARNESS_SCORE_VERSION} --config .wolven-harness/.harness-score.json to see how mature the harness is.`,
-      '',
-    ].join('\n'),
-  );
+  assert.ok(result.stdout.startsWith(`${own.name} ${own.version}\n`));
+  assert.match(result.stdout, /Setup will add this block to AGENTS\.md:/);
+  assert.match(result.stdout, /<!-- wolven-harness:start -->/);
+  assert.match(result.stdout, /Harness installed under \.wolven-harness\//);
+  assert.match(result.stdout, /wolven-guide/);
   assert.doesNotMatch(result.stdout, /\b(?:linked|home)\b/);
   assert.equal(await readFile(path.join(root, 'package.json'), 'utf8'), packageText);
 });
 
-test('quiet setup prints the manual skill path when the bootstrap is occupied', async () => {
-  const root = await makeRepo({ '.claude/skills/harness-init': 'Client skill.\n' }, { git: true });
+test('quiet setup keeps an occupied bootstrap path and still completes', async () => {
+  const root = await makeRepo({ '.claude/skills/wolven-guide': 'Client skill.\n' }, { git: true });
   const result = await run(['setup', ...flags], { cwd: root });
   assert.equal(result.code, 0, result.stderr);
-  assert.ok(
-    result.stdout.includes(
-      'For Claude Code: ask your agent to read .wolven-harness/.agents/skills/harness-init/SKILL.md and follow it.',
-    ),
-  );
-  assert.ok(result.stdout.includes('kept your existing .claude/skills/harness-init, left untouched'));
-  assert.equal(await readFile(path.join(root, '.claude/skills/harness-init'), 'utf8'), 'Client skill.\n');
+  assert.equal(await readFile(path.join(root, '.claude/skills/wolven-guide'), 'utf8'), 'Client skill.\n');
+  assert.equal(existsSync(path.join(root, '.wolven-harness/.agents/skills/wolven-guide/SKILL.md')), true);
 });
 
 test('quiet next steps provide manual entry for a runtime without a skills folder', () => {
@@ -364,11 +321,11 @@ test('quiet next steps provide manual entry for a runtime without a skills folde
     created: [],
     skipped: [],
     manualRuntimes: ['codex'],
-    skillPath: '.wolven-harness/.agents/skills/harness-init/SKILL.md',
+    skillPath: '.wolven-harness/.agents/skills/wolven-guide/SKILL.md',
   });
   assert.ok(
     steps.includes(
-      'For Codex: ask your agent to read .wolven-harness/.agents/skills/harness-init/SKILL.md and follow it.',
+      'For Codex: ask your agent to read .wolven-harness/.agents/skills/wolven-guide/SKILL.md and follow it.',
     ),
   );
   assert.equal(
@@ -383,10 +340,10 @@ test('proof-install-undo-line-quiet-summary-with-links / proof-install-undo-line
   const summary = quietSummary(
     { created: ['AGENTS.md'], skipped: [] },
     {
-      created: ['.claude/skills/harness-init'],
+      created: ['.claude/skills/wolven-guide'],
       skipped: [],
       manualRuntimes: [],
-      skillPath: '.wolven-harness/.agents/skills/harness-init/SKILL.md',
+      skillPath: '.wolven-harness/.agents/skills/wolven-guide/SKILL.md',
     },
     ['claude'],
   );
@@ -403,15 +360,15 @@ test('proof-install-undo-line-quiet-summary-no-links / proof-install-undo-line-i
     { created: [], skipped: ['AGENTS.md'] },
     {
       created: [],
-      skipped: ['.claude/skills/harness-init'],
+      skipped: ['.claude/skills/wolven-guide'],
       manualRuntimes: [],
-      skillPath: '.wolven-harness/.agents/skills/harness-init/SKILL.md',
+      skillPath: '.wolven-harness/.agents/skills/wolven-guide/SKILL.md',
     },
     ['claude'],
   );
   assert.equal(rerun.notes.at(-1), expected);
   assert.deepEqual(rerun.notes, [expected]);
-  assert.ok(rerun.kept.includes('.claude/skills/harness-init'));
+  assert.ok(rerun.kept.includes('.claude/skills/wolven-guide'));
 
   const noLinks = quietSummary(
     { created: ['AGENTS.md'], skipped: [] },
@@ -419,7 +376,7 @@ test('proof-install-undo-line-quiet-summary-no-links / proof-install-undo-line-i
       created: [],
       skipped: [],
       manualRuntimes: ['codex'],
-      skillPath: '.wolven-harness/.agents/skills/harness-init/SKILL.md',
+      skillPath: '.wolven-harness/.agents/skills/wolven-guide/SKILL.md',
     },
     ['codex'],
   );
@@ -433,10 +390,10 @@ test('proof-install-undo-line-quiet-summary-clean-copy: both quietSummary undo-l
   const withLinks = quietSummary(
     { created: ['AGENTS.md'], skipped: [] },
     {
-      created: ['.claude/skills/harness-init'],
+      created: ['.claude/skills/wolven-guide'],
       skipped: [],
       manualRuntimes: [],
-      skillPath: '.wolven-harness/.agents/skills/harness-init/SKILL.md',
+      skillPath: '.wolven-harness/.agents/skills/wolven-guide/SKILL.md',
     },
     ['claude'],
   );
@@ -444,9 +401,9 @@ test('proof-install-undo-line-quiet-summary-clean-copy: both quietSummary undo-l
     { created: [], skipped: ['AGENTS.md'] },
     {
       created: [],
-      skipped: ['.claude/skills/harness-init'],
+      skipped: ['.claude/skills/wolven-guide'],
       manualRuntimes: [],
-      skillPath: '.wolven-harness/.agents/skills/harness-init/SKILL.md',
+      skillPath: '.wolven-harness/.agents/skills/wolven-guide/SKILL.md',
     },
     ['claude'],
   );
@@ -456,7 +413,7 @@ test('proof-install-undo-line-quiet-summary-clean-copy: both quietSummary undo-l
       created: [],
       skipped: [],
       manualRuntimes: ['codex'],
-      skillPath: '.wolven-harness/.agents/skills/harness-init/SKILL.md',
+      skillPath: '.wolven-harness/.agents/skills/wolven-guide/SKILL.md',
     },
     ['codex'],
   );

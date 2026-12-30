@@ -28,11 +28,13 @@ pnpm score      # harness-score --min-level 3, with drops in .harness-score.json
 ## Rules
 
 - Runtime dependencies: `yaml` and `@clack/prompts` (the `setup` prompts and progress UI, `src/setup/ui.ts`) only. Adding another runtime dependency is a decision, not a default.
-- `setup` creates only missing paths, and never creates or edits a consumer's `AGENTS.md`. A new install in a consumer repo is quiet, under `.wolven-harness/`, and adds no scripts; a full install does add missing `harness:validate`, `harness:comments` and `harness:score` scripts to an existing `package.json` (never a dependency; it prints the `harness-score` install command instead), and it rewrites `packageVersion` in `.wolven-harness.json` on every run. The `comments` base, when `--base` is omitted, is the merge-base with `origin/HEAD`, then `origin/main`, then `main`.
+- `setup` creates only missing paths, and never creates or edits a consumer's `AGENTS.md`. A new install in a consumer repo is quiet, under `.wolven-harness/`, and adds no scripts; a full install does add missing `harness:validate` and `harness:comments` scripts to an existing `package.json`, and it rewrites `packageVersion` in `.wolven-harness.json` on every run. The `comments` base, when `--base` is omitted, is the merge-base with `origin/HEAD`, then `origin/main`, then `main`.
 - Architecture claims follow ADR-001 (`docs/adrs/adr-001-claim-path.md`).
 - Added comments under `src/`, `test/` and `renderer/` must be `why:`/`hazard:`/`invariant:` (at most 4 lines) or an informative JSDoc comment on the declaration below them, with no narration of what changed and no references outside this repository; `pnpm comments` (`wolven-harness comments`) judges comment lines added since the merge-base with `origin/main` and enforces it.
 
 ## Wolven harness
+
+- `.agents/rules/wolven-router.md` — Cynefin routing and approval boundaries
 
 | Where | What lives there |
 | --- | --- |
@@ -62,27 +64,21 @@ qmd query "<question>"
 
 | Skill | Description |
 | --- | --- |
-| adr | Creates, promotes, and supersedes architecture decision records (ADRs) under docs/adrs/, repointing claims when one supersedes another. Use when a durable choice about architecture, a dependency, or a convention needs a record, a draft ADR is confirmed, or a decision replaces an earlier one. |
-| code-ci | Drives an open pull request to merge-ready through conflicts, unresolved comments, and failing checks, in that order, and never merges. Use only when the Human explicitly asks to get an open PR merge-ready. |
-| code-loop | Runs the code lane from an explicit ask through review and merge-ready closure. Use only when the Human explicitly asks for a code loop. |
-| code-commit | Creates Conventional Commits for repo work. Use when the Human explicitly asks for a commit, or from code-execute only when the resolved commit-cadence opt says to commit. |
-| code-execute | Executes ordered work units from a locked plan in-repo: implements, validates, and invokes code-commit only when the resolved commit-cadence opt says to. Use when a locked plan's units are ready to build; PRs, reviews, and CI babysitting are always a separate ask. |
-| code-plan | Turns a locked spec into ordered work units for code-execute, with dependencies, owned paths, an observable Done when, wave stops, and an explicit Subagent value per unit. Use when a spec is locked and needs a plan before execution. |
-| code-pr | Pushes the branch and opens or amends a pull request for the current state, titled as a Conventional Commit and filled from the body template, and never merges. Use only when the Human explicitly asks to open or update a PR. |
-| code-review | Reviews an open PR's diff against the refs its description cites and posts blocking or nit findings, and never merges. Use when the Human asks for a review of an open PR. |
-| orchestrate | Enters ask-only session mode to plan, brief and check delegated work while subagents handle edits, tests and broad searches. Use only when the Human explicitly asks to enter orchestrate mode. |
-| code-spec | Freezes design and requirements for a code initiative into a spec, from a PRD or a confirmed ask, with obligation-proof pairs, nine dimensions, and typed Unresolved rows. Use when an approved PRD or a confirmed code-shaped ask needs a spec before planning. |
-| create-prd | Grills a problem to one confirmed statement, challenges its key terms against local docs, drafts a lean PRD with user stories and Given/When/Then acceptance, and moves it from draft to stable only on explicit approval. Use when a rough ask, issue, or notes need to become a PRD. |
-| grilling | Interviews relentlessly about a plan, decision, or idea, one question at a time, until every open branch is settled. Use when a plan still has open choices to settle with the Human before acting, or when the Human asks to be grilled. |
-| handoff | Save a handoff document to the OS temp directory so a fresh session can pick up the work — ask-only, never invoked automatically |
-| harness-doctor | Checks a wired harness install with `wolven-harness doctor`, then repairs it one Human-approved fix at a time: stale templates are refreshed one file at a time, rule copies are refreshed after review, and a mention-only entry file goes through harness-init. Use when an install seems half-working, after an upgrade, or when the Human asks to check the harness. |
-| harness-init | Guides a repo through initial harness setup: folds the entry file into AGENTS.md, offers legacy ADR migration, discovers the repo, researches its decided tools, suggests skills, writes stubs, scores the harness, and closes with a session note. Use when a repo has just run `wolven-harness setup`, or has only a bare `.agents/skills/` tree. |
-| journey-map | Draws a flow, a set of options, or a user journey as one interactive HTML page built from a JSON map tree, so the Human can walk it, answer it and send feedback back. Use when the Human asks for a journey map, a flow diagram to click through, or a decision map, or accepts a one-line offer of one. |
-| pragmatic-guard | Enforces strict YAGNI — challenges over-build, refuses additions without a present need, and records deferrals with revisit triggers under docs/deferrals/. Use when adding features, abstractions, dependencies, or "we might need" work. |
-| prototype | Build a throwaway prototype that answers one question — a runnable program for logic and state, or a few switchable variations for UI — then discard or promote it deliberately |
+| wolven-guide | Inspect setup, explain doctor findings, and guide cleanup. |
+| wolven-grilling | Settle open choices with the Human one question at a time. |
+| wolven-pr | Create commits and open or update pull requests when asked. |
+| wolven-review | Review a pull request against its requirements without merging. |
+| wolven-adr | Record durable architecture choices in the repo's ADR format. |
+| wolven-wizard | Work through complex decisions and build tickets. |
+| wolven-swarm | Implement approved work in parallel with disjoint file ownership and an independent evaluator. |
+| wolven-loop | Run the optional workflow through PR and review when the Human asks. |
+| create-prd | Turn a confirmed problem into a lean PRD and promote it when explicitly approved. |
+| handoff | Save a handoff document to the OS temp directory when asked. |
+| journey-map | Build an interactive HTML map when the Human asks for one. |
+| pragmatic-guard | Enforce YAGNI and record accepted deferrals with revisit triggers. |
+| prototype | Build a throwaway prototype to answer one specific question. |
 | qmd | Searches this repo's decisions and docs (ADRs, PRDs, specs, notes, deferrals) with QMD, using structured qmd query, ADRs first. Use before answering any question the repo might already answer, before drafting or changing a PRD, spec, ADR, plan or map, and before using the web. |
-| research | Investigates a question against primary sources, cites every claim, and lands the answer as a note in the repository; refuses secondary-only summaries. Use when a question about a tool, API, library, spec, or standard needs an answer backed by evidence rather than memory. |
-| wayfinder | Charts a decision that is too big to settle in one session as a map of tickets under docs/maps/, works one ticket per session through the right skill, and hands the settled decisions to a PRD or spec. Use when the Human asks to chart, map or work through a large unknown, to pick up the next ticket on a map, or accepts a one-line offer of a map. |
+| research | Investigate a question using primary sources and record the results. |
 
 ### Standing rules
 
@@ -105,7 +101,7 @@ profile ADR under `docs/adrs/`:
 
 - No matching profile ADR and no live legacy ADR — the claim **fails**, unless exactly one archived legacy ADR has that number, which **warns**.
 - A **legacy** ADR (an ADR-shaped file outside `docs/adrs/`) — the claim
-  **warns** until it is migrated into `docs/adrs/` via the `harness-init`
+  **warns** until it is migrated into `docs/adrs/` with the `wolven-adr`
   skill.
 - A `draft` or `deprecated` profile ADR, or more than one match — the claim
   **fails**.

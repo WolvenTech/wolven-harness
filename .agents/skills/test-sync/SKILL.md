@@ -15,7 +15,7 @@ An external skill is a name and a location. Its text stays in its own file.
 
 - External skill: jmagly `test-sync` — https://mcpmarket.com/tools/skills/test-sync-maintenance and https://github.com/jmagly/ai-writing-guide
 - Repo spec: `docs/specs/archived/repo-trim/repo-trim-spec.md`
-- [ADR-001](../../../docs/adrs/adr-001-claim-path.md) and [ADR-007](../../../docs/adrs/adr-007-quiet-install-contract.md) — `legacy-adr`, `legacy-claim`, and the harness-init migration path still ship
+- [ADR-001](../../../docs/adrs/adr-001-claim-path.md) and [ADR-008](../../../docs/adrs/adr-008-harness-06-public-contract.md) — `legacy-adr`, `legacy-claim`, and the legacy ADR warnings remain covered
 
 ## Local decision
 
@@ -34,4 +34,4 @@ Python scripts.
 3. A source file with no same-named test is not work for a trim. `validate` and `setup` are already covered through the CLI suites.
 4. Do not loosen stdout or workflow pins in the same change as a deletion.
 5. Keep this skill local; do not copy it into `templates/` or a skill set. Packaging was retired in `docs/deferrals/archived/test-sync-package/test-sync-package-deferral.md`; reopen only for a consumer need.
-6. `test/template-residue.test.ts` keeps the concrete ADR-token scan: `ADR-` plus three digits, or `adr-` plus three digits, under the adr skill, code-review, and the code-spec template. Extract vocabulary in that file is a separate subject. This repo ignores `templates/**`, and `setup` copies those files into the consumer.
+6. `test/template-residue.test.ts` keeps the concrete ADR-token scan: `ADR-` plus three digits, or `adr-` plus three digits, under the Wolven ADR and review skills. Extract vocabulary in that file is a separate subject. This repo ignores `templates/**`, and `setup` copies those files into the consumer.

@@ -136,3 +136,17 @@ export async function renderWolven(
 
   return renderRouter(template, await collectSkills(ctx.templatesDir, only), sets, quiet);
 }
+
+/**
+ * Renders the marked block (`<!-- wolven-harness:start -->` …
+ * `<!-- wolven-harness:end -->`) for the root `AGENTS.md`, with quiet-install
+ * paths mapped under `.wolven-harness/`. This is the Layer 1 router + skills
+ * table read inline, kept well under the 32 KiB project-doc cap.
+ */
+export async function renderAgentsBlock(
+  ctx: Context,
+  only?: readonly string[],
+  sets?: readonly SkillSet[],
+): Promise<string> {
+  return renderWolven(ctx, only, sets, true);
+}

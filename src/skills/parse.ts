@@ -193,7 +193,7 @@ async function resolveSkills(flags: SkillsFlagValues, io: Io, interactive: boole
 
   const coreList = CORE_SKILLS.join(', ');
   const answer = await prompterFor(io).multiselect<string>({
-    message: `Skills. Core stays installed by setup: ${coreList}. Install the harness for code-lane, adr, and qmd.`,
+    message: `Skills. Core stays installed by setup: ${coreList}. Use setup to install the core skills.`,
     options: [
       ...SKILL_SETS.map((set) => ({ value: set, label: set })),
       ...SHIP_AND_DISCOVERY.map((name) => ({ value: name, label: name })),

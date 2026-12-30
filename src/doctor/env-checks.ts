@@ -45,7 +45,7 @@ async function checkDocs(ctx: DoctorContext): Promise<DoctorFinding[]> {
         failed(
           'doctor-docs',
           `${rel} is missing`,
-          'run "wolven-harness setup", then ask your agent to run the harness-init skill',
+          'run "wolven-harness setup", then ask your agent to run the wolven-guide skill',
         ),
       ];
     }
@@ -74,7 +74,7 @@ async function checkDocs(ctx: DoctorContext): Promise<DoctorFinding[]> {
       failed(
         'doctor-docs',
         'docs/ is missing from the harness folder',
-        'run "wolven-harness setup", then ask your agent to run the harness-init skill',
+        'run "wolven-harness setup", then ask your agent to run the wolven-guide skill',
       ),
     ];
   }
@@ -155,6 +155,20 @@ async function checkQmd(ctx: DoctorContext): Promise<DoctorFinding[]> {
         'run "qmd update", then "qmd embed"',
       ),
     );
+  }
+
+  if (isQuietInstall(ctx)) {
+    // why: a quiet install keeps .qmd inside the harness home, so no upward search from the open folder applies.
+    if (!(await pathExists(path.join(homeQmd, 'index.yml'))) && !(await pathExists(path.join(homeQmd, 'index.yaml')))) {
+      findings.push(
+        failed(
+          'doctor-qmd',
+          'the harness home has no .qmd index config',
+          'run "wolven-harness setup" to restore the harness index, then "qmd update"',
+        ),
+      );
+    }
+    return findings;
   }
 
   let nearestQmd: string | undefined;

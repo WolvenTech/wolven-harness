@@ -1,12 +1,10 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { CORE_SKILLS, SET_SKILLS } from '../src/setup/skill-sets.js';
 import { assertSkillBasics, readSkill } from './helpers/skill-contract.js';
 
 test('proof-wayfinder-skill-basics: passes the shared contract, reads as "Use when", is not ask-only, and credits its origin', async () => {
-  await assertSkillBasics('wayfinder');
-  const skill = await readSkill('wayfinder');
+  await assertSkillBasics('wolven-wizard');
+  const skill = await readSkill('wolven-wizard');
 
   assert.match(String(skill.frontmatter.description), /^[A-Z][a-z]+s\b/);
   assert.match(String(skill.frontmatter.description), /\bUse when\b/);
@@ -17,10 +15,10 @@ test('proof-wayfinder-skill-basics: passes the shared contract, reads as "Use wh
 });
 
 test('proof-wayfinder-skill-chart: charts through grilling into the five sections, closed answers and resume', async () => {
-  const { body } = await readSkill('wayfinder');
+  const { body } = await readSkill('wolven-wizard');
 
   assert.match(body, /## Chart a map/);
-  assert.match(body, /Run `grilling`/);
+  assert.match(body, /Run `wolven-grilling`/);
   assert.match(body, /`type: map` and\s+`status: draft`/);
   for (const name of ['Destination', 'Notes', 'Decisions so far', 'Not yet specified', 'Out of scope']) {
     assert.ok(body.includes(name), name);
@@ -34,20 +32,20 @@ test('proof-wayfinder-skill-chart: charts through grilling into the five section
   assert.match(body, /Show the frontier:[\s\S]*Stop\. Do not claim a\s+ticket/);
 });
 
-test('proof-wayfinder-skill-work: claims first, resolves by kind, stops after one ticket, handles stale claims and a missing skill', async () => {
-  const { body } = await readSkill('wayfinder');
+test('proof-wayfinder-skill-work: claims first, resolves by kind, continues through ready tickets, handles stale claims and a missing skill', async () => {
+  const { body } = await readSkill('wolven-wizard');
 
   assert.match(body, /## Work a ticket/);
   assert.match(body, /Claim before any work/);
   assert.match(body, /`claimed_by`/);
   assert.match(body, /`claimed_at`/);
-  for (const name of ['research', 'prototype', 'grilling']) {
+  for (const name of ['research', 'prototype', 'wolven-grilling']) {
     assert.match(body, new RegExp(`run \`${name}\``));
   }
   assert.match(body, /`task`/);
   assert.match(body, /`## Resolution`/);
-  assert.match(body, /Resolve no second ticket/);
-  assert.match(body, /Work one ticket per session/);
+  assert.match(body, /Continue with another ready ticket/);
+  assert.match(body, /`build`.*`tlc-spec-lean`[\s\S]*`tlc-spec-driven`/);
   assert.match(body, /older\s+than 72 hours, say it is stale/);
   assert.match(body, /Never take it over or release it silently/);
   assert.match(body, /wolven-harness skills --skills <name>/);
@@ -57,7 +55,7 @@ test('proof-wayfinder-skill-work: claims first, resolves by kind, stops after on
 });
 
 test('proof-wayfinder-skill-checklist: lists every pre-commit check', async () => {
-  const { body } = await readSkill('wayfinder');
+  const { body } = await readSkill('wolven-wizard');
   const checklist = body.slice(body.indexOf('## Pre-commit checklist'));
 
   assert.ok(checklist.length > 0);
@@ -74,7 +72,7 @@ test('proof-wayfinder-skill-checklist: lists every pre-commit check', async () =
 });
 
 test('skill-wayfinder: ticket-format.md documents the flat subset and section rules', async () => {
-  const format = await (await readSkill('wayfinder')).read('references/ticket-format.md');
+  const format = await (await readSkill('wolven-wizard')).read('references/ticket-format.md');
 
   assert.match(format, /blocked_by: \["01", "03"\]/);
   assert.match(format, /type: map/);
@@ -90,7 +88,7 @@ test('skill-wayfinder: ticket-format.md documents the flat subset and section ru
 });
 
 test('proof-wayfinder-skill-update: new unknowns, ruling out, undermining and re-resolving in place', async () => {
-  const { body } = await readSkill('wayfinder');
+  const { body } = await readSkill('wolven-wizard');
 
   assert.match(body, /## Keep the map current/);
   assert.match(body, /write a new ticket for\s+each, with its `blocked_by`/);
@@ -104,7 +102,7 @@ test('proof-wayfinder-skill-update: new unknowns, ruling out, undermining and re
 });
 
 test('proof-wayfinder-skill-canvas: built on ask or accepted offer, never edited, feedback edits tickets', async () => {
-  const { body } = await readSkill('wayfinder');
+  const { body } = await readSkill('wolven-wizard');
 
   assert.match(body, /## The canvas/);
   assert.match(body, /Build it only when the\s+Human asks to see the map, or accepts a one-line offer/);
@@ -115,11 +113,11 @@ test('proof-wayfinder-skill-canvas: built on ask or accepted offer, never edited
   assert.match(body, /Use the wayfinder skill to take ticket/);
   assert.match(body, /wayfinder feedback for/);
   assert.match(body, /note challenges\s+a decided ticket, start the undermine step/);
-  assert.match(body, /Build no canvas until\s+`docs\/maps\/\.gitignore` exists/);
+  assert.match(body, /Check that\s+`docs\/maps\/\.gitignore` exists/);
 });
 
 test('proof-wayfinder-skill-radial-ask: lanes default, radial on ask only, never offered', async () => {
-  const { body } = await readSkill('wayfinder');
+  const { body } = await readSkill('wolven-wizard');
   const canvas = body.slice(body.indexOf('## The canvas'), body.indexOf('## Hand off'));
 
   assert.match(canvas, /draws the map as lanes/);
@@ -130,7 +128,7 @@ test('proof-wayfinder-skill-radial-ask: lanes default, radial on ask only, never
 });
 
 test('proof-wayfinder-skill-offer-unchanged: canvas offer names only the canvas', async () => {
-  const { body } = await readSkill('wayfinder');
+  const { body } = await readSkill('wolven-wizard');
   const canvas = body.slice(body.indexOf('## The canvas'), body.indexOf('## Hand off'));
   const offerLead = canvas.slice(0, canvas.indexOf('1. Check'));
 
@@ -141,12 +139,12 @@ test('proof-wayfinder-skill-offer-unchanged: canvas offer names only the canvas'
 });
 
 test('proof-wayfinder-skill-handoff: names the next skill, confirms open tickets, deprecates, archives and rewrites links', async () => {
-  const { body } = await readSkill('wayfinder');
+  const { body } = await readSkill('wolven-wizard');
   const handoff = body.slice(body.indexOf('## Hand off'), body.indexOf('## Missing install pieces'));
 
   assert.ok(handoff.length > 0);
   assert.match(handoff, /`create-prd`/);
-  assert.match(handoff, /`code-spec`/);
+  assert.match(handoff, /selected TLC workflow/);
   assert.match(handoff, /Decisions so far/);
   assert.match(handoff, /`open`, `claimed` or undermined/);
   assert.match(handoff, /ask the Human to confirm before archiving/);
@@ -156,42 +154,11 @@ test('proof-wayfinder-skill-handoff: names the next skill, confirms open tickets
   assert.match(handoff, /Rewrite every relative link in a tracked file/);
 });
 
-test('proof-wayfinder-skill-missing-pieces: prints the exact lines and never edits .qmd/index.yml or AGENTS.md', async () => {
-  const { body } = await readSkill('wayfinder');
-  const section = body.slice(body.indexOf('## Missing install pieces'));
-
-  assert.ok(section.length > 0);
-  assert.ok(section.includes('`docs/maps/.gitkeep`'));
-  assert.ok(section.includes('  *-canvas.json\n  *-canvas.html\n'));
-  assert.ok(section.includes('  maps:\n      path: ./docs/maps\n      pattern: "!(archived)/**/*.md"\n'));
-  assert.ok(
-    section.includes(
-      '| `docs/maps/<slug>/` | Maps of a large decision: `docs/maps/<slug>/<slug>-map.md` plus one file per ticket |',
-    ),
-  );
-  assert.match(
-    section,
-    /Do not edit `\.qmd\/index\.yml`, `WOLVEN\.md` or\s+`AGENTS\.md` yourself; ask the Human to add the lines/,
-  );
-  assert.match(section, /The router row, in the table in `WOLVEN\.md`/);
-  const flat = body.replace(/\s+/g, ' ');
-  assert.doesNotMatch(flat, /(?<!not )\b(edit|append to|modify|write to) `(\.qmd\/index\.yml|WOLVEN\.md|AGENTS\.md)`/i);
-});
-
-test('proof-wayfinder-listings: README, the guide and AGENTS.md list wayfinder and every skill', async () => {
-  const [readme, guide, agents] = await Promise.all(
-    ['README.md', 'site/skills.md', 'AGENTS.md'].map((file) =>
-      readFile(new URL(`../${file}`, import.meta.url), 'utf8'),
-    ),
-  );
-  const { frontmatter } = await readSkill('wayfinder');
-  const allSkills = [...CORE_SKILLS, ...Object.values(SET_SKILLS).flat()];
-
-  assert.match(readme, /^\| `discovery` \|.*`wayfinder`/m);
-  assert.match(readme, /Every skill is listed on the \[skills page\]/);
-  assert.ok(guide.includes('All skills are available'), 'the guide introduces every skill');
-  for (const name of allSkills) {
-    assert.match(guide, new RegExp(`^\\| \`${name}\`( \\(ask-only\\))? \\|`, 'm'), `the guide lists ${name}`);
-  }
-  assert.ok(agents.includes(`| wayfinder | ${frontmatter.description} |`));
+test('the wizard explains canvas prerequisites without changing QMD scope', async () => {
+  const { body } = await readSkill('wolven-wizard');
+  const section = body.slice(body.indexOf('## Missing install pieces')).replace(/\s+/g, ' ');
+  assert.match(section, /Build only after the ignore rules in `docs\/maps\/\.gitignore` are in place/);
+  assert.match(section, /\*-canvas\.json \*-canvas\.html/);
+  assert.match(section, /Open map and ticket files directly/);
+  assert.match(section, /Do not change `\.qmd\/index\.yml`, `WOLVEN\.md` or `AGENTS\.md`/);
 });

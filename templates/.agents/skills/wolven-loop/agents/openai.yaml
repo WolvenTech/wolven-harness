@@ -1,0 +1,5 @@
+interface:
+  display_name: "Wolven Loop"
+  short_description: "Run the workflow through PR and review until closure or a blocker"
+policy:
+  allow_implicit_invocation: false

@@ -17,6 +17,14 @@ function runHook(input: string) {
   return spawnSync(process.execPath, [hookPath], { input, encoding: 'utf8', timeout: 10_000 });
 }
 
+function runAntigravityHook(input: string) {
+  return spawnSync(process.execPath, [hookPath, '--runtime', 'antigravity'], {
+    input,
+    encoding: 'utf8',
+    timeout: 10_000,
+  });
+}
+
 function assertDenied(result: ReturnType<typeof runHook>) {
   assert.equal(result.signal, null, 'hook exited on its own');
   assert.equal(result.status, 2, result.stderr);
@@ -261,4 +269,50 @@ test('proof-sp-it1-cursor-allow-output: an allowed read and shell command print 
   for (const payload of [{ tool_name: 'Read', tool_input: { file_path: 'README.md' } }, { command: 'pwd' }]) {
     assertAllowed(runHook(JSON.stringify(payload)));
   }
+});
+
+test('proof-secret-path-property-allow: code property expressions are allowed, real .key files are blocked', () => {
+  for (const p of ['Property.key', 'item.key', 'obj.item.key', 'x.items.key']) {
+    assert.equal(isSecretPath(p), false, `isSecretPath(${p})`);
+  }
+  for (const p of ['server.key', './a.key', '*.key', 'src/item.key']) {
+    assert.equal(isSecretPath(p), true, `isSecretPath(${p})`);
+  }
+});
+
+test('proof-secret-path-command-property: property expressions in code commands are allowed, file args blocked', () => {
+  for (const command of ['cat server.key', 'cat ./a.key', 'git show HEAD:.key', 'rg foo server.key']) {
+    assert.equal(commandTouchesSecret(command), true, command);
+  }
+  for (const command of [
+    "node -e 'console.log(x.item.key)'",
+    "jq '.item.key' f.json",
+    "rg 'Property.key' src",
+    "node -e 'obj.items.key'",
+  ]) {
+    assert.equal(commandTouchesSecret(command), false, command);
+  }
+});
+
+test('proof-secret-path-guard-antigravity-deny: Antigravity denies with exit 0 and camelCase protojson', () => {
+  const result = runAntigravityHook(
+    JSON.stringify({ tool_name: 'Read', tool_input: { file_path: 'certs/client.pem' } }),
+  );
+  assert.equal(result.signal, null);
+  assert.equal(result.status, 0, result.stderr);
+  const out = JSON.parse(result.stdout);
+  assert.equal(out.decision, 'deny');
+  assert.ok(typeof out.reason === 'string' && out.reason.length > 0);
+});
+
+test('proof-secret-path-guard-antigravity-allow: Antigravity allows with exit 0 and a continue decision', () => {
+  const result = runAntigravityHook(JSON.stringify({ tool_name: 'Read', tool_input: { file_path: 'README.md' } }));
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(JSON.parse(result.stdout).decision, 'continue');
+});
+
+test('proof-secret-path-guard-antigravity-fail-open: deny stays exit 0, never the fail-open non-zero exit', () => {
+  const deny = runAntigravityHook(JSON.stringify({ command: 'cat ./secrets/id_rsa' }));
+  assert.equal(deny.status, 0, deny.stderr);
+  assert.equal(JSON.parse(deny.stdout).decision, 'deny');
 });

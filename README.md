@@ -35,7 +35,7 @@ wolven-harness setup
 
 At your repo root, setup does a quiet install: the harness lives in `.wolven-harness/`, with `.wolven-harness.json` and a few untracked symlinks to wire up the harness. Your git sees only what you pick. 
 
-Next, open your coding agent in that folder and ask it to run the `harness-init` skill. A skill is a set of instructions your agent follows when you ask for it by name. To have git track the whole harness, see [Files and validation](https://wolventech.github.io/wolven-harness/layout).
+Open your coding agent in that folder and use `wolven-guide` for help with wiring, repairs, or cleanup. To have git track the whole harness, see [Files and validation](https://wolventech.github.io/wolven-harness/layout).
 
 Running `npx @wolven-tech/harness setup` works without a global install, but setup then recommends the global install so you can use other commands like `doctor` and `validate`.
 
@@ -43,8 +43,8 @@ Running `npx @wolven-tech/harness setup` works without a global install, but set
 
 `setup` generates the harness scaffold, with skills, rules and hooks. It never creates or edits your `AGENTS.md`, and it never commits to your repo. It also:
 
-- in a full install, connects each coding agent you select (the CLI calls them runtimes) to the skills, and to the rules where that agent reads them directly; a quiet install copies the skills and rules into `.wolven-harness/` and connects only a `harness-init` link for each agent, and the `harness-init` skill connects the rest;
-- in a full install, adds missing `harness:validate`, `harness:comments` and `harness:score` scripts to an existing `package.json`, and writes a starter `.harness-score.json`;
+- in a full install, connects each coding agent you select (the CLI calls them runtimes) to the skills, and to the rules where that agent reads them directly; a quiet install copies the skills and rules into `.wolven-harness/`;
+- in a full install, adds missing `harness:validate` and `harness:comments` scripts to an existing `package.json`, and writes a starter `.harness-score.json`;
 - a quiet install adds neither and keeps its score config in `.wolven-harness/`;
 - rewrites `.wolven-harness.json` on every run, with your setup choices and `packageVersion`.
 
@@ -52,35 +52,22 @@ In an interactive terminal, `setup` asks for your Git host, runtimes, and option
 
 | Set | Installed | Skills |
 | --- | --- | --- |
-| `core` | Always | `harness-init`, `adr`, `grilling`, `pragmatic-guard`, `qmd`, `research`, `code-spec`, `code-plan`, `code-execute`, `harness-doctor`, `harness-remove` |
-| `ship` | Default (`--skills ship`) | `code-commit`, `code-pr`, `code-review`, `code-ci`, `orchestrate`, `code-loop` |
-| `discovery` | Optional (`--skills discovery`) | `create-prd`, `prototype`, `journey-map`, `wayfinder`, `handoff`, `the-fool`, `the-jury` |
+| `core` | Always | `wolven-guide`, `wolven-grilling`, `wolven-pr`, `wolven-review`, `wolven-adr`, `wolven-wizard`, `wolven-swarm`, `qmd`, `pragmatic-guard`, `prototype`, `the-fool`, `the-jury`, `handoff` |
+| `ship` | Default (`--skills ship`) | `wolven-loop` |
+| `discovery` | Optional (`--skills discovery`) | `create-prd`, `journey-map`, `research` |
 
 Use `--skills ship,discovery` to pick sets, or `--skills none` for core only. Re-runs never remove an installed set.
 
-## Harness Init
+## Work with the harness
 
-Ask your agent to run `harness-init`. It first asks how much setup you want right now. 
-
-`Quick setup` connects the harness to your coding agents, then hands back; [`lean-path.md`](https://github.com/WolvenTech/wolven-harness/blob/main/templates/.agents/skills/harness-init/references/lean-path.md) lists what it leaves for later. 
-
-`Guided setup` walks through every step one at a time, and you run or skip each. Either way, the run ends by asking what to work on next. See [Installation](https://wolventech.github.io/wolven-harness/install). Then:
-
-| Step | Skill | What it does |
-| --- | --- | --- |
-| 1. Specify | `code-spec` | Agree on the change and how to verify it. |
-| 2. Plan | `code-plan` | Approve the implementation steps. |
-| 3. Execute | `code-execute` | Make the change and run the checks (go straight here for a one-file change). |
-| 4. Commit | `code-commit` | Commit the result when you are ready (manual by default). |
-| Ship (only when you ask) | `code-pr`, `code-review`, `code-ci` | Open or update a PR, review it, or resolve CI checks; none ever merges. |
-| Full loop (only when you ask) | `code-loop` | Approve a PRD and run size to carry a new ask through build and independent review to a merge-ready report. |
-| Discovery | `create-prd`, `prototype`, `journey-map`, `wayfinder`, `handoff`, `the-fool`, `the-jury` | Explore problems and decisions (`wolven-harness setup --skills discovery`; `handoff` runs only when you ask). |
-
-Every skill is listed on the [skills page](https://wolventech.github.io/wolven-harness/skills).
+- Use `wolven-grilling` to settle open choices and `wolven-wizard` to work through a complex decision.
+- Use `wolven-swarm` for parallel implementation with disjoint files and an independent evaluator.
+- Use `wolven-adr` to record durable architecture decisions.
+- Use `wolven-pr` to commit or open a pull request and `wolven-review` to review it. Use the optional `wolven-loop` to ask for the full workflow.
 
 ## Install QMD
 
-`harness-init` connects the harness, but it does not build the search index your agent uses. Install QMD, the local tool that searches your repo's docs, and build the index:
+Install QMD and build the local search index for your repository docs.
 
 ```sh
 npm install -g @tobilu/qmd
@@ -94,7 +81,7 @@ Then run the check:
 wolven-harness doctor
 ```
 
-It lists what needs attention and exits 1 when an error remains. Run before these steps, it reports errors you can expect, so wait until they are done. If something is still wrong, ask your agent to run the `harness-doctor` skill, which explains each finding and repairs it with your approval. See [Search](https://wolventech.github.io/wolven-harness/search).
+It lists what needs attention and exits 1 when an error remains. Run before these steps, it reports errors you can expect, so wait until they are done. If something is still wrong, ask your agent to run the `wolven-guide` skill, which explains each finding and repairs it with your approval. See [Search](https://wolventech.github.io/wolven-harness/search).
 
 ## Remove the harness
 

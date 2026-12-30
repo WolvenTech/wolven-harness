@@ -14,6 +14,10 @@ export function clackPrompter(io: Io): Prompter {
       const answer = await p.multiselect({ ...streams, required: true, ...o } as Parameters<typeof p.multiselect>[0]);
       return p.isCancel(answer) ? undefined : (answer as never);
     },
+    async confirm(o) {
+      const answer = await p.confirm({ ...streams, ...o } as Parameters<typeof p.confirm>[0]);
+      return !p.isCancel(answer) && answer === true;
+    },
   };
 }
 
@@ -24,6 +28,8 @@ export interface Ui {
   phase<T>(label: string, doneLabel: string, fn: () => Promise<T>): Promise<T>;
   summary(summary: Summary): void;
   files(created: string[], kept: string[]): void;
+  /** Shows a verbatim block (e.g. the marked AGENTS.md block) before the single ok. */
+  preview(title: string, text: string): void;
   warn(message: string): void;
   nextSteps(steps: string[]): void;
   cancelled(): void;
@@ -58,6 +64,10 @@ export function plainUi(io: Io): Ui {
       for (const file of created) out(`  ${file}`);
       out('kept (already existed, left untouched):');
       for (const file of kept) out(`  ${file}`);
+    },
+    preview: (title, text) => {
+      out(title);
+      out(text.trimEnd());
     },
     warn: (message) => void io.stderr.write(`wolven-harness setup: note: ${message}\n`),
     nextSteps(steps) {
@@ -109,6 +119,7 @@ export function clackUi(io: Io): Ui {
       ];
       p.note(lines.join('\n'), 'Files', opts);
     },
+    preview: (title, text) => p.note(text, title, opts),
     warn: (message) => p.log.warn(message, opts),
     nextSteps(steps) {
       p.note(numbered(steps).join('\n'), 'Next steps', opts);

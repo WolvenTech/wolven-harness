@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -24,7 +26,13 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'
 
 /** Reads a shipped template SKILL.md so a fixture skill matches this package's copy. */
 async function shippedSkill(name: string): Promise<string> {
-  return readFile(path.join(repoRoot, 'templates', '.agents', 'skills', name, 'SKILL.md'), 'utf8');
+  const template = path.join(repoRoot, 'templates', '.agents', 'skills', name, 'SKILL.md');
+  if (existsSync(template)) return readFile(template, 'utf8');
+  // why: a retired skill ships no template; the frozen legacy manifest hashes its v0.4.0 copy.
+  return execFileSync('git', ['show', `v0.4.0:templates/.agents/skills/${name}/SKILL.md`], {
+    cwd: repoRoot,
+    encoding: 'utf8',
+  });
 }
 
 test('proof-uninstall-discover-new-landscape: quiet install with .wolven-harness, linked layout, bootstrap symlinks, preserved docs, and intertwined files', async () => {
@@ -40,8 +48,8 @@ test('proof-uninstall-discover-new-landscape: quiet install with .wolven-harness
       null,
       2,
     ),
-    '.wolven-harness/.agents/skills/adr/SKILL.md': shipped('.agents/skills/adr/SKILL.md'),
-    '.wolven-harness/.agents/skills/harness-init/SKILL.md': shipped('.agents/skills/harness-init/SKILL.md'),
+    '.wolven-harness/.agents/skills/wolven-adr/SKILL.md': shipped('.agents/skills/wolven-adr/SKILL.md'),
+    '.wolven-harness/.agents/skills/wolven-guide/SKILL.md': shipped('.agents/skills/wolven-guide/SKILL.md'),
     '.wolven-harness/.qmd/index.yml': SHIPPED_QMD_INDEX,
     '.wolven-harness/.gitignore': shipped('.wolven-harness/gitignore'),
     '.wolven-harness/AGENTS.md': QUIET_ROUTER,
@@ -56,7 +64,7 @@ test('proof-uninstall-discover-new-landscape: quiet install with .wolven-harness
 
   try {
     await mkdir(path.join(root, '.claude/skills'), { recursive: true });
-    await symlink('../../.wolven-harness/.agents/skills/harness-init', path.join(root, '.claude/skills/harness-init'));
+    await symlink('../../.wolven-harness/.agents/skills/wolven-guide', path.join(root, '.claude/skills/wolven-guide'));
 
     const installs = await discoverLandscape(root);
 
@@ -70,7 +78,7 @@ test('proof-uninstall-discover-new-landscape: quiet install with .wolven-harness
     assert.equal(install.config?.layout, 'linked');
 
     assert.ok(install.artifacts.includes(path.join(root, '.wolven-harness.json')));
-    assert.ok(install.artifacts.includes(path.join(root, '.claude/skills/harness-init')));
+    assert.ok(install.artifacts.includes(path.join(root, '.claude/skills/wolven-guide')));
     assert.ok(install.artifacts.includes(path.join(root, '.cursor/rules/wolven-agents.mdc')));
     assert.ok(install.wholeFolders.includes(path.join(root, '.wolven-harness/.agents')));
     assert.ok(install.wholeFolders.includes(path.join(root, '.wolven-harness/.qmd')));
@@ -109,8 +117,8 @@ test('proof-uninstall-discover-old-landscape: full install with root .agents, .q
     '.qmd/index.yml': SHIPPED_QMD_INDEX,
     '.agents/rules/comments.md': shipped('.agents/rules/comments.md'),
     '.agents/hooks/secret-paths.mjs': shipped('.agents/hooks/secret-paths.mjs'),
-    '.agents/skills/adr/SKILL.md': shipped('.agents/skills/adr/SKILL.md'),
-    '.agents/skills/code-review/SKILL.md': shipped('.agents/skills/code-review/SKILL.md'),
+    '.agents/skills/wolven-adr/SKILL.md': shipped('.agents/skills/wolven-adr/SKILL.md'),
+    '.agents/skills/wolven-review/SKILL.md': shipped('.agents/skills/wolven-review/SKILL.md'),
     '.agents/skills/custom-team-skill/SKILL.md': '# custom team skill\n',
     '.harness-score.json': shipped('.harness-score.json'),
     'CLAUDE.md': '@AGENTS.md\n',
@@ -142,8 +150,8 @@ test('proof-uninstall-discover-old-landscape: full install with root .agents, .q
     assert.ok(install.wholeFolders.includes(path.join(root, '.qmd')));
     assert.ok(install.wholeFolders.includes(path.join(root, '.agents/rules')));
     assert.ok(install.wholeFolders.includes(path.join(root, '.agents/hooks')));
-    assert.ok(install.wholeFolders.includes(path.join(root, '.agents/skills/adr')));
-    assert.ok(install.wholeFolders.includes(path.join(root, '.agents/skills/code-review')));
+    assert.ok(install.wholeFolders.includes(path.join(root, '.agents/skills/wolven-adr')));
+    assert.ok(install.wholeFolders.includes(path.join(root, '.agents/skills/wolven-review')));
     assert.ok(install.artifacts.includes(path.join(root, '.harness-score.json')));
     assert.ok(install.artifacts.includes(path.join(root, 'CLAUDE.md')));
     assert.ok(install.artifacts.includes(path.join(root, '.claude/skills')));
@@ -194,7 +202,7 @@ test('proof-uninstall-discover-linked-landscape: linked homes in sibling, parent
           codeRepo: '../consumer',
         }),
         'harness-hub/WOLVEN.md': '# Central Hub\n',
-        'harness-hub/.agents/skills/adr/SKILL.md': shipped('.agents/skills/adr/SKILL.md'),
+        'harness-hub/.agents/skills/wolven-adr/SKILL.md': shipped('.agents/skills/wolven-adr/SKILL.md'),
         'harness-hub/docs/adrs/adr-001.md': '# Hub ADR\n',
       },
       workspace,
@@ -260,7 +268,7 @@ test('proof-uninstall-discover-global-skills: standalone skills in global skill 
     '.claude/skills/adr/SKILL.md': await shippedSkill('adr'),
     '.claude/skills/grilling/SKILL.md': await shippedSkill('grilling'),
     '.claude/skills/personal-custom-skill/SKILL.md': '# custom\n',
-    '.agents/skills/code-review/SKILL.md': await shippedSkill('code-review'),
+    '.agents/skills/wolven-review/SKILL.md': await shippedSkill('wolven-review'),
     '.agents/skills/another-custom-skill/SKILL.md': '# another custom\n',
   });
 
@@ -278,7 +286,7 @@ test('proof-uninstall-discover-global-skills: standalone skills in global skill 
 
     assert.ok(globalInstall.artifacts.includes(path.join(fakeHome, '.claude/skills/adr')));
     assert.ok(globalInstall.artifacts.includes(path.join(fakeHome, '.claude/skills/grilling')));
-    assert.ok(globalInstall.artifacts.includes(path.join(fakeHome, '.agents/skills/code-review')));
+    assert.ok(globalInstall.artifacts.includes(path.join(fakeHome, '.agents/skills/wolven-review')));
 
     // invariant: non-harness custom skills in global load paths are untouched.
     assert.equal(globalInstall.artifacts.includes(path.join(fakeHome, '.claude/skills/personal-custom-skill')), false);
@@ -361,7 +369,7 @@ test('proof-uninstall-iter1-idempotent: a .wolven-harness holding only docs is n
 test('isKnownHarnessSkill: identifies shipped harness skills and rejects arbitrary names', () => {
   assert.equal(isKnownHarnessSkill('adr'), true);
   assert.equal(isKnownHarnessSkill('code-review'), true);
-  assert.equal(isKnownHarnessSkill('harness-doctor'), true);
+  assert.equal(isKnownHarnessSkill('wolven-guide'), true);
   assert.equal(isKnownHarnessSkill('harness-remove'), true);
   assert.equal(isKnownHarnessSkill('custom-tool'), false);
   assert.equal(isKnownHarnessSkill('my-private-skill'), false);

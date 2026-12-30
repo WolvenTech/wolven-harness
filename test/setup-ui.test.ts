@@ -188,85 +188,71 @@ test('setup-ui: a TTY without a real stdin and no missing values still needs fla
 });
 
 test('setup-ui: the step trace is hidden by default and shown with --debug or WOLVEN_HARNESS_DEBUG=1', async () => {
-  const args = ['setup', '--git-host', 'gh', '--runtimes', 'codex'];
+  const args = ['setup', '--git-host', 'gh', '--runtimes', 'codex', '--offline'];
 
-  const quiet = await run(args, { cwd: await makeRepo({}, { git: true, layout: 'home' }) });
+  const quiet = await run(args, { cwd: await makeRepo({}, { git: true }) });
   assert.doesNotMatch(quiet.stderr + quiet.stdout, /wolven-harness:setup\]/);
 
-  const debug = await run([...args, '--debug'], { cwd: await makeRepo({}, { git: true, layout: 'home' }) });
+  const debug = await run([...args, '--debug'], { cwd: await makeRepo({}, { git: true }) });
   assert.equal(debug.code, 0);
   assert.match(debug.stderr, /\[wolven-harness:setup\] step resolveOptions/);
   assert.match(debug.stderr, /\[wolven-harness:setup\] step applyTemplates/);
   assert.doesNotMatch(debug.stdout, /wolven-harness:setup\]/);
 
   const viaEnv = await run(args, {
-    cwd: await makeRepo({}, { git: true, layout: 'home' }),
+    cwd: await makeRepo({}, { git: true }),
     env: { WOLVEN_HARNESS_DEBUG: '1' },
   });
-  assert.match(viaEnv.stderr, /\[wolven-harness:setup\] step wireRuntimes/);
+  assert.match(viaEnv.stderr, /\[wolven-harness:setup\] step wireRuntimeLayers/);
 });
 
 test('setup-ui: non-TTY output is plain text with the summary and next steps', async () => {
   const dir = await makeRepo(
     { 'package.json': `${JSON.stringify({ name: 'consumer', version: '1.0.0' }, null, 2)}\n` },
-    { git: true, layout: 'home' },
+    { git: true },
   );
 
-  const result = await run(['setup', '--git-host', 'gh', '--runtimes', 'claude,codex'], { cwd: dir });
+  const result = await run(['setup', '--git-host', 'gh', '--runtimes', 'claude,codex', '--offline'], { cwd: dir });
 
   assert.equal(result.code, 0, result.stderr);
   assert.doesNotMatch(result.stdout, ANSI);
   assert.doesNotMatch(result.stderr, ANSI);
-  assert.match(result.stdout, /✔ WOLVEN\.md/);
-  assert.match(result.stdout, /✔ docs\/ folders: adrs, deferrals, notes, prds, specs/);
-  assert.match(result.stdout, /✔ Claude Code wired \(CLAUDE\.md, \.claude\/skills\)/);
-  assert.match(result.stdout, /✔ Codex reads \.agents\/skills\/ natively/);
-  assert.match(result.stdout, /✔ package\.json scripts: harness:validate, harness:comments/);
+  assert.match(result.stdout, /Harness installed under \.wolven-harness\//);
+  assert.match(result.stdout, /marked AGENTS\.md block added/);
+  assert.match(result.stdout, /Setup will add this block to AGENTS\.md:/);
   assert.match(result.stdout, /Next steps:\n\s+1\. Review and commit/);
   assert.match(result.stdout, /2\. Open a fresh Claude Code and Codex session/);
-  assert.match(result.stdout, /npm run harness:validate/);
-  assert.match(result.stdout, /@wolven-tech\/harness/);
-  assert.doesNotMatch(result.stdout, /\.agents\/skills\/adr\/SKILL\.md/);
+  assert.match(result.stdout, /wolven-guide/);
+  assert.doesNotMatch(result.stdout, /\.wolven-harness\/\.agents\/skills\/wolven-adr\/SKILL\.md/);
 });
 
 test('setup-ui: summary counts come from what was really written', async () => {
-  const dir = await makeRepo({}, { git: true, layout: 'home' });
+  const dir = await makeRepo({}, { git: true });
 
-  const result = await run(['setup', '--git-host', 'gh', '--runtimes', 'codex'], { cwd: dir });
+  const result = await run(['setup', '--git-host', 'gh', '--runtimes', 'codex', '--offline'], { cwd: dir });
 
-  const skills = (await readdir(path.join(dir, '.agents/skills'), { withFileTypes: true })).filter((e) =>
-    e.isDirectory(),
+  const skills = (await readdir(path.join(dir, '.wolven-harness/.agents/skills'), { withFileTypes: true })).filter(
+    (e) => e.isDirectory(),
   );
-  const rules = (await readdir(path.join(dir, '.agents/rules'))).filter((f) => f.endsWith('.md'));
   assert.ok(skills.length > 1);
-  assert.match(
-    result.stdout,
-    new RegExp(`✔ ${skills.length} skills \\(core, ship\\) and ${rules.length} rules in \\.agents/`),
-  );
+  assert.match(result.stdout, new RegExp(`✔ ${skills.length} skills and their rules`));
 
-  const again = await run(['setup', '--git-host', 'gh', '--runtimes', 'codex'], { cwd: dir });
-  assert.doesNotMatch(again.stdout, /✔ \d+ skills/);
-  assert.match(
-    again.stdout,
-    new RegExp(
-      `kept your existing ${skills.length} skills \\(core, ship\\) and ${rules.length} rules in \\.agents/, left untouched`,
-    ),
-  );
-  assert.doesNotMatch(again.stdout, /skipped/);
+  const again = await run(['setup', '--git-host', 'gh', '--runtimes', 'codex', '--offline'], { cwd: dir });
+  assert.doesNotMatch(again.stdout, /✔ \d+ skills and their rules/);
+  assert.match(again.stdout, /marked AGENTS\.md block already up to date/);
 });
 
 test('setup-ui: --verbose lists every created file and default output does not', async () => {
-  const args = ['setup', '--git-host', 'gh', '--runtimes', 'claude'];
-  const plain = await run(args, { cwd: await makeRepo({}, { git: true, layout: 'home' }) });
-  assert.doesNotMatch(plain.stdout, /\.agents\/rules\/qmd-first\.md/);
+  const args = ['setup', '--git-host', 'gh', '--runtimes', 'claude', '--offline'];
+  const plain = await run(args, { cwd: await makeRepo({}, { git: true }) });
+  assert.doesNotMatch(plain.stdout, /^created:$/m);
 
-  const dir = await makeRepo({ 'CLAUDE.md': 'mine\n' }, { git: true, layout: 'home' });
+  const dir = await makeRepo({ 'CLAUDE.local.md': 'mine\n' }, { git: true });
   const verbose = await run([...args, '--verbose'], { cwd: dir });
   assert.equal(verbose.code, 0, verbose.stderr);
   assert.match(verbose.stdout, /^created:$/m);
-  assert.match(verbose.stdout, /^ {2}\.agents\/rules\/qmd-first\.md$/m);
-  assert.match(verbose.stdout, /^ {2}WOLVEN\.md$/m);
-  assert.match(verbose.stdout, /^kept \(already existed, left untouched\):\n {2}CLAUDE\.md$/m);
+  assert.match(verbose.stdout, /^ {2}\.wolven-harness\/\.agents\/rules\/qmd-first\.md$/m);
+  assert.match(verbose.stdout, /^kept \(already existed, left untouched\):\n {2}CLAUDE\.local\.md$/m);
 });
 
 test('setup-ui: errors show a one-line message plus a hint', async () => {

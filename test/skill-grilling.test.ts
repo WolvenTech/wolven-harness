@@ -3,18 +3,18 @@ import { test } from 'node:test';
 import { assertNoRuntimeToolNames, assertSkillBasics, readSkill } from './helpers/skill-contract.js';
 
 test('skill-grilling: passes the shared skill contract checks', async () => {
-  await assertSkillBasics('grilling');
+  await assertSkillBasics('wolven-grilling');
 });
 
 test('skill-grilling: maps the decision as a design tree worked in frontier rounds', async () => {
-  const skill = await readSkill('grilling');
+  const skill = await readSkill('wolven-grilling');
 
   assert.match(skill.body, /design tree/i);
   assert.match(skill.body, /\bfrontier\b/i);
 });
 
 test('skill-grilling: asks one question per round with the recommended option listed first', async () => {
-  const skill = await readSkill('grilling');
+  const skill = await readSkill('wolven-grilling');
 
   assert.match(skill.body, /single question per round/i);
   assert.match(skill.body, /\(Recommended\)/);
@@ -22,7 +22,7 @@ test('skill-grilling: asks one question per round with the recommended option li
 });
 
 test('skill-grilling: labels every option so the answer can be the label alone', async () => {
-  const skill = await readSkill('grilling');
+  const skill = await readSkill('wolven-grilling');
 
   assert.match(skill.body, /^a\) \(Recommended\)/m);
   assert.match(skill.body, /^b\) /m);
@@ -32,26 +32,26 @@ test('skill-grilling: labels every option so the answer can be the label alone',
 });
 
 test('skill-grilling: stops after every question instead of answering for the other side', async () => {
-  const skill = await readSkill('grilling');
+  const skill = await readSkill('wolven-grilling');
 
   assert.match(skill.body, /stop after every question/i);
 });
 
 test('skill-grilling: has the agent look up facts instead of asking for them', async () => {
-  const skill = await readSkill('grilling');
+  const skill = await readSkill('wolven-grilling');
 
   assert.match(skill.body, /finding facts is your job/i);
 });
 
 test('skill-grilling: is done only when the frontier is empty and confirmed', async () => {
-  const skill = await readSkill('grilling');
+  const skill = await readSkill('wolven-grilling');
 
   assert.match(skill.body, /done only when the frontier is empty/i);
   assert.match(skill.body, /confirms the shared understanding/i);
 });
 
 test('skill-grilling: names no runtime tool outside a guard clause', async () => {
-  const skill = await readSkill('grilling');
+  const skill = await readSkill('wolven-grilling');
 
   assertNoRuntimeToolNames(skill.body);
 });

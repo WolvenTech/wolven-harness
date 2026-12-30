@@ -34,6 +34,8 @@ export interface Prompter {
     /** Defaults to true: at least one option must stay selected. */
     required?: boolean;
   }): Promise<T[] | undefined>;
+  /** Asks a yes/no confirmation; resolves `false` on cancel. Present only when the UI supports it. */
+  confirm?(o: { message: string }): Promise<boolean>;
 }
 
 export type GitHost = 'gh' | 'bit';
@@ -48,7 +50,7 @@ export type Runtime =
   | 'kiro'
   | 'antigravity';
 
-/** `root` scaffolds the harness at a git top-level; `outside` writes only what `harness-init` needs. */
+/** `root` scaffolds the harness at a git top-level; `outside` writes only what `wolven-guide` needs. */
 export type SetupMode = 'root' | 'outside';
 
 export interface Options {
@@ -60,6 +62,8 @@ export interface Options {
   keptSets: SkillSet[];
   /** Which write set this run uses, decided by whether the folder is a git top-level. */
   mode: SetupMode;
+  /** True when `--offline` skips the best-effort network/external Phase 2 steps. */
+  offline: boolean;
 }
 
 export interface Context {

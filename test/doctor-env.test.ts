@@ -111,7 +111,7 @@ test('doctor-env: a healthy environment yields no findings', async () => {
   assert.deepEqual(findings, []);
 });
 
-test('doctor-env: a missing docs folder is an error naming setup and harness-init', async () => {
+test('doctor-env: a missing docs folder is an error naming setup and wolven-guide', async () => {
   const bin = await stubBin('qmd', 'wolven-harness');
   const dir = await makeRepo(
     { '.wolven-harness.json': configText(), '.qmd/index.yaml': 'collections: []\n', '.qmd/index.sqlite': 'index\n' },

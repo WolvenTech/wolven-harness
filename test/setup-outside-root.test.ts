@@ -62,7 +62,7 @@ test('proof-install-experience-outside-root: outside a repository setup writes o
   }
 
   const output = result.stdout + result.stderr;
-  assert.match(output, /"harness-init"/);
+  assert.match(output, /"wolven-guide"/);
   assert.match(output, /in this folder/);
 });
 
@@ -165,16 +165,17 @@ test('proof-install-experience-global-hint: a local or cached executable recomme
   assert.doesNotMatch(global.stdout + global.stderr, /install -g/);
 });
 
-test('proof-install-experience-root-unchanged: a recorded home at a git top-level keeps the full scaffold and its next steps', async () => {
-  const dir = await makeRepo({}, { git: true, layout: 'home' });
+test('proof-install-experience-root-unchanged: a git top-level uses the uniform quiet layout', async () => {
+  const dir = await makeRepo({}, { git: true });
 
   const result = await run(['setup', '--git-host', 'gh', '--runtimes', 'claude'], { cwd: dir });
 
   assert.equal(result.code, 0, result.stderr);
-  for (const rel of ['WOLVEN.md', '.agents/rules/qmd-first.md', '.qmd/index.yml', '.harness-score.json']) {
+  for (const rel of ['.wolven-harness/.agents/rules/qmd-first.md', '.wolven-harness/.qmd/index.yml']) {
     assert.ok((await lstat(path.join(dir, rel))).isFile(), `${rel} is scaffolded`);
   }
-  assert.equal((await lstat(path.join(dir, '.claude', 'rules'))).isSymbolicLink(), true);
+  assert.ok((await lstat(path.join(dir, '.claude/rules/wolven-router.md'))).isFile());
+  assert.equal((await lstat(path.join(dir, '.claude/skills/wolven-guide'))).isSymbolicLink(), true);
   assert.match(result.stdout, /in this repo/);
   assert.doesNotMatch(result.stdout + result.stderr, /not a git top-level/);
 });
