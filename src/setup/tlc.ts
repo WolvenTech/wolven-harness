@@ -1,7 +1,6 @@
 import { execFile } from 'node:child_process';
 import { promises as fs } from 'node:fs';
 import { mkdtemp } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { pathExists } from '../path-exists.js';
@@ -125,7 +124,9 @@ export async function fetchTlcSkills(skillsDir: string, deps: TlcDeps = {}): Pro
   }
   void listing;
 
-  const work = await makeTempDir(path.join(tmpdir(), 'wolven-tlc-'));
+  // why: stage beside the destination so the swap rename stays on one filesystem, not os.tmpdir().
+  await fs.mkdir(skillsDir, { recursive: true });
+  const work = await makeTempDir(path.join(path.dirname(skillsDir), '.wolven-tlc-'));
   const tarball = path.join(work, 'tlc.tar.gz');
 
   try {
@@ -157,7 +158,6 @@ export async function fetchTlcSkills(skillsDir: string, deps: TlcDeps = {}): Pro
     const members = [`${prefix}/${TLC_SKILLS[0]}`, `${prefix}/${TLC_SKILLS[1]}`, `${prefix}/${TLC_LICENSE}`];
     await execFileImpl('tar', ['-xzf', tarball, '-C', stage, ...members], { maxBuffer: 64 * 1024 * 1024 });
 
-    await fs.mkdir(skillsDir, { recursive: true });
     const extractedRoot = path.join(stage, prefix);
     for (const skill of TLC_SKILLS) {
       const src = path.join(extractedRoot, skill);
