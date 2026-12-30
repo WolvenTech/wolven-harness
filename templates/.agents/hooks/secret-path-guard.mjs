@@ -1,4 +1,4 @@
-// why: usage is `node .agents/hooks/secret-path-guard.mjs` with one JSON hook payload on stdin; Cursor and Claude Code share it.
+// why: usage is `node .agents/hooks/secret-path-guard.mjs [--runtime antigravity]` with one JSON hook payload on stdin; Claude Code, Cursor, Codex and Antigravity share it.
 import process from 'node:process';
 import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -47,7 +47,22 @@ export function decide(payload) {
   return namesSecret(payload) ? denied() : { decision: 'allow' };
 }
 
-function respond(result) {
+/**
+ * Emits the decision in the runtime's wire format. Antigravity fails open on
+ * a non-zero exit, so its deny is exit 0 plus strict camelCase protojson
+ * `{"decision":"deny","reason":"..."}`; Claude Code, Cursor and Codex keep
+ * exit 2 with the `permission`/`hookSpecificOutput` JSON.
+ */
+function respond(result, runtime) {
+  if (runtime === 'antigravity') {
+    if (result.decision === 'allow') {
+      process.stdout.write(`${JSON.stringify({ decision: 'continue', reason: 'allowed' })}\n`, () => process.exit(0));
+    } else {
+      process.stderr.write(`${result.message}\n`);
+      process.stdout.write(`${JSON.stringify({ decision: 'deny', reason: result.message })}\n`, () => process.exit(0));
+    }
+    return;
+  }
   if (result.decision === 'allow') {
     // why: with failClosed, Cursor reads empty stdout as a failure; no hookSpecificOutput keeps Claude Code's own prompt.
     process.stdout.write(`${JSON.stringify({ permission: 'allow' })}\n`, () => process.exit(0));
@@ -65,6 +80,12 @@ function respond(result) {
   });
   process.stderr.write(`${result.message}\n`);
   process.stdout.write(`${body}\n`, () => process.exit(DENY_EXIT));
+}
+
+/** The runtime selected by a `--runtime <id>` argument, else undefined. */
+function runtimeFromArgv(argv) {
+  const index = argv.indexOf('--runtime');
+  return index !== -1 && index + 1 < argv.length ? argv[index + 1] : undefined;
 }
 
 function tryParse(text) {
@@ -87,13 +108,14 @@ function main() {
   let text = '';
   let done = false;
   let timer;
+  const runtime = runtimeFromArgv(process.argv.slice(2));
   const finish = (parsed) => {
     if (done) return;
     done = true;
     clearTimeout(timer);
     stdin.pause();
     stdin.destroy();
-    respond(decide(parsed.ok ? parsed.value : undefined));
+    respond(decide(parsed.ok ? parsed.value : undefined), runtime);
   };
 
   if (stdin.isTTY) {

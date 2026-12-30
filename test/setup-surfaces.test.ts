@@ -37,64 +37,63 @@ function templateSkillNames(): string[] {
   return entries.filter((e) => e.isDirectory()).map((e) => e.name);
 }
 
-test('setup-surfaces: creates exactly the expected paths', async () => {
-  const dir = await makeRepo({}, { git: true, layout: 'home' });
+test('setup-surfaces: writes the quiet harness home plus the marked root files', async () => {
+  const dir = await makeRepo({}, { git: true });
 
-  const result = await run(['setup', '--git-host', 'gh', '--runtimes', 'codex', '--skills', 'ship,discovery'], {
-    cwd: dir,
-  });
+  const result = await run(
+    ['setup', '--git-host', 'gh', '--runtimes', 'codex', '--skills', 'ship,discovery', '--offline'],
+    {
+      cwd: dir,
+    },
+  );
   assert.equal(result.code, 0, result.stderr);
 
-  const nonSkillFiles = [
-    'WOLVEN.md',
-    '.agents/rules/comments.md',
-    '.agents/rules/project-skill-precedence.md',
-    '.agents/rules/qmd-first.md',
-    '.agents/rules/secrets.md',
-    '.agents/rules/yagni-strict.md',
-    '.agents/hooks/README.md',
-    '.agents/hooks/secret-path-guard.mjs',
-    '.agents/hooks/secret-paths.mjs',
-    '.agents/hooks/worktree-parity.mjs',
-    'docs/WRITING-PROFILE.md',
-    'docs/adrs/adr-000-record-architecture-decisions.md',
-    'docs/prds/.gitkeep',
-    'docs/specs/.gitkeep',
-    'docs/notes/.gitkeep',
-    'docs/deferrals/.gitkeep',
-    'docs/maps/.gitkeep',
-    'docs/maps/.gitignore',
-    '.qmd/index.yml',
-    '.qmd/.gitignore',
+  const files = (await walkFiles(dir)).sort();
+  for (const rel of [
+    '.wolven-harness/.agents/rules/wolven-router.md',
+    '.wolven-harness/.agents/hooks/secret-path-guard.mjs',
+    '.wolven-harness/.agents/hooks/session-start.mjs',
+    '.wolven-harness/docs/adrs/adr-000-record-architecture-decisions.md',
+    '.wolven-harness/docs/maps/.gitignore',
+    '.wolven-harness/.qmd/index.yml',
+    '.wolven-harness/.gitignore',
+    '.wolven-harness/AGENTS.md',
     '.wolven-harness.json',
-    '.harness-score.json',
-  ];
-
-  const expected = [...nonSkillFiles, ...(await templateSkillFiles())].sort();
-  const actual = (await walkFiles(dir)).sort();
-
-  assert.deepEqual(actual, expected);
+    'AGENTS.md',
+    '.codex/hooks.json',
+    '.codex/config.toml',
+  ]) {
+    assert.ok(files.includes(rel), `${rel} is scaffolded`);
+  }
+  // why: the uniform quiet layout keeps skills under .wolven-harness, not the repo root.
+  for (const skillRel of await templateSkillFiles()) {
+    assert.ok(files.includes(`.wolven-harness/${skillRel}`), `.wolven-harness/${skillRel}`);
+  }
+  // why: a quiet install writes no root full-install artifacts.
+  for (const rel of ['WOLVEN.md', '.qmd/index.yml', 'docs/WRITING-PROFILE.md', '.harness-score.json']) {
+    assert.ok(!files.includes(rel), `${rel} stays out of the repo root`);
+  }
 });
 
 test('proof-secret-path-guard-inline-rules-list: a codex install lists secrets.md with the other standing rules', async () => {
-  const dir = await makeRepo({}, { git: true, layout: 'home' });
-  const result = await run(['setup', '--git-host', 'gh', '--runtimes', 'codex'], { cwd: dir });
+  const dir = await makeRepo({}, { git: true });
+  const result = await run(['setup', '--git-host', 'gh', '--runtimes', 'codex', '--offline'], { cwd: dir });
   assert.equal(result.code, 0, result.stderr);
 
-  const wolven = await readFile(path.join(dir, 'WOLVEN.md'), 'utf8');
-  const standingRules = wolven.split('## Standing rules')[1].split('\n## ')[0];
-  for (const rule of await readdir(path.join(dir, '.agents', 'rules'))) {
-    assert.ok(standingRules.includes(`\`.agents/rules/${rule}\``), `standing rules list ${rule}`);
+  const agents = await readFile(path.join(dir, 'AGENTS.md'), 'utf8');
+  const standingRules = agents.split('## Standing rules')[1].split('\n## ')[0];
+  for (const rule of await readdir(path.join(dir, '.wolven-harness/.agents', 'rules'))) {
+    assert.ok(standingRules.includes(`\`.wolven-harness/.agents/rules/${rule}\``), `standing rules list ${rule}`);
   }
-  assert.ok(standingRules.includes('`.agents/rules/secrets.md`'));
+  assert.ok(standingRules.includes('`.wolven-harness/.agents/rules/secrets.md`'));
 });
 
-test('wolven-template: first line points to harness-init step 0', async () => {
+test('wolven-template: first line points to wolven-guide for help', async () => {
   const raw = await readFile(path.join(repoTemplatesDir, 'WOLVEN.md'), 'utf8');
   const firstLine = raw.split('\n')[0];
 
-  assert.match(firstLine, /harness-init/);
-  assert.match(firstLine, /step 0/);
+  assert.match(firstLine, /wolven-guide/);
+  assert.match(firstLine, /setup, repair, and cleanup/);
 });
 
 test('wolven-template: has router, QMD-first, standing rules, claim rule, validate command', async () => {
@@ -124,7 +123,7 @@ test('wolven-template: has router, QMD-first, standing rules, claim rule, valida
   assert.match(rendered, /adr-NNN-<slug>/);
   assert.match(rendered, /docs\/adrs\//);
   assert.match(rendered, /stable/);
-  assert.match(rendered, /harness-init/);
+  assert.match(rendered, /wolven-guide/);
 
   assert.ok(rendered.includes('wolven-harness validate'));
   assert.ok(!rendered.includes('pnpm harness:validate'));

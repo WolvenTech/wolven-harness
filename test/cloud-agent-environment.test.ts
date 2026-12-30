@@ -56,7 +56,7 @@ test('cloud-agent-environment: bootstrap files wire install, rules, and QMD MCP'
     .map((name) => name.replace(/\.md$/, ''));
   assert.ok(ruleBases.length > 0);
   for (const base of ruleBases) {
-    const mdcPath = path.join(root, '.cursor', 'rules', `wolven-${base}.mdc`);
+    const mdcPath = path.join(root, '.cursor', 'rules', `${base.startsWith('wolven-') ? base : `wolven-${base}`}.mdc`);
     const raw = await readFile(mdcPath, 'utf8');
     assert.match(raw, /^---\nalwaysApply: true\n---\n/m, `${base} is always applied in Cursor`);
     assert.match(raw, /^# /m, `${base} keeps a heading in the rule body`);

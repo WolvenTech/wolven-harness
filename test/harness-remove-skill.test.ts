@@ -8,9 +8,8 @@ import { fileURLToPath } from 'node:url';
 import { pathExists } from '../src/path-exists.js';
 import { runtimeRow } from '../src/setup/runtimes.js';
 import type { Runtime } from '../src/setup/types.js';
-import { installHarnessRemoveSkill } from '../src/uninstall/skill-handoff.js';
+import { installWolvenGuide } from '../src/uninstall/skill-handoff.js';
 import { run } from './helpers/fixture.js';
-import { flatten } from './helpers/prose.js';
 import { QUIET_ROUTER, SHIPPED_QMD_INDEX, SHIPPED_WOLVEN, shipped } from './helpers/shipped.js';
 import { assertSkillBasics, readSkill } from './helpers/skill-contract.js';
 
@@ -18,7 +17,7 @@ import { assertSkillBasics, readSkill } from './helpers/skill-contract.js';
  * Creates a temporary fixture directory populated with the given relative file mapping.
  */
 async function makeFixtureDir(files: Record<string, string>): Promise<string> {
-  const dir = await mkdtemp(path.join(tmpdir(), 'harness-remove-skill-test-'));
+  const dir = await mkdtemp(path.join(tmpdir(), 'wolven-guide-skill-test-'));
   for (const [rel, content] of Object.entries(files)) {
     const full = path.join(dir, rel);
     await mkdir(path.dirname(full), { recursive: true });
@@ -58,11 +57,11 @@ async function collectFileHashes(dir: string): Promise<Map<string, string>> {
   return hashes;
 }
 
-test('proof-harness-remove-template-frontmatter: templates/.agents/skills/harness-remove/SKILL.md has name: harness-remove and non-empty description', async () => {
-  await assertSkillBasics('harness-remove');
+test('proof-wolven-guide-template-frontmatter: templates/.agents/skills/wolven-guide/SKILL.md has name: wolven-guide and non-empty description', async () => {
+  await assertSkillBasics('wolven-guide');
 
-  const templateSkill = await readSkill('harness-remove');
-  assert.equal(templateSkill.frontmatter.name, 'harness-remove');
+  const templateSkill = await readSkill('wolven-guide');
+  assert.equal(templateSkill.frontmatter.name, 'wolven-guide');
   assert.equal(typeof templateSkill.frontmatter.description, 'string');
   assert.ok((templateSkill.frontmatter.description as string).length > 0, 'description must be a non-empty string');
   assert.ok(
@@ -70,45 +69,16 @@ test('proof-harness-remove-template-frontmatter: templates/.agents/skills/harnes
     'description must not contain pipe characters',
   );
 
-  // invariant: repo mirror .agents/skills/harness-remove matches template exactly.
+  // invariant: repo mirror .agents/skills/wolven-guide matches template exactly.
   const repoMirrorContent = await readFile(
-    path.resolve(templateSkill.dir, '..', '..', '..', '.agents', 'skills', 'harness-remove', 'SKILL.md'),
+    path.resolve(templateSkill.dir, '..', '..', '..', '.agents', 'skills', 'wolven-guide', 'SKILL.md'),
     'utf8',
   );
   const templateRaw = await readFile(path.join(templateSkill.dir, 'SKILL.md'), 'utf8');
   assert.equal(repoMirrorContent, templateRaw);
 });
 
-test('proof-harness-remove-skill-instructions: instructions detail human-supervised cleanup of package.json, AGENTS.md, .gitignore, and CI workflows, refusal to touch docs/, and self-deletion', async () => {
-  const skill = await readSkill('harness-remove');
-  const flat = flatten(skill.body);
-
-  // why: human-supervised cleanup requires explicit confirmation before every modification.
-  assert.match(flat, /Human approval before every write/i);
-  assert.match(flat, /Ask the Human for explicit approval/i);
-
-  // why: verified cleanup scope covers package.json, AGENTS.md, .gitignore, and CI workflows.
-  assert.match(flat, /package\.json/);
-  assert.match(flat, /AGENTS\.md/);
-  assert.match(flat, /\.gitignore/);
-  assert.match(flat, /CI workflows|\.github\/workflows/i);
-
-  // why: strict preservation of docs/ is a hard gate.
-  assert.match(flat, /Strictly preserve `docs\/`/i);
-  assert.match(flat, /Verify `docs\/` integrity/i);
-  assert.match(flat, /docs\/adrs/);
-  assert.match(flat, /docs\/prds/);
-  assert.match(flat, /docs\/specs/);
-  assert.match(flat, /docs\/notes/);
-  assert.match(flat, /docs\/deferrals/);
-  assert.match(flat, /WRITING-PROFILE\.md/);
-
-  // why: self-deletion of harness-remove directory is the final closing action.
-  assert.match(flat, /Self-delete as final step/i);
-  assert.match(flat, /delete the `harness-remove` skill directory/i);
-});
-
-test('proof-uninstall-handoff-install-skill: installHarnessRemoveSkill installs harness-remove/SKILL.md into the target runtime skill directory', async () => {
+test('proof-uninstall-handoff-install-skill: installWolvenGuide installs wolven-guide/SKILL.md into the target runtime skill directory', async () => {
   const root = await makeFixtureDir({
     'src/index.js': 'console.log("hello");\n',
   });
@@ -121,7 +91,7 @@ test('proof-uninstall-handoff-install-skill: installHarnessRemoveSkill installs 
         'templates',
         '.agents',
         'skills',
-        'harness-remove',
+        'wolven-guide',
         'SKILL.md',
       ),
       'utf8',
@@ -131,8 +101,8 @@ test('proof-uninstall-handoff-install-skill: installHarnessRemoveSkill installs 
     const testRuntimes: Runtime[] = ['claude', 'antigravity', 'kiro'];
     for (const runtime of testRuntimes) {
       const row = runtimeRow(runtime);
-      const installedDir = await installHarnessRemoveSkill(root, runtime);
-      const expectedSkillPath = path.join(root, ...row.skills.path.split('/'), 'harness-remove');
+      const installedDir = await installWolvenGuide(root, runtime);
+      const expectedSkillPath = path.join(root, ...row.skills.path.split('/'), 'wolven-guide');
       assert.equal(installedDir, expectedSkillPath);
 
       const installedSkillFile = path.join(installedDir, 'SKILL.md');
@@ -145,7 +115,7 @@ test('proof-uninstall-handoff-install-skill: installHarnessRemoveSkill installs 
   }
 });
 
-test('proof-uninstall-handoff-install-skill: CLI prompts and installs harness-remove when confirmed', async () => {
+test('proof-uninstall-handoff-install-skill: CLI prompts and installs wolven-guide when confirmed', async () => {
   const root = await makeFixtureDir({
     '.wolven-harness.json': JSON.stringify({
       version: 1,
@@ -154,7 +124,7 @@ test('proof-uninstall-handoff-install-skill: CLI prompts and installs harness-re
       layout: 'linked',
       harnessHome: '.wolven-harness',
     }),
-    '.wolven-harness/.agents/skills/adr/SKILL.md': '# adr\n',
+    '.wolven-harness/.agents/skills/wolven-adr/SKILL.md': '# adr\n',
     '.wolven-harness/AGENTS.md': '# AGENTS\n',
     'package.json': '{"name": "prompt-install-app"}\n',
   });
@@ -170,10 +140,10 @@ test('proof-uninstall-handoff-install-skill: CLI prompts and installs harness-re
     });
 
     assert.equal(result.code, 0);
-    assert.match(result.stdout, /Installed harness-remove skill to /);
-    assert.match(result.stdout, /Ask your agent: "Run the harness-remove skill/);
+    assert.match(result.stdout, /Installed wolven-guide skill to /);
+    assert.match(result.stdout, /Ask your agent: "Run the wolven-guide skill/);
 
-    const installedFile = path.join(root, '.claude', 'skills', 'harness-remove', 'SKILL.md');
+    const installedFile = path.join(root, '.claude', 'skills', 'wolven-guide', 'SKILL.md');
     assert.equal(await pathExists(installedFile), true);
   } finally {
     await rm(root, { recursive: true, force: true });
@@ -189,12 +159,12 @@ test('proof-uninstall-handoff-decline: when skill install is declined in CLI, no
       layout: 'linked',
       harnessHome: '.wolven-harness',
     }),
-    '.wolven-harness/.agents/skills/adr/SKILL.md': '# adr\n',
+    '.wolven-harness/.agents/skills/wolven-adr/SKILL.md': '# adr\n',
     'package.json': '{"name": "declined-install-app"}\n',
   });
 
   try {
-    // why: simulate declining the harness-remove handoff confirmation prompt.
+    // why: simulate declining the wolven-guide handoff confirmation prompt.
     const result = await run(['uninstall', '--yes'], {
       cwd: root,
       prompts: {
@@ -203,10 +173,10 @@ test('proof-uninstall-handoff-decline: when skill install is declined in CLI, no
     });
 
     assert.equal(result.code, 0);
-    assert.doesNotMatch(result.stdout, /Installed harness-remove skill/);
+    assert.doesNotMatch(result.stdout, /Installed wolven-guide skill/);
 
-    assert.equal(await pathExists(path.join(root, '.claude', 'skills', 'harness-remove')), false);
-    assert.equal(await pathExists(path.join(root, '.agents', 'skills', 'harness-remove')), false);
+    assert.equal(await pathExists(path.join(root, '.claude', 'skills', 'wolven-guide')), false);
+    assert.equal(await pathExists(path.join(root, '.agents', 'skills', 'wolven-guide')), false);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -221,7 +191,7 @@ test('proof-uninstall-handoff-decline: non-interactive invocation skips skill in
       layout: 'linked',
       harnessHome: '.wolven-harness',
     }),
-    '.wolven-harness/.agents/skills/adr/SKILL.md': '# adr\n',
+    '.wolven-harness/.agents/skills/wolven-adr/SKILL.md': '# adr\n',
     'package.json': '{"name": "noninteractive-app"}\n',
   });
 
@@ -233,8 +203,8 @@ test('proof-uninstall-handoff-decline: non-interactive invocation skips skill in
     });
 
     assert.equal(result.code, 0);
-    assert.doesNotMatch(result.stdout, /Installed harness-remove skill/);
-    assert.equal(await pathExists(path.join(root, '.claude', 'skills', 'harness-remove')), false);
+    assert.doesNotMatch(result.stdout, /Installed wolven-guide skill/);
+    assert.equal(await pathExists(path.join(root, '.claude', 'skills', 'wolven-guide')), false);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -249,7 +219,7 @@ test('proof-uninstall-handoff-e2e: end-to-end quiet uninstall with skill handoff
       layout: 'linked',
       harnessHome: '.wolven-harness',
     }),
-    '.wolven-harness/.agents/skills/adr/SKILL.md': shipped('.agents/skills/adr/SKILL.md'),
+    '.wolven-harness/.agents/skills/wolven-adr/SKILL.md': shipped('.agents/skills/wolven-adr/SKILL.md'),
     '.wolven-harness/.qmd/index.yml': SHIPPED_QMD_INDEX,
     '.wolven-harness/AGENTS.md': QUIET_ROUTER,
     '.wolven-harness/.gitignore': shipped('.wolven-harness/gitignore'),
@@ -288,7 +258,7 @@ test('proof-uninstall-handoff-e2e: end-to-end quiet uninstall with skill handoff
     assert.match(result.stdout, /Uninstall complete: removed/);
     assert.match(result.stdout, /Preserved documentation:/);
     assert.match(result.stdout, /Remaining intertwined shared files/);
-    assert.match(result.stdout, /Installed harness-remove skill to /);
+    assert.match(result.stdout, /Installed wolven-guide skill to /);
 
     // invariant: deterministic harness scaffolding is removed.
     assert.equal(await pathExists(path.join(root, '.wolven-harness.json')), false);
@@ -308,8 +278,8 @@ test('proof-uninstall-handoff-e2e: end-to-end quiet uninstall with skill handoff
     assert.equal(await readFile(path.join(root, '.gitignore'), 'utf8'), beforeGitignore);
     assert.equal(await readFile(path.join(root, '.github', 'workflows', 'ci.yml'), 'utf8'), beforeCiWorkflow);
 
-    // invariant: harness-remove skill is installed in the selected runtime.
-    const installedSkill = path.join(root, '.claude', 'skills', 'harness-remove', 'SKILL.md');
+    // invariant: wolven-guide skill is installed in the selected runtime.
+    const installedSkill = path.join(root, '.claude', 'skills', 'wolven-guide', 'SKILL.md');
     assert.equal(await pathExists(installedSkill), true);
   } finally {
     await rm(root, { recursive: true, force: true });
@@ -325,7 +295,7 @@ test('proof-uninstall-handoff-e2e: end-to-end full/home uninstall with skill han
       layout: 'home',
     }),
     'WOLVEN.md': SHIPPED_WOLVEN,
-    '.agents/skills/adr/SKILL.md': shipped('.agents/skills/adr/SKILL.md'),
+    '.agents/skills/wolven-adr/SKILL.md': shipped('.agents/skills/wolven-adr/SKILL.md'),
     '.agents/rules/comments.md': shipped('.agents/rules/comments.md'),
     '.qmd/index.yml': SHIPPED_QMD_INDEX,
     'docs/adrs/adr-000-init.md': '# ADR 000\nFoundation.\n',
@@ -361,7 +331,7 @@ test('proof-uninstall-handoff-e2e: end-to-end full/home uninstall with skill han
     assert.equal(await pathExists(path.join(root, 'WOLVEN.md')), false);
     assert.equal(await pathExists(path.join(root, '.qmd')), false);
     assert.equal(await pathExists(path.join(root, '.agents', 'rules')), false);
-    assert.equal(await pathExists(path.join(root, '.agents', 'skills', 'adr')), false);
+    assert.equal(await pathExists(path.join(root, '.agents', 'skills', 'wolven-adr')), false);
 
     // invariant: root docs/ preserved byte-identical.
     assert.equal(await pathExists(docsDir), true);
@@ -372,8 +342,8 @@ test('proof-uninstall-handoff-e2e: end-to-end full/home uninstall with skill han
     assert.equal(await readFile(path.join(root, 'package.json'), 'utf8'), beforePackageJson);
     assert.equal(await readFile(path.join(root, 'AGENTS.md'), 'utf8'), beforeAgentsMd);
 
-    // invariant: harness-remove skill installed into cursor runtime path (.agents/skills/harness-remove).
-    const installedSkill = path.join(root, '.agents', 'skills', 'harness-remove', 'SKILL.md');
+    // invariant: wolven-guide skill installed into cursor runtime path (.agents/skills/wolven-guide).
+    const installedSkill = path.join(root, '.agents', 'skills', 'wolven-guide', 'SKILL.md');
     assert.equal(await pathExists(installedSkill), true);
   } finally {
     await rm(root, { recursive: true, force: true });

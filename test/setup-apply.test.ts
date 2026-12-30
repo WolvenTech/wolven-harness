@@ -110,7 +110,7 @@ test('setup-skip: second run creates nothing', async () => {
   assert.deepEqual(second.skipped, ['.agents/rules/qmd-first.md', 'docs/notes/.gitkeep'].sort());
 });
 
-test('setup-skip: closing line names harness-init, and pre-existing files stay byte-identical', async () => {
+test('setup-skip: closing line names wolven-guide, and pre-existing files stay byte-identical', async () => {
   const dir = await makeRepo(
     {
       'AGENTS.md': 'AGENTS CONTENT\n',
@@ -118,70 +118,65 @@ test('setup-skip: closing line names harness-init, and pre-existing files stay b
       '.claude/skills/foo.md': 'SKILL CONTENT\n',
       'package.json': `${JSON.stringify({ name: 'consumer', version: '1.0.0', scripts: { build: 'tsc' } }, null, 2)}\n`,
     },
-    { git: true, layout: 'home' },
+    { git: true },
   );
 
   const result = await run(['setup', '--git-host', 'gh', '--runtimes', 'claude'], { cwd: dir });
 
   assert.equal(result.code, 0);
-  assert.match(result.stdout, /harness-init/);
-  assert.doesNotMatch(result.stdout, /skipped \(exists\)/);
+  assert.match(result.stdout, /wolven-guide/);
 
-  assert.match(result.stdout, /kept your existing CLAUDE\.md, \.claude\/skills, left untouched/);
-  assert.equal(await readFile(path.join(dir, 'AGENTS.md'), 'utf8'), 'AGENTS CONTENT\n');
+  // why: the marked block must append and leave the client's own text intact.
+  const agents = await readFile(path.join(dir, 'AGENTS.md'), 'utf8');
+  assert.ok(agents.startsWith('AGENTS CONTENT\n\n<!-- wolven-harness:start -->'), agents);
+  assert.match(agents, /<!-- wolven-harness:end -->\n$/);
+  // why: an existing CLAUDE.md must never be overwritten, so claude writes CLAUDE.local.md.
   assert.equal(await readFile(path.join(dir, 'CLAUDE.md'), 'utf8'), 'CLAUDE CONTENT\n');
   assert.equal(await readFile(path.join(dir, '.claude/skills/foo.md'), 'utf8'), 'SKILL CONTENT\n');
+  assert.equal(await readFile(path.join(dir, 'CLAUDE.local.md'), 'utf8'), '@AGENTS.md\n');
 
   const pkg = JSON.parse(await readFile(path.join(dir, 'package.json'), 'utf8'));
-  assert.equal(pkg.scripts['harness:validate'], 'wolven-harness validate');
-  assert.equal(pkg.scripts['harness:comments'], 'wolven-harness comments');
   assert.equal(pkg.scripts.build, 'tsc');
   assert.equal(pkg.name, 'consumer');
   assert.equal(pkg.version, '1.0.0');
 });
 
-test('setup-skip: second `setup` run creates nothing further', async () => {
+test('setup-skip: second `setup` run updates the marked block in place and creates nothing further', async () => {
   const dir = await makeRepo(
     {
       'AGENTS.md': 'AGENTS CONTENT\n',
       'package.json': `${JSON.stringify({ name: 'consumer', version: '1.0.0' }, null, 2)}\n`,
     },
-    { git: true, layout: 'home' },
+    { git: true },
   );
 
   const firstRun = await run(['setup', '--git-host', 'gh', '--runtimes', 'codex'], { cwd: dir });
   assert.equal(firstRun.code, 0);
+  const agentsAfterFirst = await readFile(path.join(dir, 'AGENTS.md'), 'utf8');
   const pkgAfterFirst = await readFile(path.join(dir, 'package.json'), 'utf8');
 
   const secondRun = await run(['setup', '--git-host', 'gh', '--runtimes', 'codex'], { cwd: dir });
   assert.equal(secondRun.code, 0);
-  assert.match(
-    secondRun.stdout,
-    /kept your existing package\.json scripts: harness:validate, harness:comments, harness:score, left untouched/,
-  );
+  assert.match(secondRun.stdout, /marked AGENTS\.md block already up to date/);
 
   const pkgAfterSecond = await readFile(path.join(dir, 'package.json'), 'utf8');
   assert.equal(pkgAfterSecond, pkgAfterFirst, 'second run does not touch package.json again');
-  assert.equal(await readFile(path.join(dir, 'AGENTS.md'), 'utf8'), 'AGENTS CONTENT\n');
+  assert.equal(await readFile(path.join(dir, 'AGENTS.md'), 'utf8'), agentsAfterFirst, 'marked block is idempotent');
 });
 
-test('setup-script: adds harness:validate, harness:comments and harness:score only when absent', async () => {
+test('setup-script: adds harness:validate and harness:comments only when absent', async () => {
   const root = await makeRepo({ 'package.json': '{\n  "name": "pkg",\n  "version": "1.0.0"\n}\n' });
   const ctx: Context = { root, templatesDir: path.join(root, 'unused'), io: makeIo(root) };
 
   const result = await addValidateScript(ctx);
 
-  assert.deepEqual(result.created, [
-    'package.json#scripts.harness:validate',
-    'package.json#scripts.harness:comments',
-    'package.json#scripts.harness:score',
-  ]);
+  assert.deepEqual(result.created, ['package.json#scripts.harness:validate', 'package.json#scripts.harness:comments']);
   assert.deepEqual(result.skipped, []);
 
   const pkg = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8'));
   assert.equal(pkg.scripts['harness:validate'], 'wolven-harness validate');
   assert.equal(pkg.scripts['harness:comments'], 'wolven-harness comments');
-  assert.equal(pkg.scripts['harness:score'], 'harness-score');
+  assert.equal(pkg.scripts['harness:score'], undefined);
   assert.equal(pkg.name, 'pkg');
   assert.equal(pkg.version, '1.0.0');
 });
@@ -205,11 +200,7 @@ test('setup-script: no change when all three are present', async () => {
   const result = await addValidateScript(ctx);
 
   assert.deepEqual(result.created, []);
-  assert.deepEqual(result.skipped, [
-    'package.json#scripts.harness:validate',
-    'package.json#scripts.harness:comments',
-    'package.json#scripts.harness:score',
-  ]);
+  assert.deepEqual(result.skipped, ['package.json#scripts.harness:validate', 'package.json#scripts.harness:comments']);
 
   const after = await readFile(path.join(root, 'package.json'), 'utf8');
   assert.equal(after, raw, 'file is untouched byte-for-byte when every key is already present');
@@ -222,7 +213,7 @@ test('setup-script: adds only the missing key when one is already present', asyn
 
   const result = await addValidateScript(ctx);
 
-  assert.deepEqual(result.created, ['package.json#scripts.harness:comments', 'package.json#scripts.harness:score']);
+  assert.deepEqual(result.created, ['package.json#scripts.harness:comments']);
   assert.deepEqual(result.skipped, ['package.json#scripts.harness:validate']);
 
   const pkg = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8'));
@@ -247,11 +238,7 @@ test('setup-script: preserves other keys, key order, indentation, and trailing n
   const ctx: Context = { root, templatesDir: path.join(root, 'unused'), io: makeIo(root) };
 
   const result = await addValidateScript(ctx);
-  assert.deepEqual(result.created, [
-    'package.json#scripts.harness:validate',
-    'package.json#scripts.harness:comments',
-    'package.json#scripts.harness:score',
-  ]);
+  assert.deepEqual(result.created, ['package.json#scripts.harness:validate', 'package.json#scripts.harness:comments']);
 
   const after = await readFile(path.join(root, 'package.json'), 'utf8');
   const pkg = JSON.parse(after);
@@ -259,7 +246,7 @@ test('setup-script: preserves other keys, key order, indentation, and trailing n
   assert.deepEqual(Object.keys(pkg), ['name', 'version', 'scripts', 'dependencies'], 'top-level key order preserved');
   assert.deepEqual(
     Object.keys(pkg.scripts),
-    ['build', 'test', 'harness:validate', 'harness:comments', 'harness:score'],
+    ['build', 'test', 'harness:validate', 'harness:comments'],
     'existing scripts keep their order; the new keys are appended in the fixed order',
   );
   assert.equal(pkg.dependencies.yaml, '^2.0.0');

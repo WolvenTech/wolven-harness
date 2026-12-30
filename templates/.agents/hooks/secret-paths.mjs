@@ -5,6 +5,8 @@ const SECRET_FOLDERS = new Set(['.ssh', '.aws']);
 const SAFE_BASENAMES = new Set(['.env.example']);
 const SHELL_OPERATORS = new Set([';', '|', '&', '<', '>', '(', ')']);
 const MAX_BRACE_ALTERNATIVES = 256;
+// why: `.key` after these stems reads a property, so the guard must not treat it as a secret path.
+const PROPERTY_STEMS = new Set(['item', 'items', 'key', 'value', 'entry', 'obj', 'data', 'field', 'prop', 'property', 'row', 'el', 'element', 'node']);
 
 function stripQuotes(value) {
   const first = value[0];
@@ -72,12 +74,30 @@ export function isSecretPath(p) {
   return alternatives.some(isSecretAlternative);
 }
 
+/**
+ * True when a single-segment `.key` name reads a code property (`Property.key`,
+ * `item.key`) rather than a secret file. The stem is the identifier just
+ * before `.key`; it must be a capitalized class/type name or a generic code
+ * variable. `server.key`, `a.key`, `*.key` and any path with a directory
+ * component stay secret-shaped.
+ */
+function isKeyPropertyExpression(segment) {
+  if (typeof segment !== 'string' || !segment.endsWith('.key')) return false;
+  const stem = segment.slice(0, -'.key'.length);
+  const prop = stem.split('.').at(-1) ?? '';
+  if (prop === '' || !/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(prop)) return false;
+  if (/^[A-Z]/.test(prop)) return true;
+  return PROPERTY_STEMS.has(prop.toLowerCase());
+}
+
 function isSecretAlternative(p) {
   const segments = p
     .replaceAll('\\', '/')
     .split('/')
     .filter((segment) => segment !== '');
   if (segments.length === 0) return false;
+
+  if (segments.length === 1 && isKeyPropertyExpression(segments[0])) return false;
 
   const lower = segments.map((segment) => segment.toLowerCase());
   const base = lower.at(-1);

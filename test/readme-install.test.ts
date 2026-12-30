@@ -53,7 +53,7 @@ test('readme-install: README and site install page lead with global setup outsid
     assert.ok(installIndex < setupIndex, 'the global install must appear before the setup command');
     assert.match(doc, /any folder near your repo code/i);
     assert.match(doc, /wolven-harness doctor/);
-    assert.match(doc, /harness-doctor/);
+    assert.match(doc, /wolven-guide|harness-doctor/);
   }
 });
 
@@ -89,13 +89,13 @@ test('readme-install: install guide pages describe doctor and harness-doctor', a
 
   for (const page of pages) {
     assert.match(page, /doctor/i);
-    assert.match(page, /harness-doctor/);
+    assert.match(page, /wolven-guide|harness-doctor/);
   }
   const skillPage = await readDoc('site/skills.md');
-  assert.equal(skillPage.match(/^\| `[^`]+`(?: \(ask-only\))? \|/gm)?.length, 24);
-  assert.match(skillPage, /^\| `orchestrate` \(ask-only\) \|/m);
-  assert.match(skillPage, /^\| `code-loop` \(ask-only\) \|/m);
-  assert.match(skillPage, /eleven core skills/);
+  assert.equal(skillPage.match(/^\| `[^`]+`(?: \(ask-only\))? \|/gm)?.length, 19);
+  assert.match(skillPage, /^\| `wolven-loop` \(ask-only\) \|/m);
+  assert.match(skillPage, /^\| `wolven-pr` \(ask-only\) \|/m);
+  assert.match(skillPage, /base skills/);
 });
 
 test('readme-install: the runtimes page lists the nine registry runtimes and their wiring', async () => {
@@ -105,20 +105,20 @@ test('readme-install: the runtimes page lists the nine registry runtimes and the
     assert.match(page, new RegExp(`\`${id}\``), `missing runtime ${id}`);
   }
   assert.match(page, /\.claude\/rules/);
-  assert.match(page, /wolven-harness:rules:start/);
+  assert.match(page, /wolven-harness:start/);
   assert.match(page, /\.cursor\/rules/);
 });
 
-test('proof-install-experience-gemini-docs: the runtimes page explains Gemini native and inline modes', async () => {
+test('proof-install-experience-gemini-docs: the runtimes page lists Gemini as a secondary fallback runtime', async () => {
   const page = await readDoc('site/runtimes.md');
   const geminiRow = page.split('\n').find((line) => line.startsWith('| Gemini CLI |'));
-  const geminiSection = section(page, 'Gemini CLI');
+  const secondarySection = section(page, 'Secondary runtimes');
 
   assert.ok(geminiRow, 'missing Gemini runtime row');
-  assert.match(geminiRow, /Native mode:.*`@AGENTS\.md` and every rule/);
-  assert.match(geminiRow, /Inline mode:.*`@AGENTS\.md` only/);
-  assert.match(geminiSection, /In native mode,.*`@AGENTS\.md` and every `@\.agents\/rules\/<rule>\.md`/);
-  assert.match(geminiSection, /In inline mode,.*`codex` or `antigravity`.*imports `@AGENTS\.md` only/);
+  assert.match(geminiRow, /`gemini`/);
+  assert.match(geminiRow, /marked `AGENTS\.md` fallback/);
+  assert.match(secondarySection, /Gemini CLI/);
+  assert.match(secondarySection, /marked `AGENTS\.md` block/);
 });
 
 test('readme-install: the release page covers trusted publishing, its npm-side setup and the manual re-run', async () => {
@@ -139,29 +139,6 @@ test('readme-install: the release page says to close and reopen the release PR b
   assert.match(release, /[Cc]lose and reopen the release PR before merging/);
 });
 
-test('proof-docs-basics-path: README and the harness-init page explain quick setup and guided setup', async () => {
-  const readme = await readReadme();
-  const page = await readDoc('site/install.md');
-  const basics = section(page, 'Quick setup and guided setup');
-
-  assert.match(readme, /`Quick setup` connects the harness/);
-  assert.match(readme, /`Guided setup` walks through every step one at a time/);
-  assert.match(basics, /asking how much setup you want right now/);
-  assert.match(
-    basics,
-    /\*\*Quick setup\*\* connects the harness to your coding agents and hands back\. It asks no goal question/,
-  );
-  assert.match(basics, /\*\*Guided setup\*\* opens by asking what the repo is for and your role in it/);
-  assert.doesNotMatch(page, /Just the basics|full tour|"What should this run cover\?"/);
-  assert.match(basics, /\*\*Left for later\*\*/);
-  for (const doc of [readme, basics]) {
-    assert.match(doc, /references\/lean-path\.md/);
-    assert.doesNotMatch(doc, /thin-evidence/i);
-    assert.doesNotMatch(doc, /skill proposals (always|still) run/i);
-    assert.doesNotMatch(doc, /lean-init-walkthrough/);
-  }
-});
-
 test('proof-walkthrough-deprecated: the lean walkthrough note is retired', async () => {
   const note = await readDoc('docs/notes/lean-init-walkthrough/lean-init-walkthrough-note.md');
 
@@ -172,4 +149,11 @@ test('readme-install: the contributing page keeps clone-and-build with pnpm buil
   const contributingSection = section(await readDoc('site/contributing.md'), 'Contributing');
 
   assert.match(contributingSection, /pnpm build/);
+});
+
+test('readme-install: README explains the Wolven skill choices', async () => {
+  const readme = await readReadme();
+  assert.match(readme, /wolven-guide/);
+  assert.match(readme, /^\| `ship`.*`wolven-loop` \|$/m);
+  assert.match(section(readme, 'Work with the harness'), /`wolven-pr`.*`wolven-review`/);
 });

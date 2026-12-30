@@ -114,11 +114,13 @@ function buildLegacyIndex(legacyAdrs: LegacyAdr[]): LegacyIndex {
   return { byNumber, paths };
 }
 
-/** Whether `rel` is excluded from the claim scan: ADR files, `node_modules/`, and archived paths. */
+/** Whether `rel` is excluded from the claim scan: ADR files, `node_modules/`, config, process artifacts, and archived paths. */
 function isScanExcluded(rel: string, profile: ProfileIndex, legacy: LegacyIndex): boolean {
   if (profile.dirFiles.has(rel)) return true;
   if (legacy.paths.has(rel)) return true;
   if (rel.startsWith('node_modules/')) return true;
+  if (rel.startsWith('.qmd/')) return true;
+  if (rel.startsWith('.specs/')) return true;
   if (isArchivedPath(rel)) return true;
   return false;
 }
@@ -282,7 +284,7 @@ export async function checkClaims(
       level: 'warn',
       rule: 'legacy-adr',
       file: l.path,
-      message: `legacy ADR-${l.number} (${l.path}): ${stats.count} claims in ${stats.files.size} files — migrate via harness-init`,
+      message: `legacy ADR-${l.number} (${l.path}): ${stats.count} claims in ${stats.files.size} files — review with wolven-adr`,
     });
   }
 

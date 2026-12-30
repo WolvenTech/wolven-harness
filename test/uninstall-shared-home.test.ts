@@ -7,7 +7,7 @@ import type { Io } from '../src/setup/types.js';
 import { discoverLandscape } from '../src/uninstall/discover.js';
 import { makeRepo, run } from './helpers/fixture.js';
 
-const SETUP = ['setup', '--git-host', 'gh', '--runtimes', 'claude', '--skills', 'none'];
+const SETUP = ['setup', '--git-host', 'gh', '--runtimes', 'claude', '--skills', 'none', '--offline'];
 
 /** A repo whose config points the quiet harness home at `home`, after a real `setup`. */
 async function setUp(home: string, files: Record<string, string> = {}): Promise<string> {
@@ -33,7 +33,7 @@ test('proof-uninstall-shared-home: project files in a shared harness folder are 
     '.config/AGENTS.md': '# Project notes\n',
     '.config/nested/deep/app.json': '{}\n',
     '.config/.agents/skills/my-local-skill/SKILL.md': '# mine\n',
-    '.config/.agents/skills/adr/extra.md': '# my notes beside a harness skill\n',
+    '.config/.agents/skills/wolven-adr/extra.md': '# my notes beside a harness skill\n',
     '.config/.agents/rules/mine.md': '# my rule\n',
   };
   const root = await setUp('.config', project);
@@ -75,7 +75,7 @@ test('proof-uninstall-shared-home-clean: an untouched install is removed whole a
     const home = path.join(root, '.wolven-harness');
     await writeFile(
       path.join(home, 'wiring.json'),
-      JSON.stringify({ entries: [{ path: '.claude/skills/harness-init', outcome: 'linked' }] }),
+      JSON.stringify({ entries: [{ path: '.claude/skills/wolven-guide', outcome: 'linked' }] }),
     );
     await appendFile(path.join(home, '.qmd/index.yml'), 'models:\n  embed: some-model\n');
     await writeFile(path.join(home, '.qmd/index.sqlite'), 'db');
@@ -143,7 +143,7 @@ test('proof-uninstall-shared-home-linked: project rules and hooks in a harness h
 });
 
 test('proof-uninstall-shared-home-wiring: a record is removed only when a link it names leads to harness content', async () => {
-  const entry = { path: '.claude/skills/harness-init', outcome: 'linked' };
+  const entry = { path: '.claude/skills/wolven-guide', outcome: 'linked' };
   const cases: Array<[unknown, boolean]> = [
     [{ entries: [entry, { path: 'CLAUDE.md', outcome: 'unwired' }] }, false],
     [{ entries: [{ path: 'src/worker.ts', outcome: 'linked' }] }, true],
@@ -175,9 +175,9 @@ test('proof-uninstall-shared-home-wiring: a record is removed only when a link i
 
 test("proof-uninstall-shared-home-runtime: a project's files in a runtime folder used as the home survive", async () => {
   for (const [home, file] of [
-    ['.claude', '.claude/skills/harness-init/SKILL.md'],
+    ['.claude', '.claude/skills/wolven-guide/SKILL.md'],
     ['.cursor', '.cursor/rules/wolven-style.mdc'],
-    ['.config', '.claude/skills/harness-init/SKILL.md'],
+    ['.config', '.claude/skills/wolven-guide/SKILL.md'],
   ] as const) {
     const root = await setUp(home, { [file]: '# mine\n' });
     try {

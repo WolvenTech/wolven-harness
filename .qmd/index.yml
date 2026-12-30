@@ -2,6 +2,12 @@ collections:
   adrs:
     path: ./docs/adrs
     pattern: "*.md"
+    ignore:
+      - "adr-003-public-contract.md"
+      - "adr-004-standalone-skills-contract.md"
+      - "adr-005-install-anywhere-contract.md"
+      - "adr-006-install-check-and-repair-contract.md"
+      - "adr-007-quiet-install-contract.md"
   prds:
     path: ./docs/prds
     pattern: "!(archived)/**/*.md"

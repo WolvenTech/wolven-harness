@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { chmod, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { chmod, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { PassThrough } from 'node:stream';
 import { test } from 'node:test';
@@ -227,28 +227,11 @@ test('doctor: the default run wires the three check modules in order', () => {
 });
 
 test('doctor: a claude-and-codex install fails when a runtime entry or skill is missing', async () => {
-  const dir = await makeRepo({}, { git: true, layout: 'home' });
-  const setup = await run(['setup', '--git-host', 'gh', '--runtimes', 'claude,codex'], { cwd: dir });
+  const dir = await makeRepo({}, { git: true });
+  const setup = await run(['setup', '--git-host', 'gh', '--runtimes', 'claude,codex', '--offline'], { cwd: dir });
   assert.equal(setup.code, 0, setup.stderr);
 
-  const ruleNames = (await readdir(path.join(dir, '.agents', 'rules'))).filter((name) => name.endsWith('.md')).sort();
-  const bodies: string[] = [];
-  for (const name of ruleNames) {
-    const raw = await readFile(path.join(dir, '.agents', 'rules', name), 'utf8');
-    const body = raw.replace(/^---\n[\s\S]*?\n---\n?/, '');
-    bodies.push(
-      body.replace(
-        /^(#{1,6})([ \t]+.*)$/gm,
-        (_heading, hashes: string, rest: string) =>
-          `${hashes.length === 1 ? '###' : '#'.repeat(Math.min(hashes.length + 1, 6))}${rest}`,
-      ),
-    );
-  }
-  const block = `<!-- wolven-harness:rules:start -->\n\n${bodies.join('\n\n')}\n\n<!-- wolven-harness:rules:end -->`;
-  const agents = `<!-- wolven-harness:start -->\n\n# Agents\n\n${block}\n\n<!-- wolven-harness:end -->\n`;
-  await writeFile(path.join(dir, 'AGENTS.md'), agents, 'utf8');
-
-  await writeFile(path.join(dir, '.qmd', 'index.sqlite'), 'fixture index', 'utf8');
+  await writeFile(path.join(dir, '.wolven-harness', '.qmd', 'index.sqlite'), 'fixture index', 'utf8');
   const tools = await makeRepo({ qmd: '#!/bin/sh\nexit 0\n', 'wolven-harness': '#!/bin/sh\nexit 0\n' });
   for (const name of ['qmd', 'wolven-harness']) await chmod(path.join(tools, name), 0o755);
   const options = { cwd: dir, env: { PATH: `${tools}:${process.env.PATH ?? ''}` } };
@@ -257,43 +240,26 @@ test('doctor: a claude-and-codex install fails when a runtime entry or skill is 
   assert.equal(result.code, 0, result.stdout);
   assert.equal(result.stdout, 'doctor: ok\n');
 
-  await rm(path.join(dir, 'CLAUDE.md'));
+  await rm(path.join(dir, 'CLAUDE.local.md'));
   const missingEntry = await run(['doctor'], options);
   assert.equal(missingEntry.code, 1, missingEntry.stdout);
-  assert.match(missingEntry.stdout, /error \[doctor-entry\] Claude Code:.*CLAUDE\.md/);
+  assert.match(missingEntry.stdout, /error \[doctor-entry\] Claude Code:.*CLAUDE\.local\.md/);
 
-  await writeFile(path.join(dir, 'CLAUDE.md'), '@AGENTS.md\n', 'utf8');
-  await rm(path.join(dir, '.agents', 'skills', 'harness-init', 'SKILL.md'));
+  await writeFile(path.join(dir, 'CLAUDE.local.md'), '@AGENTS.md\n', 'utf8');
+  await rm(path.join(dir, '.wolven-harness', '.agents', 'skills', 'wolven-guide', 'SKILL.md'));
   const missingSkill = await run(['doctor'], options);
   assert.equal(missingSkill.code, 1, missingSkill.stdout);
-  assert.match(missingSkill.stdout, /error \[doctor-skills\] Claude Code:.*harness-init/);
-  assert.match(missingSkill.stdout, /error \[doctor-skills\] Codex:.*harness-init/);
-  assert.match(missingSkill.stdout, /warn \[doctor-drift-missing\].*harness-init\/SKILL\.md/);
+  assert.match(missingSkill.stdout, /error \[doctor-skills\] Claude Code:.*wolven-guide/);
+  assert.match(missingSkill.stdout, /error \[doctor-skills\] Codex:.*wolven-guide/);
+  assert.match(missingSkill.stdout, /warn \[doctor-drift-missing\].*wolven-guide\/SKILL\.md/);
 });
 
-test('proof-install-experience-doctor-gemini: a gemini-and-codex install passes until GEMINI.md is removed', async () => {
-  const dir = await makeRepo({}, { git: true, layout: 'home' });
-  const setup = await run(['setup', '--git-host', 'gh', '--runtimes', 'gemini,codex'], { cwd: dir });
+test('proof-install-experience-doctor-gemini: a gemini-and-codex install passes until the AGENTS.md block is removed', async () => {
+  const dir = await makeRepo({}, { git: true });
+  const setup = await run(['setup', '--git-host', 'gh', '--runtimes', 'gemini,codex', '--offline'], { cwd: dir });
   assert.equal(setup.code, 0, setup.stderr);
 
-  const ruleNames = (await readdir(path.join(dir, '.agents', 'rules'))).filter((name) => name.endsWith('.md')).sort();
-  const bodies: string[] = [];
-  for (const name of ruleNames) {
-    const raw = await readFile(path.join(dir, '.agents', 'rules', name), 'utf8');
-    const body = raw.replace(/^---\n[\s\S]*?\n---\n?/, '');
-    bodies.push(
-      body.replace(
-        /^(#{1,6})([ \t]+.*)$/gm,
-        (_heading, hashes: string, rest: string) =>
-          `${hashes.length === 1 ? '###' : '#'.repeat(Math.min(hashes.length + 1, 6))}${rest}`,
-      ),
-    );
-  }
-  const block = `<!-- wolven-harness:rules:start -->\n\n${bodies.join('\n\n')}\n\n<!-- wolven-harness:rules:end -->`;
-  const agents = `<!-- wolven-harness:start -->\n\n# Agents\n\n${block}\n\n<!-- wolven-harness:end -->\n`;
-  await writeFile(path.join(dir, 'AGENTS.md'), agents, 'utf8');
-  await mkdir(path.join(dir, '.qmd'), { recursive: true });
-  await writeFile(path.join(dir, '.qmd', 'index.sqlite'), 'fixture index', 'utf8');
+  await writeFile(path.join(dir, '.wolven-harness', '.qmd', 'index.sqlite'), 'fixture index', 'utf8');
 
   const gitEnv = {
     ...process.env,
@@ -313,9 +279,9 @@ test('proof-install-experience-doctor-gemini: a gemini-and-codex install passes 
   assert.equal(installed.code, 0, installed.stdout);
   assert.equal(installed.stdout, 'doctor: ok\n');
 
-  await rm(path.join(dir, 'GEMINI.md'));
+  await writeFile(path.join(dir, 'AGENTS.md'), '# Agents\n\nno harness block\n', 'utf8');
   await execFileAsync('git', ['add', '-A'], { cwd: dir, env: gitEnv });
-  await execFileAsync('git', ['commit', '-q', '-m', 'remove Gemini entry'], { cwd: dir, env: gitEnv });
+  await execFileAsync('git', ['commit', '-q', '-m', 'remove the harness block'], { cwd: dir, env: gitEnv });
   const missing = await run(['doctor'], options);
 
   assert.equal(missing.code, 1, missing.stdout);

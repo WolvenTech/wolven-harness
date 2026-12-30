@@ -13,10 +13,7 @@ const concreteAdrToken = /\bADR-\d{3}\b|\badr-\d{3}-[a-z0-9-]+/;
 test('template-residue: copied skills contain no concrete ADR token', async () => {
   const hits: string[] = [];
   for (const rel of await walkFiles(templatesRoot)) {
-    const applies =
-      rel.startsWith('.agents/skills/adr/') ||
-      rel.startsWith('.agents/skills/code-review/') ||
-      rel === '.agents/skills/code-spec/references/TEMPLATE.md';
+    const applies = rel.startsWith('.agents/skills/wolven-adr/') || rel.startsWith('.agents/skills/wolven-review/');
     if (!applies) continue;
     const content = await readFile(path.join(templatesRoot, rel), 'utf8');
     const found = content.match(concreteAdrToken);

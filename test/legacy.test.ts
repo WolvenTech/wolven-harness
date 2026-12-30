@@ -64,8 +64,8 @@ test('legacy-detect: Nygard fixture prints exactly two legacy-adr lines, none fo
   const legacyLines = result.stdout.split('\n').filter((l) => l.includes('legacy ADR-'));
   assert.equal(legacyLines.length, 2, result.stdout);
 
-  assert.match(result.stdout, /legacy ADR-001 \(adrs\/adr-001\.md\): 1 claims in 1 files — migrate via harness-init/);
-  assert.match(result.stdout, /legacy ADR-002 \(adrs\/adr-002\.md\): 1 claims in 1 files — migrate via harness-init/);
+  assert.match(result.stdout, /legacy ADR-001 \(adrs\/adr-001\.md\): 1 claims in 1 files — review with wolven-adr/);
+  assert.match(result.stdout, /legacy ADR-002 \(adrs\/adr-002\.md\): 1 claims in 1 files — review with wolven-adr/);
   assert.ok(!/legacy ADR-\d{3} \(adrs\/README\.md\)/.test(result.stdout), result.stdout);
 });
 

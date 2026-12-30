@@ -5,11 +5,11 @@ import { parse as parseYaml } from 'yaml';
 import { assertSkillBasics, readSkill } from './helpers/skill-contract.js';
 
 test('skill-code-review: passes the shared skill contract checks', async () => {
-  await assertSkillBasics('code-review', { requireHarnessValidate: true });
+  await assertSkillBasics('wolven-review', { requireHarnessValidate: true });
 });
 
 test('skill-code-review: ships display_name and short_description', async () => {
-  const skill = await readSkill('code-review');
+  const skill = await readSkill('wolven-review');
 
   assert.ok(skill.files.includes('agents/openai.yaml'), 'expected agents/openai.yaml');
 
@@ -24,7 +24,7 @@ test('skill-code-review: ships display_name and short_description', async () => 
 });
 
 test('skill-code-review: grounds findings in the PR body, its cited refs, and the diff', async () => {
-  const skill = await readSkill('code-review');
+  const skill = await readSkill('wolven-review');
 
   assert.match(skill.body, /## Grounding/);
   assert.match(skill.body, /cited/i);
@@ -35,7 +35,7 @@ test('skill-code-review: grounds findings in the PR body, its cited refs, and th
 });
 
 test('skill-code-review: drops an uncited finding', async () => {
-  const skill = await readSkill('code-review');
+  const skill = await readSkill('wolven-review');
   const criteria = await skill.read('references/review-criteria.md');
 
   assert.match(skill.body, /not posted/i);
@@ -43,7 +43,7 @@ test('skill-code-review: drops an uncited finding', async () => {
 });
 
 test('skill-code-review: labels every finding blocking or nit', async () => {
-  const skill = await readSkill('code-review');
+  const skill = await readSkill('wolven-review');
   const criteria = await skill.read('references/review-criteria.md');
 
   assert.match(skill.body, /\bBlocking\b/);
@@ -55,7 +55,7 @@ test('skill-code-review: labels every finding blocking or nit', async () => {
 
 test('proof-review-chat-summary', async () => {
   for (const prefix of ['../', '../templates/']) {
-    const file = new URL(`${prefix}.agents/skills/code-review/SKILL.md`, import.meta.url);
+    const file = new URL(`${prefix}.agents/skills/wolven-review/SKILL.md`, import.meta.url);
     const body = await readFile(file, 'utf8');
     const closeout = body.split('## Chat closeout\n')[1]?.split('## Never merges')[0] ?? '';
     const flat = closeout.replace(/\s+/g, ' ');
@@ -75,7 +75,7 @@ test('proof-review-chat-summary', async () => {
 
 test('proof-review-chat-gaps', async () => {
   for (const prefix of ['../', '../templates/']) {
-    const file = new URL(`${prefix}.agents/skills/code-review/SKILL.md`, import.meta.url);
+    const file = new URL(`${prefix}.agents/skills/wolven-review/SKILL.md`, import.meta.url);
     const body = await readFile(file, 'utf8');
     const closeout = body.split('## Chat closeout\n')[1]?.split('## Never merges')[0] ?? '';
     const flat = closeout.replace(/\s+/g, ' ');
@@ -90,7 +90,7 @@ test('proof-review-chat-gaps', async () => {
 });
 
 test('skill-code-review: never merges', async () => {
-  const skill = await readSkill('code-review');
+  const skill = await readSkill('wolven-review');
   const criteria = await skill.read('references/review-criteria.md');
 
   assert.match(skill.body, /## Never merges/);
@@ -99,58 +99,55 @@ test('skill-code-review: never merges', async () => {
 });
 
 test('skill-code-review: does not fix code or follow through on threads itself', async () => {
-  const skill = await readSkill('code-review');
+  const skill = await readSkill('wolven-review');
 
-  assert.match(skill.body, /`code-ci`/);
+  assert.match(skill.body, /owner of the fix/);
   assert.match(skill.body, /does not\s*:?\s*.*implement fixes/is);
   assert.match(skill.body, /reply to or resolve a thread/i);
 });
 
-test('skill-code-review: directs review-fix rounds through iteration spec and plan paths', async () => {
-  const skill = await readSkill('code-review');
+test('skill-code-review: routes revised requirements through the selected TLC workflow', async () => {
+  const skill = await readSkill('wolven-review');
 
-  assert.match(skill.body, /iteration-<N>-\{spec,plan\}\.md/);
+  assert.match(skill.body, /Use the selected TLC workflow for revised requirements/);
 });
 
 test('skill-code-review: links host operations and names the operations in plain words', async () => {
-  const skill = await readSkill('code-review');
+  const skill = await readSkill('wolven-review');
 
-  assert.match(skill.body, /\[host operations\]\(\.\.\/code-pr\/references\/host-operations\.md\)/);
+  assert.match(skill.body, /`wolven-pr\/references\/host-operations\.md`/);
   assert.match(skill.body, /read PR and diff/i);
   assert.match(skill.body, /list unresolved threads/i);
   assert.match(skill.body, /post a review comment/i);
 });
 
 test('proof-skills-command-handoff-absent', async () => {
-  const skill = await readSkill('code-review');
+  const skill = await readSkill('wolven-review');
   const handoff = skill.body.indexOf('**Review-fix handoff**');
   const verdict = skill.body.indexOf('End with one verdict');
 
-  assert.match(
-    skill.body,
-    /`code-spec`\s+or\s+`code-plan`\s+is\s+absent\s+from\s+the\s+session\s+skill\s+list,\s+name\s+it\s+and\s+the\s+next\s+free\s+N/,
-  );
+  assert.match(skill.body, /smallest affected slice and its verification/);
   assert.ok(handoff >= 0 && verdict >= 0, 'expected both steps');
   assert.ok(handoff < verdict, 'handoff step comes before the verdict step');
 });
 
-test('proof-cloud-session-skills-code-pr-installed', async () => {
-  const skill = await readSkill('code-review');
+test('proof-cloud-session-skills-wolven-pr-installed', async () => {
+  const skill = await readSkill('wolven-review');
   const flat = skill.body.replace(/\s+/g, ' ');
 
   assert.match(
     flat,
-    /A host action follows `code-pr\/references\/host-operations\.md` when `code-pr\/SKILL\.md` is at `\.agents\/skills\/code-pr\/SKILL\.md` or `\.claude\/skills\/code-pr\/SKILL\.md`/,
+    /A host action follows `wolven-pr\/references\/host-operations\.md` when `wolven-pr\/SKILL\.md` is at `\.agents\/skills\/wolven-pr\/SKILL\.md` or `\.claude\/skills\/wolven-pr\/SKILL\.md`/,
   );
   assert.match(
     flat,
-    /When that file is on neither path, stop before the host action, name `code-pr`, and do not copy the host procedure/,
+    /When that file is on neither path, stop before the host action, name `wolven-pr`, and do not copy the host procedure/,
   );
   assert.match(flat, /That check does not consult the session skill list/);
 });
 
 test('proof-cloud-session-skills-ask-only', async () => {
-  for (const name of ['code-review', 'code-pr', 'code-ci', 'handoff']) {
+  for (const name of ['wolven-review', 'wolven-pr', 'handoff']) {
     const skill = await readSkill(name);
 
     assert.equal(skill.frontmatter['disable-model-invocation'], true, name);
@@ -163,7 +160,7 @@ test('proof-cloud-session-skills-ask-only', async () => {
 });
 
 test('proof-cloud-session-skills-consults-stay', async () => {
-  const skill = await readSkill('code-review');
+  const skill = await readSkill('wolven-review');
   const flat = skill.body.replace(/\s+/g, ' ');
   const consultAt = flat.indexOf('**Consult:**');
   const hostAt = flat.indexOf('**Host steps:**');
@@ -181,6 +178,5 @@ test('proof-cloud-session-skills-consults-stay', async () => {
 
   assert.ok(handoffAt >= 0 && verdictAt > handoffAt, 'expected the handoff before the verdict');
   const handoff = flat.slice(handoffAt, verdictAt);
-  assert.match(handoff, /`code-spec` or `code-plan` is absent from the session skill list/);
-  assert.match(handoff, /A folder on disk or a remembered name is not loaded/);
+  assert.match(handoff, /selected TLC workflow/);
 });

@@ -152,8 +152,10 @@ test('runtime-registry: rules wiring is data for every row', () => {
 test('proof-install-experience-rules-mode', () => {
   const cases: Array<[Runtime[], 'native' | 'inline']> = [
     [['claude', 'cursor', 'kiro'], 'native'],
-    [['claude', 'antigravity'], 'inline'],
-    [['claude', 'codex'], 'inline'],
+    [['claude', 'antigravity'], 'native'],
+    [['claude', 'codex'], 'native'],
+    [['codex', 'antigravity'], 'inline'],
+    [['codex'], 'inline'],
     [[], 'native'],
   ];
   for (const [runtimes, expected] of cases) assert.equal(rulesMode(runtimes), expected);
@@ -279,13 +281,13 @@ test('quiet-install registry: all eight non-Claude rows name local entry points 
 test('proof-iter1-rerun-link: own bootstrap link counts as wired, a foreign link stays occupied', async () => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'rerun-link-'));
   const home = path.join(root, '.wolven-harness');
-  await fs.mkdir(path.join(home, '.agents/skills/harness-init'), { recursive: true });
+  await fs.mkdir(path.join(home, '.agents/skills/wolven-guide'), { recursive: true });
   await fs.mkdir(path.join(root, '.claude/skills'), { recursive: true });
-  const link = path.join(root, '.claude/skills/harness-init');
+  const link = path.join(root, '.claude/skills/wolven-guide');
   const opts = { gitHost: 'gh', runtimes: ['claude'], skillSets: [], keptSets: [], mode: 'root' } as Options;
   const ctx = { root, templatesDir: '', io: {} } as unknown as Context;
 
-  await fs.symlink('../../.wolven-harness/.agents/skills/harness-init', link, 'dir');
+  await fs.symlink('../../.wolven-harness/.agents/skills/wolven-guide', link, 'dir');
   const own = await wireQuietBootstrap(opts, ctx, home);
   assert.deepEqual(own.skipped, []);
   assert.deepEqual(own.manualRuntimes, []);
@@ -293,7 +295,7 @@ test('proof-iter1-rerun-link: own bootstrap link counts as wired, a foreign link
   await fs.rm(link);
   await fs.symlink('elsewhere', link, 'dir');
   const foreign = await wireQuietBootstrap(opts, ctx, home);
-  assert.deepEqual(foreign.skipped, ['.claude/skills/harness-init']);
+  assert.deepEqual(foreign.skipped, ['.claude/skills/wolven-guide']);
   assert.deepEqual(foreign.manualRuntimes, ['claude']);
   await fs.rm(root, { recursive: true, force: true });
 });

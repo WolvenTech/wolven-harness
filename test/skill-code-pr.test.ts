@@ -4,11 +4,11 @@ import { parse as parseYaml } from 'yaml';
 import { assertSkillBasics, readSkill } from './helpers/skill-contract.js';
 
 test('skill-code-pr: passes the shared skill contract checks', async () => {
-  await assertSkillBasics('code-pr', { requireHarnessValidate: true });
+  await assertSkillBasics('wolven-pr', { requireHarnessValidate: true });
 });
 
 test('skill-code-pr: ships display_name and short_description', async () => {
-  const skill = await readSkill('code-pr');
+  const skill = await readSkill('wolven-pr');
 
   assert.ok(skill.files.includes('agents/openai.yaml'), 'expected agents/openai.yaml');
 
@@ -23,14 +23,14 @@ test('skill-code-pr: ships display_name and short_description', async () => {
 });
 
 test('skill-code-pr: title is always Conventional Commits shape', async () => {
-  const skill = await readSkill('code-pr');
+  const skill = await readSkill('wolven-pr');
 
   assert.match(skill.body, /Conventional Commits/);
   assert.match(skill.body, /type\(scope\): summary/);
 });
 
 test('skill-code-pr: pushes every run and never merges or enables auto-merge', async () => {
-  const skill = await readSkill('code-pr');
+  const skill = await readSkill('wolven-pr');
 
   assert.match(skill.body, /push branch/i);
   assert.match(skill.body, /every run/i);
@@ -39,7 +39,7 @@ test('skill-code-pr: pushes every run and never merges or enables auto-merge', a
 });
 
 test('skill-code-pr: finds an existing PR before opening and handles zero, one, and many', async () => {
-  const skill = await readSkill('code-pr');
+  const skill = await readSkill('wolven-pr');
 
   assert.match(skill.body, /[Zz]ero.{0,40}create/s);
   assert.match(skill.body, /[Oo]ne.{0,40}amend/s);
@@ -48,7 +48,7 @@ test('skill-code-pr: finds an existing PR before opening and handles zero, one, 
 });
 
 test('skill-code-pr: host steps cite host-operations.md and name the operations by plain words', async () => {
-  const skill = await readSkill('code-pr');
+  const skill = await readSkill('wolven-pr');
 
   assert.match(skill.body, /references\/host-operations\.md/);
   assert.match(skill.body, /push branch/i);
@@ -57,21 +57,21 @@ test('skill-code-pr: host steps cite host-operations.md and name the operations 
 });
 
 test('skill-code-pr: reads before rewriting on amend', async () => {
-  const skill = await readSkill('code-pr');
+  const skill = await readSkill('wolven-pr');
 
   assert.match(skill.body, /[Rr]ead before rewrite/);
   assert.match(skill.body, /title.{0,20}body.{0,20}comments|comments.{0,40}before replacing/is);
 });
 
 test('skill-code-pr: verification cites real evidence, N/A only for docs-only', async () => {
-  const skill = await readSkill('code-pr');
+  const skill = await readSkill('wolven-pr');
 
   assert.match(skill.body, /real evidence|actually run/i);
   assert.match(skill.body, /N\/A.{0,60}docs-only/is);
 });
 
 test('skill-code-pr: checkbox reset before ticking from this session', async () => {
-  const skill = await readSkill('code-pr');
+  const skill = await readSkill('wolven-pr');
 
   assert.match(skill.body, /[Cc]heckbox reset/);
   assert.match(skill.body, /\[ \]/);
@@ -100,7 +100,7 @@ function contentLines(text: string): string[] {
 }
 
 test('skill-code-pr: body template pins the lean three-part shape', async () => {
-  const skill = await readSkill('code-pr');
+  const skill = await readSkill('wolven-pr');
   const template = await skill.read('references/pr-body-template.md');
   const body = markdownFence(template);
 
@@ -116,7 +116,7 @@ test('skill-code-pr: body template pins the lean three-part shape', async () => 
 });
 
 test('skill-code-pr: pre-merge-closure.md moves the spec/plan and PRD folders to the exact archived paths, deprecated', async () => {
-  const skill = await readSkill('code-pr');
+  const skill = await readSkill('wolven-pr');
   const closure = await skill.read('references/pre-merge-closure.md');
 
   assert.match(closure, /docs\/specs\/archived\/<slug>\//);
@@ -128,7 +128,7 @@ test('skill-code-pr: pre-merge-closure.md moves the spec/plan and PRD folders to
 });
 
 test('skill-code-pr: pre-merge closure runs only as the last batch before merge, never mid-initiative', async () => {
-  const skill = await readSkill('code-pr');
+  const skill = await readSkill('wolven-pr');
   const closure = await skill.read('references/pre-merge-closure.md');
 
   assert.match(closure, /last mutate batch/i);
@@ -136,7 +136,7 @@ test('skill-code-pr: pre-merge closure runs only as the last batch before merge,
 });
 
 test('skill-code-pr: pre-merge closure is not needed to open or amend, only to claim merge-ready or tick closure boxes', async () => {
-  const skill = await readSkill('code-pr');
+  const skill = await readSkill('wolven-pr');
 
   const flat = skill.body.replace(/\s+/g, ' ');
   assert.match(flat, /not needed to.{0,20}\*\*open\*\*.{0,20}\*\*amend\*\*/i);
@@ -145,14 +145,14 @@ test('skill-code-pr: pre-merge closure is not needed to open or amend, only to c
 });
 
 test('skill-code-pr: prints the PR found or created and the resolved base', async () => {
-  const skill = await readSkill('code-pr');
+  const skill = await readSkill('wolven-pr');
   const flat = skill.body.replace(/\s+/g, ' ');
 
   assert.match(flat, /[Pp]rint the PR found or created and the resolved base/);
 });
 
 test('skill-code-pr: ships a filled body example', async () => {
-  const skill = await readSkill('code-pr');
+  const skill = await readSkill('wolven-pr');
 
   assert.match(skill.body, /## EXAMPLE — filled body/);
   const example = skill.body.slice(
@@ -168,7 +168,7 @@ test('skill-code-pr: ships a filled body example', async () => {
 });
 
 test('proof-templates-trim-pr-shape: the body is exactly Summary, Verification and Before merge', async () => {
-  const skill = await readSkill('code-pr');
+  const skill = await readSkill('wolven-pr');
   const template = await skill.read('references/pr-body-template.md');
   const body = markdownFence(template);
   const summary = section(body, 'Summary');
@@ -199,7 +199,7 @@ test('proof-templates-trim-pr-shape: the body is exactly Summary, Verification a
 });
 
 test('proof-templates-trim-pr-caps: caps, command bullets and conditional lines are stated', async () => {
-  const skill = await readSkill('code-pr');
+  const skill = await readSkill('wolven-pr');
   const template = await skill.read('references/pr-body-template.md');
   const body = markdownFence(template);
   const summaryLines = contentLines(section(body, 'Summary'));
@@ -219,7 +219,7 @@ test('proof-templates-trim-pr-caps: caps, command bullets and conditional lines 
 });
 
 test('proof-templates-trim-pr-before-merge: two standing boxes plus the docs-triggered closure box', async () => {
-  const skill = await readSkill('code-pr');
+  const skill = await readSkill('wolven-pr');
   const template = await skill.read('references/pr-body-template.md');
   const before = section(markdownFence(template), 'Before merge');
 
@@ -244,7 +244,7 @@ test('proof-templates-trim-pr-before-merge: two standing boxes plus the docs-tri
 });
 
 test('proof-templates-trim-pr-evidence: N/A stays valid for docs-only and commands are named', async () => {
-  const skill = await readSkill('code-pr');
+  const skill = await readSkill('wolven-pr');
   const template = await skill.read('references/pr-body-template.md');
 
   assert.match(skill.body, /N\/A.{0,60}docs-only/is);
@@ -254,7 +254,7 @@ test('proof-templates-trim-pr-evidence: N/A stays valid for docs-only and comman
 });
 
 test('proof-templates-trim-pr-agree: the skill restates only the new shape', async () => {
-  const skill = await readSkill('code-pr');
+  const skill = await readSkill('wolven-pr');
   const gates = skill.body.slice(skill.body.indexOf('## Hard gates'), skill.body.indexOf('## Workflow'));
   const nine = gates.slice(gates.indexOf('9. **Fill the template**'), gates.indexOf('10. **Checkbox reset**'));
   const ten = gates.slice(gates.indexOf('10. **Checkbox reset**'), gates.indexOf('11. **Pre-merge closure'));
@@ -283,7 +283,7 @@ test('proof-templates-trim-pr-agree: the skill restates only the new shape', asy
 });
 
 test('proof-templates-trim-pr-length: the EXAMPLE is a filled body of at most 25 lines', async () => {
-  const skill = await readSkill('code-pr');
+  const skill = await readSkill('wolven-pr');
   const start = skill.body.indexOf('## EXAMPLE — filled body');
   assert.ok(start >= 0, 'expected the filled-body EXAMPLE heading');
   const example = skill.body.slice(start, skill.body.indexOf('## Pragmatic-guard', start));
@@ -313,26 +313,18 @@ test('proof-templates-trim-pr-length: the EXAMPLE is a filled body of at most 25
   assert.doesNotMatch(body, /<[^>]+>/);
 });
 
-test('proof-cloud-session-skills-code-commit-installed', async () => {
-  const codePr = await readSkill('code-pr');
-  const codeCi = await readSkill('code-ci');
-  const closure = await codePr.read('references/pre-merge-closure.md');
-  const commitInstalled =
-    /A commit goes through `code-commit` when `code-commit\/SKILL\.md` is at `\.agents\/skills\/code-commit\/SKILL\.md` or `\.claude\/skills\/code-commit\/SKILL\.md` \(either project load path\)/;
-  const commitStop = /When that file is on neither path, stop, name `code-commit`, and do not run `git commit`/;
-
-  for (const text of [codePr.body, codeCi.body, closure]) {
-    const flat = text.replace(/\s+/g, ' ');
-    assert.match(flat, commitInstalled);
-    assert.match(flat, commitStop);
-    assert.match(flat, /That check does not consult the session skill list/);
-  }
-
-  assert.match(closure.replace(/\s+/g, ' '), /then push branch \(see \[host operations\]\(host-operations\.md\)\)/);
+test('wolven-pr owns commits and requires separate push authorization', async () => {
+  const skill = await readSkill('wolven-pr');
+  assert.match(skill.body, /## Local commit/);
+  assert.match(skill.body, /Never commit on the default branch, commit secrets/);
+  assert.match(skill.body, /A separate explicit request is required for any push/);
+  const closure = await skill.read('references/pre-merge-closure.md');
+  assert.match(closure, /Local commit/);
+  assert.match(closure, /Push the branch only with separate authorization/);
 });
 
 test('proof-cloud-session-skills-consults-stay', async () => {
-  const skill = await readSkill('code-pr');
+  const skill = await readSkill('wolven-pr');
   const flat = skill.body.replace(/\s+/g, ' ');
   const consultAt = flat.indexOf('**Consult:**');
   const templateAt = flat.indexOf('**Body template:**');
@@ -346,14 +338,13 @@ test('proof-cloud-session-skills-consults-stay', async () => {
   assert.match(consult, /A folder on disk or a remembered name is not loaded/);
   assert.doesNotMatch(consult, /pragmatic-guard was not consulted/);
   assert.doesNotMatch(consult, /That check does not consult the session skill list/);
-  assert.match(flat, /That check does not consult the session skill list/);
 
   const closure = (await skill.read('references/pre-merge-closure.md')).replace(/\s+/g, ' ');
-  assert.match(closure, /When `adr` is on the session skill list/);
+  assert.match(closure, /When `wolven-adr` is on the session skill list/);
 });
 
 test('proof-pr-body-artifact-context: existing fields carry a reviewer-resolvable artifact and decision', async () => {
-  const skill = await readSkill('code-pr');
+  const skill = await readSkill('wolven-pr');
   const template = await skill.read('references/pr-body-template.md');
   const example = markdownFence(skill.body.slice(skill.body.indexOf('## EXAMPLE — filled body')));
   assert.match(
@@ -369,7 +360,7 @@ test('proof-pr-body-artifact-context: existing fields carry a reviewer-resolvabl
 });
 
 test('proof-pr-body-optional-context: optional references and evidence rules survive', async () => {
-  const skill = await readSkill('code-pr');
+  const skill = await readSkill('wolven-pr');
   const template = await skill.read('references/pr-body-template.md');
   assert.match(template, /Omit Task when no relevant\s+reference exists/);
   assert.match(template, /When no decision is\s+recorded, ground those fields in the diff/);
@@ -379,7 +370,7 @@ test('proof-pr-body-optional-context: optional references and evidence rules sur
 });
 
 test('proof-pr-body-readable-layout: template and example have matching readable sections', async () => {
-  const skill = await readSkill('code-pr');
+  const skill = await readSkill('wolven-pr');
   const template = await skill.read('references/pr-body-template.md');
   const example = skill.body.slice(skill.body.indexOf('## EXAMPLE — filled body'));
   for (const body of [markdownFence(template), markdownFence(example)]) {

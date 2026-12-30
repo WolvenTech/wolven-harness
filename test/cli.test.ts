@@ -41,7 +41,7 @@ test('proof-skills-command-usage', async () => {
   assert.match(unknown.stderr, /unknown command/);
 });
 
-test('setup prints a summary and the harness-init next step', async () => {
+test('setup prints a summary and the wolven-guide next step', async () => {
   const dir = await makeRepo({}, { git: true, layout: 'home' });
   const result = await run(['setup', '--git-host', 'gh', '--runtimes', 'codex'], { cwd: dir });
 
@@ -49,7 +49,7 @@ test('setup prints a summary and the harness-init next step', async () => {
   assert.doesNotMatch(result.stderr, /step resolveOptions/);
   assert.match(result.stdout, /✔ .*skills.*in \.agents\//);
   assert.match(result.stdout, /Next steps:/);
-  assert.match(result.stdout, /harness-init/);
+  assert.match(result.stdout, /wolven-guide/);
 });
 
 test('validate exits 0', async () => {

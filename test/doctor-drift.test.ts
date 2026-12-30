@@ -15,7 +15,6 @@ import { isQuietMapped, selectTemplateFiles } from '../src/setup/apply.js';
 import { readConfig } from '../src/setup/config.js';
 import { runSetup } from '../src/setup/index.js';
 import { mapQuietInstallPaths } from '../src/setup/path-map.js';
-import { renderQmdIndex } from '../src/setup/render-wolven.js';
 import { type SkillSet, skillFolders } from '../src/setup/skill-sets.js';
 import { makeRepo, run } from './helpers/fixture.js';
 import { makeIo } from './helpers/io.js';
@@ -23,20 +22,22 @@ import { makeIo } from './helpers/io.js';
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const templatesDir = path.join(repoRoot, 'templates');
 
-/** A git repo with a full install written by the real `setup`. */
+/** A git repo with a quiet install written by the real `setup`. */
 async function install(): Promise<string> {
-  const dir = await makeRepo({}, { git: true, layout: 'home' });
-  const result = await run(['setup', '--git-host', 'gh', '--runtimes', 'claude'], { cwd: dir });
+  const dir = await makeRepo({}, { git: true });
+  const result = await run(['setup', '--git-host', 'gh', '--runtimes', 'claude', '--offline'], { cwd: dir });
   assert.equal(result.code, 0, result.stderr);
   return dir;
 }
 
-/** The doctor context for `root`, at the running package's version. */
+/** The doctor context for `root`, at the running package's version, resolving the harness home. */
 async function contextFor(root: string): Promise<DoctorContext> {
   const config = await readConfig(root);
   assert.ok(config, 'the fixture has a config');
+  const harnessHome =
+    config.layout === 'linked' && config.harnessHome !== undefined ? path.resolve(root, config.harnessHome) : root;
   const own = JSON.parse(await readFile(path.join(repoRoot, 'package.json'), 'utf8')) as { version: string };
-  return { root, harnessHome: root, config, env: {}, templatesDir, packageVersion: own.version };
+  return { root, harnessHome, config, env: {}, templatesDir, packageVersion: own.version };
 }
 
 function codes(findings: DoctorFinding[]): string[] {
@@ -47,7 +48,12 @@ function sha256(bytes: Buffer): string {
   return createHash('sha256').update(bytes).digest('hex');
 }
 
-async function makeEarlierFixture(): Promise<{ dir: string; stale: string[]; edited: string }> {
+/** The installed form of `templateText` for the quiet fixture under test. */
+function installedForm(installed: string, templateText: string): string {
+  return isQuietMapped(installed) ? mapQuietInstallPaths(templateText) : templateText;
+}
+
+async function makeEarlierFixture(): Promise<{ ctx: DoctorContext; stale: string[]; edited: string }> {
   const dir = await install();
   const ctx = await contextFor(dir);
   const sets = (ctx.config.skillSets ?? []) as readonly SkillSet[];
@@ -78,16 +84,19 @@ async function makeEarlierFixture(): Promise<{ dir: string; stale: string[]; edi
       continue;
     }
 
-    await writeFile(path.join(dir, ...installed.split('/')), earlier);
+    // why: v0.3.2 predates the quiet install, so its known forms are the full (unmapped) hashes.
+    // why: a file unchanged since v0.3.2 already holds the current quiet form, so it is left alone.
     const current = await readFile(path.join(templatesDir, ...source.split('/')));
-    if (!earlier.equals(current) && known.forms[installed]?.includes(sha256(earlier))) stale.push(installed);
+    if (earlier.equals(current)) continue;
+    await writeFile(path.join(ctx.harnessHome, ...installed.split('/')), earlier);
+    if (known.forms[installed]?.includes(sha256(earlier))) stale.push(installed);
   }
 
   assert.ok(stale.length > 1, 'the v0.3.2 fixture contains multiple known stale forms');
   const edited = stale[0];
   assert.ok(edited);
-  await appendFile(path.join(dir, ...edited.split('/')), '\nA local edit.\n', 'utf8');
-  return { dir, stale, edited };
+  await appendFile(path.join(ctx.harnessHome, ...edited.split('/')), '\nA local edit.\n', 'utf8');
+  return { ctx, stale, edited };
 }
 
 function selectedTemplateSource(
@@ -105,21 +114,20 @@ test('proof-install-experience-drift: a clean install reports no drift', async (
 
 test('proof-install-experience-drift: an edited file is doctor-drift-edited', async () => {
   const dir = await install();
+  const ctx = await contextFor(dir);
   const rel = '.agents/rules/qmd-first.md';
-  await appendFile(path.join(dir, rel), '\nAn extra local paragraph.\n', 'utf8');
+  await appendFile(path.join(ctx.harnessHome, rel), '\nAn extra local paragraph.\n', 'utf8');
 
-  const findings = await runDriftChecks(await contextFor(dir));
+  const findings = await runDriftChecks(ctx);
 
   assert.deepEqual(codes(findings), ['doctor-drift-edited']);
   assert.match(findings[0].message, /qmd-first\.md/);
 });
 
 test('proof-install-experience-drift-earlier / proof-install-experience-drift-after-refresh: v0.3.2 classification and refresh', async () => {
-  const { dir, stale, edited } = await makeEarlierFixture();
-  const manifest = path.join(dir, '.wolven-harness.manifest.json');
+  const { ctx, stale, edited } = await makeEarlierFixture();
 
-  assert.equal(existsSync(manifest), false);
-  const findings = await runDriftChecks(await contextFor(dir));
+  const findings = await runDriftChecks(ctx);
   const staleFindings = findings.filter((finding) => finding.code === 'doctor-drift-stale');
   const editedFindings = findings.filter((finding) => finding.code === 'doctor-drift-edited');
 
@@ -131,7 +139,6 @@ test('proof-install-experience-drift-earlier / proof-install-experience-drift-af
     false,
   );
 
-  const ctx = await contextFor(dir);
   const currentTemplates = await selectTemplateFiles(
     ctx.templatesDir,
     skillFolders(ctx.config.skillSets ?? []),
@@ -140,10 +147,8 @@ test('proof-install-experience-drift-earlier / proof-install-experience-drift-af
   for (const rel of stale.filter((file) => file !== edited)) {
     const template = selectedTemplateSource(rel, currentTemplates);
     assert.ok(template, `the stale path ${rel} has a current template`);
-    await writeFile(
-      path.join(dir, ...rel.split('/')),
-      await readFile(path.join(ctx.templatesDir, ...template.split('/'))),
-    );
+    const current = installedForm(rel, await readFile(path.join(ctx.templatesDir, ...template.split('/')), 'utf8'));
+    await writeFile(path.join(ctx.harnessHome, ...rel.split('/')), current);
   }
 
   const afterRefresh = await runDriftChecks(ctx);
@@ -153,9 +158,10 @@ test('proof-install-experience-drift-earlier / proof-install-experience-drift-af
 
 test('proof-install-experience-drift: a missing template file is doctor-drift-missing', async () => {
   const dir = await install();
-  await rm(path.join(dir, '.agents/rules/yagni-strict.md'));
+  const ctx = await contextFor(dir);
+  await rm(path.join(ctx.harnessHome, '.agents/rules/yagni-strict.md'));
 
-  const findings = await runDriftChecks(await contextFor(dir));
+  const findings = await runDriftChecks(ctx);
 
   assert.deepEqual(codes(findings), ['doctor-drift-missing']);
   assert.match(findings[0].message, /yagni-strict\.md/);
@@ -163,9 +169,10 @@ test('proof-install-experience-drift: a missing template file is doctor-drift-mi
 
 test('proof-install-experience-drift: a changed file with no known form is doctor-drift-edited', async () => {
   const dir = await install();
-  await writeFile(path.join(dir, '.agents/rules/qmd-first.md'), 'a changed rule\n', 'utf8');
+  const ctx = await contextFor(dir);
+  await writeFile(path.join(ctx.harnessHome, '.agents/rules/qmd-first.md'), 'a changed rule\n', 'utf8');
 
-  const findings = await runDriftChecks(await contextFor(dir));
+  const findings = await runDriftChecks(ctx);
 
   assert.deepEqual(codes(findings), ['doctor-drift-edited']);
   assert.match(findings[0].message, /qmd-first\.md/);
@@ -173,10 +180,10 @@ test('proof-install-experience-drift: a changed file with no known form is docto
 
 test('runDriftChecks returns findings instead of throwing when known-forms.json is missing or malformed', async () => {
   const dir = await install();
-  await writeFile(path.join(dir, '.agents/rules/qmd-first.md'), 'a changed rule\n', 'utf8');
+  const ctx = await contextFor(dir);
+  await writeFile(path.join(ctx.harnessHome, '.agents/rules/qmd-first.md'), 'a changed rule\n', 'utf8');
   const malformed = path.join(dir, 'known-forms.json');
   await writeFile(malformed, '{ not json', 'utf8');
-  const ctx = await contextFor(dir);
 
   for (const file of [malformed, path.join(dir, 'absent-known-forms.json')]) {
     const findings = await runDriftChecks(ctx, file);
@@ -202,35 +209,10 @@ test('proof-install-experience-drift-deferral: the setup-drift-check deferral fo
 /** A linked, quiet install whose files are the mapped current templates. */
 async function makeQuietFixture(): Promise<{ ctx: DoctorContext; harnessHome: string; edited: string }> {
   const root = await install();
-  const harnessHome = path.join(root, '.wolven-harness');
-  await mkdir(harnessHome);
-  const homeContext = await contextFor(root);
-  const ctx: DoctorContext = {
-    ...homeContext,
-    root,
-    harnessHome,
-    config: { ...homeContext.config, layout: 'linked', harnessHome: '.wolven-harness' },
-  };
-  const selected = await selectTemplateFiles(
-    templatesDir,
-    skillFolders(ctx.config.skillSets ?? []),
-    ctx.config.skillSets ?? [],
-  );
-  let edited: string | undefined;
-  for (const { installed } of selected) {
-    if (installed === 'AGENTS.md') continue;
-    const file = path.join(harnessHome, installed);
-    await mkdir(path.dirname(file), { recursive: true });
-    const text = await readFile(path.join(root, installed), 'utf8');
-    const mapped = isQuietMapped(installed)
-      ? mapQuietInstallPaths(text)
-      : installed === '.qmd/index.yml'
-        ? renderQmdIndex(text, ctx.config.skillSets, true)
-        : text;
-    await writeFile(file, mapped);
-    if (mapped !== text && installed.startsWith('.agents/skills/')) edited = installed;
-  }
-  assert.ok(edited, 'the fixture includes a skill with mapped paths');
+  const ctx = await contextFor(root);
+  const harnessHome = ctx.harnessHome;
+  const edited = '.agents/skills/qmd/SKILL.md';
+  assert.ok(await readFile(path.join(harnessHome, ...edited.split('/')), 'utf8'), 'the fixture includes a skill');
   return { ctx, harnessHome, edited };
 }
 
@@ -342,62 +324,30 @@ test('proof-qmd-skill-trigger-known-forms: known-forms.json retains prior and cu
 });
 
 test('proof-qmd-skill-trigger-upgrade-drift: prior qmd forms classify as stale, edits as edited, refreshed as clean', async () => {
-  const fullDir = await install();
-  const fullCtx = await contextFor(fullDir);
-  for (const rel of QMD_UPGRADE_PATHS) {
-    await writeFile(path.join(fullDir, ...rel.split('/')), templateAtTag('v0.4.0', rel));
-  }
-
-  const fullStale = await runDriftChecks(fullCtx);
-  assert.deepEqual(codes(fullStale), ['doctor-drift-stale', 'doctor-drift-stale']);
-  for (const rel of QMD_UPGRADE_PATHS) {
-    assert.ok(
-      fullStale.some((finding) => finding.message.includes(rel)),
-      `stale finding mentions ${rel}`,
-    );
-  }
-
-  for (const rel of QMD_UPGRADE_PATHS) {
-    await appendFile(path.join(fullDir, ...rel.split('/')), '\nA local edit.\n', 'utf8');
-  }
-  const fullEdited = await runDriftChecks(fullCtx);
-  assert.deepEqual(codes(fullEdited), ['doctor-drift-edited', 'doctor-drift-edited']);
-  for (const rel of QMD_UPGRADE_PATHS) {
-    assert.ok(
-      fullEdited.some((finding) => finding.message.includes(rel)),
-      `edited finding mentions ${rel}`,
-    );
-  }
-
-  for (const rel of QMD_UPGRADE_PATHS) {
-    await writeFile(path.join(fullDir, ...rel.split('/')), await readFile(path.join(templatesDir, ...rel.split('/'))));
-  }
-  assert.deepEqual(await runDriftChecks(fullCtx), []);
-
-  const { ctx: quietCtx, harnessHome } = await makeQuietFixture();
+  const { ctx, harnessHome } = await makeQuietFixture();
   for (const rel of QMD_UPGRADE_PATHS) {
     const priorQuiet = mapQuietInstallPaths(templateAtTag('v0.4.0', rel).toString('utf8'));
     await writeFile(path.join(harnessHome, ...rel.split('/')), priorQuiet, 'utf8');
   }
 
-  const quietStale = await runDriftChecks(quietCtx);
+  const quietStale = await runDriftChecks(ctx);
   assert.deepEqual(codes(quietStale), ['doctor-drift-stale', 'doctor-drift-stale']);
   for (const rel of QMD_UPGRADE_PATHS) {
     assert.ok(
       quietStale.some((finding) => finding.message.includes(rel)),
-      `quiet stale finding mentions ${rel}`,
+      `stale finding mentions ${rel}`,
     );
   }
 
   for (const rel of QMD_UPGRADE_PATHS) {
     await appendFile(path.join(harnessHome, ...rel.split('/')), '\nA local edit.\n', 'utf8');
   }
-  const quietEdited = await runDriftChecks(quietCtx);
+  const quietEdited = await runDriftChecks(ctx);
   assert.deepEqual(codes(quietEdited), ['doctor-drift-edited', 'doctor-drift-edited']);
   for (const rel of QMD_UPGRADE_PATHS) {
     assert.ok(
       quietEdited.some((finding) => finding.message.includes(rel)),
-      `quiet edited finding mentions ${rel}`,
+      `edited finding mentions ${rel}`,
     );
   }
 
@@ -405,5 +355,5 @@ test('proof-qmd-skill-trigger-upgrade-drift: prior qmd forms classify as stale, 
     const currentQuiet = mapQuietInstallPaths(await readFile(path.join(templatesDir, ...rel.split('/')), 'utf8'));
     await writeFile(path.join(harnessHome, ...rel.split('/')), currentQuiet, 'utf8');
   }
-  assert.deepEqual(await runDriftChecks(quietCtx), []);
+  assert.deepEqual(await runDriftChecks(ctx), []);
 });

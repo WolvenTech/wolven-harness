@@ -2,17 +2,20 @@ import { existsSync } from 'node:fs';
 import { lstat, readdir, readFile, readlink } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { type KnownForms, readKnownForms, sha256 } from '../known-forms.js';
 import { pathExists } from '../path-exists.js';
 import { CONFIG_FILENAME, type Config, homeInsideRoot, readConfig } from '../setup/config.js';
 import { quietGeneratedFiles, RUNTIME_REGISTRY } from '../setup/runtimes.js';
+import { SKILL_SETS, skillFolders } from '../setup/skill-sets.js';
 import { type SortedFiles, sortHarnessFiles } from './ownership.js';
 import type { DiscoveredInstall, HarnessLandscapeKind } from './types.js';
 
-const KNOWN_HARNESS_SKILLS = new Set([
+const LEGACY_SKILLS = [
   'adr',
   'code-ci',
   'code-commit',
   'code-execute',
+  'code-loop',
   'code-plan',
   'code-pr',
   'code-review',
@@ -24,6 +27,7 @@ const KNOWN_HARNESS_SKILLS = new Set([
   'harness-init',
   'harness-remove',
   'journey-map',
+  'orchestrate',
   'pragmatic-guard',
   'prototype',
   'qmd',
@@ -31,7 +35,11 @@ const KNOWN_HARNESS_SKILLS = new Set([
   'the-fool',
   'the-jury',
   'wayfinder',
-]);
+] as const;
+
+const CURRENT_SKILLS = skillFolders(SKILL_SETS);
+const KNOWN_HARNESS_SKILLS = new Set([...LEGACY_SKILLS, ...CURRENT_SKILLS]);
+const RETIRED_SKILLS = LEGACY_SKILLS.filter((name) => !CURRENT_SKILLS.includes(name));
 
 /** Resolves the shipped templates skill directory. */
 function resolveTemplatesSkillsDir(): string {
@@ -57,15 +65,36 @@ function skillIdentity(raw: string): { name?: string; description?: string } {
   return { name, description };
 }
 
-/** True when a skill directory is this package's shipped copy, by frontmatter identity. */
-async function isShippedHarnessSkill(dir: string, name: string): Promise<boolean> {
+/** True when a skill directory matches a current template identity or a frozen legacy form. */
+async function isShippedHarnessSkill(dir: string, name: string, known: KnownForms): Promise<boolean> {
   if (!KNOWN_HARNESS_SKILLS.has(name)) return false;
   const candidate = await safeReadFile(path.join(dir, name, 'SKILL.md'));
+  if (candidate === undefined) return false;
   const template = await safeReadFile(path.join(resolveTemplatesSkillsDir(), name, 'SKILL.md'));
-  if (!candidate || !template) return false;
+  if (template === undefined) {
+    const forms = known.forms[`.agents/skills/${name}/SKILL.md`];
+    return forms?.includes(sha256(Buffer.from(candidate))) ?? false;
+  }
   const candidateId = skillIdentity(candidate);
   const templateId = skillIdentity(template);
   return candidateId.name === templateId.name && candidateId.description === templateId.description;
+}
+
+/** Finds retired copies in a single project for a review-only setup offer. */
+export async function findRetiredSkills(root: string, harnessHome: string): Promise<string[]> {
+  const dirs = new Set([
+    ...getRuntimeSkillDirs(root),
+    path.join(root, '.agents', 'skills'),
+    path.join(harnessHome, '.agents', 'skills'),
+  ]);
+  const known = await readKnownForms();
+  const found = new Set<string>();
+  for (const dir of dirs) {
+    for (const name of RETIRED_SKILLS) {
+      if (await isShippedHarnessSkill(dir, name, known)) found.add(name);
+    }
+  }
+  return [...found].sort();
 }
 
 /** True when text content contains harness-related keywords or markers. */
@@ -221,14 +250,16 @@ async function inspectDirectory(
 
   const bootstrapSymlinks: string[] = [];
   const configuredHome = path.resolve(resolvedDir, config?.harnessHome ?? '.wolven-harness');
-  const initSource = path.join(configuredHome, '.agents', 'skills', 'harness-init');
   for (const row of RUNTIME_REGISTRY) {
     const skillsRel = row.quietInstall.skillsPath;
-    const initPath = path.join(resolvedDir, skillsRel, 'harness-init');
-    const initTarget = await safeReadlink(initPath);
-    // hazard: a project can have its own folder at this path, so only a link to the harness's copy counts.
-    if (initTarget !== undefined && path.resolve(path.dirname(initPath), initTarget) === initSource) {
-      bootstrapSymlinks.push(initPath);
+    for (const name of ['harness-init', 'wolven-guide']) {
+      const bootstrap = path.join(resolvedDir, skillsRel, name);
+      const target = await safeReadlink(bootstrap);
+      const source = path.join(configuredHome, '.agents', 'skills', name);
+      // hazard: a client skill may use the same name, so only the link to our source counts.
+      if (target !== undefined && path.resolve(path.dirname(bootstrap), target) === source) {
+        bootstrapSymlinks.push(bootstrap);
+      }
     }
     const skillsFull = path.join(resolvedDir, skillsRel);
     try {
@@ -480,6 +511,7 @@ export async function discoverLandscape(
   const resolvedRoot = path.resolve(targetDir);
   const discovered: DiscoveredInstall[] = [];
   const visitedRoots = new Set<string>();
+  const known = await readKnownForms();
 
   const rootInstall = await inspectDirectory(resolvedRoot);
   if (rootInstall) {
@@ -514,7 +546,7 @@ export async function discoverLandscape(
         try {
           const entries = await readdir(sDir, { withFileTypes: true });
           for (const entry of entries) {
-            if (await isShippedHarnessSkill(sDir, entry.name)) {
+            if (await isShippedHarnessSkill(sDir, entry.name, known)) {
               localStandalone.push(path.join(sDir, entry.name));
             }
           }
@@ -607,7 +639,7 @@ export async function discoverLandscape(
         try {
           const entries = await readdir(gDir, { withFileTypes: true });
           for (const entry of entries) {
-            if (await isShippedHarnessSkill(gDir, entry.name)) {
+            if (await isShippedHarnessSkill(gDir, entry.name, known)) {
               globalArtifacts.push(path.join(gDir, entry.name));
             }
           }

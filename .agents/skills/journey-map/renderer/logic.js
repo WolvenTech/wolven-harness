@@ -1,7 +1,7 @@
 // why: a classic script with no DOM and no modules, so the page inlines it and node:vm loads it unchanged.
 (() => {
   const KINDS = ['start', 'choice', 'checklist', 'text', 'waypoint', 'card'];
-  const TICKET_TYPES = ['research', 'prototype', 'grilling', 'task'];
+  const TICKET_TYPES = ['research', 'prototype', 'grilling', 'build', 'task'];
   const TICKET_STATUSES = ['open', 'claimed', 'closed', 'out_of_scope'];
 
   const JOURNEY_FIELDS = ['mood', 'thought', 'touchpoints', 'pains', 'opportunities'];

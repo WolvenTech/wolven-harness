@@ -16,7 +16,7 @@ test('renderer-copies: every skill copy holds exactly its manifest, byte-identic
 
 test('renderer-copies: each skill folder holds only its own manifest', () => {
   assert.deepEqual(MANIFEST['journey-map'], ['logic.js', 'canvas.js', 'draw.js', 'page.html']);
-  assert.deepEqual(MANIFEST.wayfinder, [
+  assert.deepEqual(MANIFEST['wolven-wizard'], [
     'logic.js',
     'canvas.js',
     'lanes.js',
@@ -33,13 +33,13 @@ test('renderer-copies: each skill folder holds only its own manifest', () => {
   }
 });
 
-test('proof-wayfinder-lanes-manifest (R2.7): MANIFEST.wayfinder lists the lanes files and every copy matches renderer/', () => {
+test('proof-wayfinder-lanes-manifest (R2.7): the wizard manifest lists the lanes files and every copy matches renderer/', () => {
   const lanesFiles = ['lanes.js', 'lanes-draw.js', 'lanes.html'];
-  for (const file of lanesFiles) assert.ok(MANIFEST.wayfinder.includes(file));
+  for (const file of lanesFiles) assert.ok(MANIFEST['wolven-wizard'].includes(file));
   for (const file of lanesFiles) {
     const source = readFileSync(path.join(root, 'renderer', file));
     for (const copyRoot of ['templates/.agents/skills', '.agents/skills']) {
-      const copy = path.join(root, copyRoot, 'wayfinder', 'renderer', file);
+      const copy = path.join(root, copyRoot, 'wolven-wizard', 'renderer', file);
       assert.ok(readFileSync(copy).equals(source), `${copy} matches renderer/${file}`);
     }
   }
@@ -61,7 +61,10 @@ test('proof-wayfinder-subset-isolation: a wayfinder-only change leaves journey-m
 
     assert.deepEqual(snapshot(path.join(tmp, jm)), before);
     assert.equal(
-      readFileSync(path.join(tmp, 'templates', '.agents', 'skills', 'wayfinder', 'renderer', 'radial-draw.js'), 'utf8'),
+      readFileSync(
+        path.join(tmp, 'templates', '.agents', 'skills', 'wolven-wizard', 'renderer', 'radial-draw.js'),
+        'utf8',
+      ),
       '// changed\n',
     );
     // why: the rebuilt journey-map folder equals the shipped one, so reinstalling the shipped one stands in for the new build.

@@ -9,7 +9,7 @@ import { walkFiles } from './helpers/walk.js';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, '..');
 const skillsRoot = path.join(repoRoot, 'templates', '.agents', 'skills');
-const HOST_TABLE_REL = 'code-pr/references/host-operations.md';
+const HOST_TABLE_REL = 'wolven-pr/references/host-operations.md';
 const HOST_TABLE_PATH = path.join(skillsRoot, HOST_TABLE_REL);
 
 const OPERATIONS = [
