@@ -82,11 +82,16 @@ test('H06-14 setup checks qmd on PATH and runs qmd update or prints the install 
   assert.equal(typeof checkQmd, 'function');
 });
 
-test('H06-15 the security-only PreToolUse guard wires the shared secret-path scripts', async () => {
-  const guard = await readFile(path.join(root, 'templates', '.agents', 'hooks', 'secret-path-guard.mjs'), 'utf8');
-  assert.match(guard, /secret-paths\.mjs/);
-  const cursor = await readFile(path.join(root, 'src', 'setup', 'runtimes.ts'), 'utf8');
-  assert.match(cursor, /secret-path-guard\.mjs/);
+test('H06-15 the SessionStart reminder and PreToolUse guard wire across the wired runtimes', async () => {
+  const reminder = await readFile(path.join(root, 'templates', '.agents', 'hooks', 'session-reminder.mjs'), 'utf8');
+  assert.match(reminder, /QMD first/);
+  assert.match(reminder, /pragmatic-guard/);
+  assert.match(reminder, /Só faz/);
+  const runtimes = await readFile(path.join(root, 'src', 'setup', 'runtimes.ts'), 'utf8');
+  assert.match(runtimes, /session-reminder\.mjs/);
+  assert.match(runtimes, /source: 'compact'/);
+  assert.match(runtimes, /sessionStart/);
+  assert.match(runtimes, /secret-path-guard\.mjs/);
 });
 
 test('H06-16 the secret guard allows Property.key while blocking real secret files', () => {

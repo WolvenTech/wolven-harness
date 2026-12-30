@@ -1,7 +1,7 @@
 # harness-06 proofs
 
-**HEAD**: f92bc4e
-**Tree**: clean
+**HEAD**: cba7fd3
+**Tree**: dirty - known-forms.json, src/setup/runtimes.ts, templates/.agents/hooks/README.md, test/harness-06-contracts.test.ts, test/seed-extract.test.ts
 **Shell**: /opt/homebrew/bin/bash -o pipefail
 **Result**: 29 pass, 2 fail
 
@@ -44,13 +44,13 @@
 `Run all` - exit 0
 
 ```
-✔ proof-wayfinder-comments-clean: journey-map's shipped scripts pass a consumer comment check (143.823416ms)
-✔ proof-quiet-install-parity-hook: a complete folder prints nothing and exits 0 (43.670792ms)
-✔ proof-quiet-install-parity-hook: a missing CLAUDE.local.md warns with a next step and exits 0 (47.668417ms)
-✔ proof-quiet-install-parity-hook: a missing .claude/rules/ warns and exits 0 (43.268375ms)
-✔ proof-quiet-install-parity-hook: both missing produce one message naming both, and cwd is the fallback (38.053917ms)
-✔ wayfinder-writing-profile: both profiles document the maps folder and type: map (2.007292ms)
-✔ wayfinder-writing-profile: the two profiles stay identical (1.629375ms)
+✔ proof-wayfinder-comments-clean: journey-map's shipped scripts pass a consumer comment check (301.2085ms)
+✔ proof-quiet-install-parity-hook: a complete folder prints nothing and exits 0 (62.616792ms)
+✔ proof-quiet-install-parity-hook: a missing CLAUDE.local.md warns with a next step and exits 0 (70.327208ms)
+✔ proof-quiet-install-parity-hook: a missing .claude/rules/ warns and exits 0 (67.33625ms)
+✔ proof-quiet-install-parity-hook: both missing produce one message naming both, and cwd is the fallback (79.549042ms)
+✔ wayfinder-writing-profile: both profiles document the maps folder and type: map (98.753334ms)
+✔ wayfinder-writing-profile: the two profiles stay identical (2.504167ms)
 ℹ tests 995
 ℹ suites 0
 ℹ pass 995
@@ -58,14 +58,14 @@
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 13840.973167
+ℹ duration_ms 23018.5965
 ```
 
 `pnpm validate` - exit 0
 
 ```
 claims: 50 ok, 0 legacy-warn, 0 fail
-ignored: templates/**, test/** (264 files)
+ignored: templates/**, test/** (265 files)
 validate: ok
 $ node dist/cli.js validate
 ```
@@ -77,10 +77,10 @@ $ node dist/cli.js validate
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 14153.192291
+ℹ duration_ms 28897.887125
 comments: ok (0 findings)
 claims: 50 ok, 0 legacy-warn, 0 fail
-ignored: templates/**, test/** (264 files)
+ignored: templates/**, test/** (265 files)
 validate: ok
 $ tsc -p tsconfig.json
 $ tsx --test "test/**/*.test.ts"
@@ -101,7 +101,7 @@ $ node dist/cli.js validate
 ```
 vitepress v1.6.4
 
-build complete in 1.03s.
+build complete in 1.16s.
 $ vitepress build site
 - building client + server bundles...
 ✓ building client + server bundles...

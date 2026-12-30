@@ -3,6 +3,14 @@
 Hook scripts that agent runtimes run before a tool call or at session start.
 Each needs only Node, with no packages to install.
 
+## session-reminder.mjs
+
+Prints a two-line context reminder at session start: QMD first, then
+`pragmatic-guard` before the Cynefin router picks the smallest workflow,
+with the "Só faz" bypass and the push-consent rule. It always exits 0, so it
+never blocks the session. Claude Code also re-injects it after `/compact`,
+when loaded skill bodies are gone.
+
 ## secret-path-guard.mjs
 
 Runs before a file read or a shell command and refuses the call when it
@@ -21,14 +29,19 @@ already exists, leave it untouched and add the entry below by hand.
 
 ### Cursor — `.cursor/hooks.json`
 
-Add the guard to the `beforeReadFile` and `beforeShellExecution` lists,
-keeping any hooks already there. `failClosed` makes Cursor block the call
-when the guard fails to run:
+Add the `sessionStart` reminder plus the guard to the `beforeReadFile` and
+`beforeShellExecution` lists, keeping any hooks already there. `failClosed`
+makes Cursor block the call when the guard fails to run:
 
 ```json
 {
   "version": 1,
   "hooks": {
+    "sessionStart": [
+      {
+        "command": "node .agents/hooks/session-reminder.mjs"
+      }
+    ],
     "beforeReadFile": [
       {
         "command": "node .agents/hooks/secret-path-guard.mjs",
@@ -47,12 +60,32 @@ when the guard fails to run:
 
 ### Claude Code — `.claude/settings.json`
 
-Add one entry to `hooks.PreToolUse`, keeping any settings already there.
+Add the `SessionStart` reminder (including `source: "compact"`) and one
+entry to `hooks.PreToolUse`, keeping any settings already there.
 The `|| exit 2` makes a guard that fails to run block the call:
 
 ```json
 {
   "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.agents/hooks/session-reminder.mjs\""
+          }
+        ]
+      },
+      {
+        "source": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.agents/hooks/session-reminder.mjs\""
+          }
+        ]
+      }
+    ],
     "PreToolUse": [
       {
         "matcher": "Bash|Read|Grep|Glob",

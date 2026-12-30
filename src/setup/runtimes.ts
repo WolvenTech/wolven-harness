@@ -52,25 +52,37 @@ export interface RuntimeRegistryRow {
 }
 
 const GUARD_SCRIPT = '.agents/hooks/secret-path-guard.mjs';
+const SESSION_REMINDER = '.agents/hooks/session-reminder.mjs';
 
 function jsonFile(value: unknown): string {
   return `${JSON.stringify(value, null, 2)}\n`;
 }
 
-function cursorHooks(script: string): string {
+function cursorHooks(script: string, reminder?: string): string {
   return jsonFile({
     version: 1,
     hooks: {
+      ...(reminder === undefined ? {} : { sessionStart: [{ command: `node ${reminder}` }] }),
       beforeReadFile: [{ command: `node ${script}`, failClosed: true }],
       beforeShellExecution: [{ command: `node ${script}`, failClosed: true }],
     },
   });
 }
 
-const cursorHooksJson = cursorHooks(GUARD_SCRIPT);
+const cursorHooksJson = cursorHooks(GUARD_SCRIPT, SESSION_REMINDER);
 
 const claudeSettingsJson = jsonFile({
   hooks: {
+    SessionStart: [
+      {
+        hooks: [{ type: 'command', command: `node "$CLAUDE_PROJECT_DIR/${SESSION_REMINDER}"` }],
+      },
+      {
+        // why: loaded skill bodies do not survive /compact, so the reminder is re-injected there.
+        source: 'compact',
+        hooks: [{ type: 'command', command: `node "$CLAUDE_PROJECT_DIR/${SESSION_REMINDER}"` }],
+      },
+    ],
     PreToolUse: [
       {
         matcher: 'Bash|Read|Grep|Glob',
@@ -81,6 +93,11 @@ const claudeSettingsJson = jsonFile({
     ],
   },
 });
+
+/**
+ * Codex and Antigravity keep the inline-rules fallback (no hook config), so
+ * only Claude Code and Cursor get the SessionStart reminder and PreToolUse guard.
+ */
 
 function envDir(env: RuntimeEnv, key: string): string | undefined {
   const value = env[key];
