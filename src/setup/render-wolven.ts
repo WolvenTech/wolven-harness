@@ -2,6 +2,7 @@ import type { Dirent } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { classifyFrontmatter, skillIdentity } from '../frontmatter.js';
+import type { AdrCollection } from './adr.js';
 import { mapQuietInstallPaths } from './path-map.js';
 import { isSkillSet, type SkillSet } from './skill-sets.js';
 import type { Context } from './types.js';
@@ -61,10 +62,21 @@ export function applySetMarkers(text: string, sets?: readonly SkillSet[]): strin
 /**
  * Renders `.qmd/index.yml` from its template for setup, drift and known forms.
  * A quiet install indexes `./.wolven-harness/docs/...`, so a client `docs/` is never a collection.
+ * Detected client ADR folders are appended as extra collections with `!(archived)` patterns.
  */
-export function renderQmdIndex(template: string, sets?: readonly SkillSet[], quiet = false): string {
+export function renderQmdIndex(
+  template: string,
+  sets?: readonly SkillSet[],
+  quiet = false,
+  adrCollections: readonly AdrCollection[] = [],
+): string {
   const rendered = applySetMarkers(template, sets);
-  return quiet ? rendered.replace(/^(\s*path: )\.\/docs\//gm, '$1./.wolven-harness/docs/') : rendered;
+  const withQuiet = quiet ? rendered.replace(/^(\s*path: )\.\/docs\//gm, '$1./.wolven-harness/docs/') : rendered;
+  if (adrCollections.length === 0) return withQuiet;
+  const extra = adrCollections
+    .map((c) => `  ${c.name}:\n    path: ${c.path}\n    pattern: "!(archived)/**/*.md"`)
+    .join('\n');
+  return `${withQuiet.trimEnd()}\n${extra}\n`;
 }
 
 /**

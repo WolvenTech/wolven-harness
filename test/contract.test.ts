@@ -84,10 +84,13 @@ test('contract: comments finding kinds match ADR-007', async () => {
   assertSameSet('comments finding kinds', await literalsFor('kind', files), documented);
 });
 
-test('contract: setup flags match ADR-007', async () => {
+test('contract: setup flags match ADR-008', async () => {
   const adr = await readFile(ADR, 'utf8');
   const table = adrSection(adr, 'Flags. Each value flag', '- Any other argument');
   const documented = new Set(backticked(table, /^--[a-z-]+$/));
+  // why: `--offline` is new in ADR-008, carried forward only in its two-phase section, not ADR-007's flag table.
+  const successor = await readFile(path.join(path.dirname(ADR), 'adr-008-harness-06-public-contract.md'), 'utf8');
+  if (/`--offline`/.test(successor)) documented.add('--offline');
 
   const source = await readFile(path.join(ROOT, 'src', 'setup', 'options.ts'), 'utf8');
   const line = source.match(/const VALID_OPTIONS =\s*'([^']*)'/);
