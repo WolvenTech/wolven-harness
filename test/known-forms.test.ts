@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { parse } from 'yaml';
 import { build, currentForms, readTable, serialize, sha256, TABLE_PATH, TAGS } from '../scripts/known-forms.mjs';
 import { applySetMarkers, renderWolven } from '../src/setup/render-wolven.js';
 import { SKILL_SETS, type SkillSet, skillFolders } from '../src/setup/skill-sets.js';
@@ -43,6 +44,21 @@ function installedPath(template: string): string {
     )[template] ?? template
   );
 }
+
+test('proof-qmd-deprecated-excluded: every deprecated harness ADR is in the adrs ignore list', () => {
+  const adrDir = path.join(root, 'docs', 'adrs');
+  const index = parse(readFileSync(path.join(root, '.qmd', 'index.yml'), 'utf8')) as {
+    collections: { adrs: { ignore?: string[] } };
+  };
+  const ignores = new Set(index.collections.adrs.ignore ?? []);
+  for (const name of readdirSync(adrDir)) {
+    if (!name.endsWith('.md')) continue;
+    const text = readFileSync(path.join(adrDir, name), 'utf8');
+    if (/^status:\s*deprecated\s*$/m.test(text)) {
+      assert.ok(ignores.has(name), `${name} is deprecated but not in .qmd/index.yml adrs ignore`);
+    }
+  }
+});
 
 test('proof-install-experience-known-forms: every current template form is in the committed table', () => {
   const committed = readTable(root) as Table;
