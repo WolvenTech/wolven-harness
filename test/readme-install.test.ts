@@ -105,20 +105,20 @@ test('readme-install: the runtimes page lists the nine registry runtimes and the
     assert.match(page, new RegExp(`\`${id}\``), `missing runtime ${id}`);
   }
   assert.match(page, /\.claude\/rules/);
-  assert.match(page, /wolven-harness:rules:start/);
+  assert.match(page, /wolven-harness:start/);
   assert.match(page, /\.cursor\/rules/);
 });
 
-test('proof-install-experience-gemini-docs: the runtimes page explains Gemini native and inline modes', async () => {
+test('proof-install-experience-gemini-docs: the runtimes page lists Gemini as a secondary fallback runtime', async () => {
   const page = await readDoc('site/runtimes.md');
   const geminiRow = page.split('\n').find((line) => line.startsWith('| Gemini CLI |'));
-  const geminiSection = section(page, 'Gemini CLI');
+  const secondarySection = section(page, 'Secondary runtimes');
 
   assert.ok(geminiRow, 'missing Gemini runtime row');
-  assert.match(geminiRow, /Native mode:.*`@AGENTS\.md` and every rule/);
-  assert.match(geminiRow, /Inline mode:.*`@AGENTS\.md` only/);
-  assert.match(geminiSection, /In native mode,.*`@AGENTS\.md` and every `@\.agents\/rules\/<rule>\.md`/);
-  assert.match(geminiSection, /In inline mode,.*`codex` or `antigravity`.*imports `@AGENTS\.md` only/);
+  assert.match(geminiRow, /`gemini`/);
+  assert.match(geminiRow, /marked `AGENTS\.md` fallback/);
+  assert.match(secondarySection, /Gemini CLI/);
+  assert.match(secondarySection, /marked `AGENTS\.md` block/);
 });
 
 test('readme-install: the release page covers trusted publishing, its npm-side setup and the manual re-run', async () => {

@@ -22,7 +22,7 @@ Then run setup from the top level of a Git repository, or from a folder outside 
 wolven-harness setup --git-host gh --runtimes claude
 ```
 
-`setup` runs at a Git top level or outside any repository. At a top level it installs the harness quietly under `.wolven-harness/`; outside one it writes the core skills and selected runtime links, then points to `harness-init` to finish the install there. A repository subfolder is not a setup location. Ask your coding agent to run the `harness-init` skill next; see [Installation](./install).
+`setup` runs at a Git top level or outside any repository. At a top level it finishes the install in one pass: the quiet layout under `.wolven-harness/`, the marked `AGENTS.md` block, and the runtime wiring. Outside a repository it writes the core skills and selected runtime links, then points to `wolven-guide` to scaffold the rest there. A repository subfolder is not a setup location. Ask your coding agent to run the `wolven-guide` skill next; see [Installation](./install).
 
 Check the install at any time, and check the harness as you work:
 
@@ -34,7 +34,7 @@ wolven-harness doctor
 
 `npx @wolven-tech/harness <command>` works without a global install; `setup` then names the global install command for the recorded package manager. From a source checkout, build first with `pnpm build`, then run `node /path/to/wolven-harness/dist/cli.js <command>`.
 
-When `setup` adds the package scripts, the `harness:validate`, `harness:comments` and `harness:score` scripts run the same commands through the package manager the install recorded (`npm run harness:validate`, `yarn harness:validate`, `pnpm harness:validate`, or the bare binaries when there is no `package.json`).
+When `setup` adds the package scripts, the `harness:validate` and `harness:comments` scripts run the same commands through the package manager the install recorded (`npm run harness:validate`, `yarn harness:validate`, `pnpm harness:validate`, or the bare binaries when there is no `package.json`).
 
 ## Command overview
 
@@ -63,12 +63,12 @@ The commands, flags, exit codes, finding codes, summary lines, and configuration
 wolven-harness doctor [--dir <path>]
 ```
 
-`doctor` is read-only. In a quiet install, refresh a stale file in the harness folder by deleting that one file and rerunning `wolven-harness setup`. For a generated root file such as `.cursor/hooks.json`, delete it and ask your agent to run the `harness-init` skill, because `setup` does not write those. The `harness-doctor` skill does either after your yes. It checks the install from the current folder, or from the folder named by `--dir`, and prints each finding with its code. Error findings include a `fix:` line; warnings do not. It exits 1 when any error is present and 0 when only warnings or no findings remain. `doctor: ok` is the clean summary. Right after setup, expect `doctor-qmd` errors until QMD is installed and its index is built, as [Search](./search) explains. The `harness-doctor` core skill explains the findings and proposes repairs one at a time, after asking.
+`doctor` is read-only. In a quiet install, refresh a stale file in the harness folder by deleting that one file and rerunning `wolven-harness setup`. For a generated root file such as `.cursor/hooks.json`, delete it and rerun `setup`, because `setup` writes those now. It checks the install from the current folder, or from the folder named by `--dir`, and prints each finding with its code. Error findings include a `fix:` line; warnings do not. It exits 1 when any error is present and 0 when only warnings or no findings remain. `doctor: ok` is the clean summary. Right after setup, expect `doctor-qmd` errors until QMD is installed and its index is built, as [Search](./search) explains. The `wolven-guide` core skill explains the findings and proposes repairs one at a time, after asking.
 
 | Code | Level | Meaning |
 | --- | --- | --- |
 | `doctor-config` | error | The install configuration is missing or invalid. |
-| `doctor-entry` | error or warning | A runtime cannot reach its harness entry instructions. It is a warning when `harness-init` has not connected the runtime yet, or when it kept your own file in place. |
+| `doctor-entry` | error | A wired runtime's instruction chain does not reach the harness section. |
 | `doctor-rules` | error | A runtime's rules wiring is missing or incomplete. |
 | `doctor-rules-stale` | error | A copied or inline rules block differs from the current rules. |
 | `doctor-skills` | error | A runtime cannot reach its installed skills. |
@@ -91,7 +91,7 @@ wolven-harness setup [options]
 
 `setup` generates the harness scaffold, with skills, rules and hooks, adding only what is missing, and connects the coding agents you choose. A full install also adds check scripts to an existing `package.json` when those scripts are absent.
 
-**Modes.** At a Git top level it installs quietly, and asks no package-manager question. The `.agents/` skills and rules tree, the document folders, the local search index and `.harness-score.json` go inside `.wolven-harness/`; `.wolven-harness.json` and one untracked link per runtime skills folder sit at the root. It adds no `package.json` scripts. A full install, with those paths at the repo root and the `harness:validate`, `harness:comments` and `harness:score` scripts added, comes only from the route in [Files and validation](./layout#two-layouts). Outside a Git top level, from a folder outside any repository, setup writes only the core skills under `.agents/skills/`, each selected runtime's skills wiring, and `.wolven-harness.json`, then exits 0 and points at `harness-init`. A repository subfolder exits 1 without writing files. A minimal install writes no `docs/`, `.agents/rules/`, `.qmd/`, `.harness-score.json` or `package.json` scripts.
+**Modes.** At a Git top level it installs quietly, and asks no package-manager question. The `.agents/` skills and rules tree, the document folders, the local search index and `.harness-score.json` go inside `.wolven-harness/`; `.wolven-harness.json`, the marked `AGENTS.md` block and the primary-runtime wiring sit at the root. It adds no `package.json` scripts. A full install, with those paths at the repo root and the `harness:validate` and `harness:comments` scripts added, comes only from the route in [Files and validation](./layout#two-layouts). Outside a Git top level, from a folder outside any repository, setup writes only the core skills under `.agents/skills/`, each selected runtime's skills wiring, and `.wolven-harness.json`, then exits 0 and points at `wolven-guide`. A repository subfolder exits 1 without writing files. A minimal install writes no `docs/`, `.agents/rules/`, `.qmd/`, `.harness-score.json` or `package.json` scripts.
 
 You can safely run setup again: it leaves existing files and scripts in place. It never creates or edits your `AGENTS.md`, installs dependencies, or commits to your repo. After a successful run, `.wolven-harness.json` records your choices and the installed package version.
 
@@ -132,7 +132,7 @@ At a Git top level, a quiet install writes these inside `.wolven-harness/`, and 
 - `.qmd/index.yml` and the local index ignore file.
 - `.harness-score.json`, the starter configuration for harness scoring.
 - `.wolven-harness.json`, with the resolved Git host, runtimes, selected skill sets, package manager and package version.
-- In a full install, missing `harness:validate`, `harness:comments`, and `harness:score` scripts in an existing `package.json`.
+- In a full install, missing `harness:validate` and `harness:comments` scripts in an existing `package.json`.
 - Each selected runtime's skills wiring and native rules wiring, created only if missing; a quiet install links them into `.wolven-harness/`. See [Agent runtimes](./runtimes) for the paths.
 
 Outside any Git repository:
@@ -141,7 +141,7 @@ Outside any Git repository:
 - Each selected runtime's skills wiring.
 - `.wolven-harness.json`.
 
-Existing files and scripts are preserved. Setup does not install `harness-score`. A quiet install prints the pinned `harness-score` command with `--config .wolven-harness/.harness-score.json`; a full install prints the command to add it when it is absent, using the recorded package manager. When setup runs from a local copy or a package-manager cache, it also prints the global install command. If there is no `package.json`, no scripts are added.
+Existing files and scripts are preserved. Setup does not install `harness-score`, does not add a `harness:score` script, and prints no command to install the tool; repositories that already use scoring keep their script, dependency, and configuration untouched. When setup runs from a local copy or a package-manager cache, it prints the global install command. If there is no `package.json`, no scripts are added.
 
 ## `skills`
 
@@ -163,7 +163,7 @@ A folder that already matches the package copy is left in place. When a chosen f
 wolven-harness uninstall [--dir <path>] [--yes] [--verbose] [--debug]
 ```
 
-Scans the folder for harness installs, lists what it will remove, and asks before removing anything. It also lists skills it finds in your home folder, such as under `~/.claude/skills/`, and removes them with the rest. A skill counts as the harness's when its `name` and `description` match the shipped skill, and its whole folder goes, even if you edited the rest of it, so copy any skill you changed before you confirm. Skills with another name or description stay. In the harness folder it removes only files whose content it recognises as the harness's own; your project's files and harness files you edited stay, and the list names each one. It keeps your docs, such as `.wolven-harness/docs/`, and never edits files you share with the harness, such as `AGENTS.md`. In a terminal it then offers to install the `harness-remove` skill, so your agent can clean up what is left.
+Scans the folder for harness installs, lists what it will remove, and asks before removing anything. It also lists skills it finds in your home folder, such as under `~/.claude/skills/`, and removes them with the rest. A skill counts as the harness's when its `name` and `description` match the shipped skill, and its whole folder goes, even if you edited the rest of it, so copy any skill you changed before you confirm. Skills with another name or description stay. In the harness folder it removes only files whose content it recognises as the harness's own; your project's files and harness files you edited stay, and the list names each one. It keeps your docs, such as `.wolven-harness/docs/`, and never edits files you share with the harness, such as `AGENTS.md`. In a terminal it then offers to install the `wolven-guide` skill, so your agent can clean up what is left.
 
 | Option | Behavior |
 | --- | --- |
@@ -255,7 +255,7 @@ Setup stores its choices in `.wolven-harness.json` in the folder it ran in. The 
   "gitHost": "gh",
   "runtimes": ["claude", "codex"],
   "skillSets": ["ship"],
-  "packageVersion": "0.4.0",
+  "packageVersion": "0.6.0",
   "packageManager": "pnpm",
   "layout": "home",
   "codeRepo": "../client",
@@ -302,13 +302,13 @@ Common setup problems:
 
 - **Missing `--git-host` or `--runtimes`** — add the missing values to the setup command in your script, for example `wolven-harness setup --git-host=gh --runtimes=claude,codex`, or run setup in a terminal to answer its questions.
 - **Several lockfiles and no terminal** — pass `--package-manager npm`, `--package-manager yarn` or `--package-manager pnpm`.
-- **`harness-score` is missing** — install the version-specific command printed by setup before using `harness:score`.
+- **Scoring is missing** — setup no longer adds a `harness:score` script or installs `harness-score`; add them yourself if your repository uses scoring.
 
 Common check problems:
 
 - **No default base for `comments`** — fetch or create `origin/main`/`main`, or pass `--base <ref>`.
 - **An ADR claim fails** — create or correct the profile ADR under `docs/adrs/`; claims require a unique stable decision.
-- **A legacy ADR warning remains** — use the `harness-init` skill to migrate the decision while preserving its meaning.
-- **`step0-pending`** — `AGENTS.md` has no `<!-- wolven-harness:start -->` marker; ask your agent to run `harness-init` step 0.
+- **A legacy ADR warning remains** — use the `wolven-guide` skill to migrate the decision while preserving its meaning.
+- **`step0-pending`** — `AGENTS.md` has no `<!-- wolven-harness:start -->` marker; rerun `wolven-harness setup`, or ask your agent to run `wolven-guide`.
 
 For setup workflow and first steps, see [Installation](./install). For the installed skill choices, see [Skills](./skills).
