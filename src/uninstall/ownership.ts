@@ -1,8 +1,9 @@
-import type { Dirent } from 'node:fs';
+import { type Dirent, existsSync } from 'node:fs';
 import { lstat, readdir, readFile, readlink } from 'node:fs/promises';
 import path from 'node:path';
 import { type KnownForms, readKnownForms, sha256, withoutQmdModels } from '../known-forms.js';
 import { homeInsideRoot } from '../setup/config.js';
+import { isKnownHarnessSkill, resolveTemplatesSkillsDir } from './legacy-skills.js';
 
 const QMD_INDEX = '.qmd/index.yml';
 const WIRING = 'wiring.json';
@@ -87,6 +88,16 @@ async function isHarnessFile(place: Place, rel: string): Promise<boolean> {
   const { home, known } = place;
   // why: the databases have no fixed content, so they belong to whoever owns the index beside them.
   if (QMD_DATABASE.test(rel)) return isHarnessFile(place, QMD_INDEX);
+
+  // why: a retired skill has no content hash in known-forms, so its frozen-manifest folder name is the identity.
+  const retiredSkill = rel.match(/^\.agents\/skills\/([^/]+)\/SKILL\.md$/);
+  if (
+    retiredSkill &&
+    isKnownHarnessSkill(retiredSkill[1]) &&
+    !existsSync(path.join(resolveTemplatesSkillsDir(), retiredSkill[1]))
+  ) {
+    return true;
+  }
 
   const forms = Object.hasOwn(known.forms, rel) ? known.forms[rel] : undefined;
   if (forms === undefined && rel !== WIRING) return false;

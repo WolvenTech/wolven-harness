@@ -159,7 +159,7 @@ test('proof-uninstall-cli-dry-list: shows discovered artifacts and preserved pat
       layout: 'linked',
       harnessHome: '.wolven-harness',
     }),
-    '.wolven-harness/.agents/skills/adr/SKILL.md': shipped('.agents/skills/adr/SKILL.md'),
+    '.wolven-harness/.agents/skills/wolven-adr/SKILL.md': shipped('.agents/skills/wolven-adr/SKILL.md'),
     '.wolven-harness/.qmd/index.yml': SHIPPED_QMD_INDEX,
     '.wolven-harness/.gitignore': shipped('.wolven-harness/gitignore'),
     '.wolven-harness/AGENTS.md': QUIET_ROUTER,
@@ -210,7 +210,7 @@ test('proof-uninstall-cli-cancel-abort: declining or cancelling prompt aborts wi
       layout: 'linked',
       harnessHome: '.wolven-harness',
     }),
-    '.wolven-harness/.agents/skills/adr/SKILL.md': shipped('.agents/skills/adr/SKILL.md'),
+    '.wolven-harness/.agents/skills/wolven-adr/SKILL.md': shipped('.agents/skills/wolven-adr/SKILL.md'),
     '.wolven-harness/docs/adrs/adr-001.md': '# ADR 001\n',
     'package.json': '{"name": "demo-app"}\n',
   });
@@ -267,8 +267,8 @@ test('proof-uninstall-remove-new-landscape: confirmed removal removes quiet inst
       layout: 'linked',
       harnessHome: '.wolven-harness',
     }),
-    '.wolven-harness/.agents/skills/adr/SKILL.md': shipped('.agents/skills/adr/SKILL.md'),
-    '.wolven-harness/.agents/skills/harness-init/SKILL.md': shipped('.agents/skills/harness-init/SKILL.md'),
+    '.wolven-harness/.agents/skills/wolven-adr/SKILL.md': shipped('.agents/skills/wolven-adr/SKILL.md'),
+    '.wolven-harness/.agents/skills/wolven-guide/SKILL.md': shipped('.agents/skills/wolven-guide/SKILL.md'),
     '.wolven-harness/.qmd/index.yml': SHIPPED_QMD_INDEX,
     '.wolven-harness/.gitignore': shipped('.wolven-harness/gitignore'),
     '.wolven-harness/AGENTS.md': QUIET_ROUTER,
@@ -281,7 +281,7 @@ test('proof-uninstall-remove-new-landscape: confirmed removal removes quiet inst
 
   try {
     await mkdir(path.join(root, '.claude/skills'), { recursive: true });
-    await symlink('../../.wolven-harness/.agents/skills/harness-init', path.join(root, '.claude/skills/harness-init'));
+    await symlink('../../.wolven-harness/.agents/skills/wolven-guide', path.join(root, '.claude/skills/wolven-guide'));
 
     const result = await run(['uninstall', '--yes', '--verbose'], { cwd: root });
 
@@ -295,7 +295,7 @@ test('proof-uninstall-remove-new-landscape: confirmed removal removes quiet inst
     assert.equal(await pathExists(path.join(root, '.wolven-harness', '.qmd')), false);
     assert.equal(await pathExists(path.join(root, '.wolven-harness', 'AGENTS.md')), false);
     assert.equal(await pathExists(path.join(root, '.wolven-harness', '.gitignore')), false);
-    assert.equal(await pathExists(path.join(root, '.claude', 'skills', 'harness-init')), false);
+    assert.equal(await pathExists(path.join(root, '.claude', 'skills', 'wolven-guide')), false);
     assert.equal(await pathExists(path.join(root, '.cursor', 'rules', 'wolven-agents.mdc')), false);
 
     // why: empty parent directories created for harness artifacts should be pruned.
@@ -322,7 +322,7 @@ test('proof-uninstall-preserve-quiet-docs: preserves .wolven-harness/docs/ byte-
       layout: 'linked',
       harnessHome: '.wolven-harness',
     }),
-    '.wolven-harness/.agents/skills/adr/SKILL.md': shipped('.agents/skills/adr/SKILL.md'),
+    '.wolven-harness/.agents/skills/wolven-adr/SKILL.md': shipped('.agents/skills/wolven-adr/SKILL.md'),
     '.wolven-harness/.qmd/index.yml': SHIPPED_QMD_INDEX,
     '.wolven-harness/.gitignore': shipped('.wolven-harness/gitignore'),
     '.wolven-harness/AGENTS.md': QUIET_ROUTER,
@@ -379,8 +379,8 @@ test('proof-uninstall-remove-old-landscape: confirmed removal removes full insta
     '.qmd/index.yml': SHIPPED_QMD_INDEX,
     '.agents/rules/comments.md': shipped('.agents/rules/comments.md'),
     '.agents/hooks/secret-paths.mjs': shipped('.agents/hooks/secret-paths.mjs'),
-    '.agents/skills/adr/SKILL.md': shipped('.agents/skills/adr/SKILL.md'),
-    '.agents/skills/code-review/SKILL.md': shipped('.agents/skills/code-review/SKILL.md'),
+    '.agents/skills/wolven-adr/SKILL.md': shipped('.agents/skills/wolven-adr/SKILL.md'),
+    '.agents/skills/code-review/SKILL.md': '# code-review\n',
     '.agents/skills/custom-team-tool/SKILL.md': '# Custom team proprietary tool\n',
     '.harness-score.json': shipped('.harness-score.json'),
     'CLAUDE.md': '@AGENTS.md\n',
@@ -405,7 +405,7 @@ test('proof-uninstall-remove-old-landscape: confirmed removal removes full insta
     assert.equal(await pathExists(path.join(root, '.qmd')), false);
     assert.equal(await pathExists(path.join(root, '.agents', 'rules')), false);
     assert.equal(await pathExists(path.join(root, '.agents', 'hooks')), false);
-    assert.equal(await pathExists(path.join(root, '.agents', 'skills', 'adr')), false);
+    assert.equal(await pathExists(path.join(root, '.agents', 'skills', 'wolven-adr')), false);
     assert.equal(await pathExists(path.join(root, '.agents', 'skills', 'code-review')), false);
     assert.equal(await pathExists(path.join(root, '.harness-score.json')), false);
     assert.equal(await pathExists(path.join(root, 'CLAUDE.md')), false);
@@ -430,7 +430,7 @@ test('proof-uninstall-preserve-root-docs: preserves root docs/ byte-identical', 
       layout: 'home',
     }),
     'WOLVEN.md': SHIPPED_WOLVEN,
-    '.agents/skills/adr/SKILL.md': shipped('.agents/skills/adr/SKILL.md'),
+    '.agents/skills/wolven-adr/SKILL.md': shipped('.agents/skills/wolven-adr/SKILL.md'),
     'docs/adrs/adr-000-init.md': '# ADR 000\nFoundation architecture choice.\n',
     'docs/prds/alpha/alpha-prd.md': '# Alpha PRD\nProduct definition.\n',
     'docs/specs/alpha/alpha-spec.md': '# Alpha Spec\nSystem specification.\n',
@@ -477,10 +477,10 @@ test('proof-uninstall-remove-global-skills: confirmed removal removes standalone
     'package.json': '{"name": "app-without-local-harness"}\n',
   });
   const fakeHome = await makeFixtureDir({
-    '.claude/skills/adr/SKILL.md': await shippedSkill('adr'),
-    '.claude/skills/grilling/SKILL.md': await shippedSkill('grilling'),
+    '.claude/skills/wolven-adr/SKILL.md': await shippedSkill('wolven-adr'),
+    '.claude/skills/grilling/SKILL.md': '# grilling\n',
     '.claude/skills/personal-custom-skill/SKILL.md': '# user private skill\n',
-    '.agents/skills/code-review/SKILL.md': await shippedSkill('code-review'),
+    '.agents/skills/code-review/SKILL.md': '# code-review\n',
     '.agents/skills/another-user-skill/SKILL.md': '# another private skill\n',
   });
 
@@ -493,7 +493,7 @@ test('proof-uninstall-remove-global-skills: confirmed removal removes standalone
     assert.equal(result.code, 0);
 
     // invariant: shipped harness skills in global load paths are deleted.
-    assert.equal(await pathExists(path.join(fakeHome, '.claude/skills/adr')), false);
+    assert.equal(await pathExists(path.join(fakeHome, '.claude/skills/wolven-adr')), false);
     assert.equal(await pathExists(path.join(fakeHome, '.claude/skills/grilling')), false);
     assert.equal(await pathExists(path.join(fakeHome, '.agents/skills/code-review')), false);
 
@@ -515,7 +515,7 @@ test('proof-uninstall-iter1-real-rules-dir: a real .claude/rules directory survi
       layout: 'linked',
       harnessHome: '.wolven-harness',
     }),
-    '.wolven-harness/.agents/skills/harness-init/SKILL.md': shipped('.agents/skills/harness-init/SKILL.md'),
+    '.wolven-harness/.agents/skills/wolven-guide/SKILL.md': shipped('.agents/skills/wolven-guide/SKILL.md'),
     '.wolven-harness/.qmd/index.yml': SHIPPED_QMD_INDEX,
     '.claude/rules/my-rule.md': '# my rule\n',
     'package.json': '{"name":"quiet-rules-app"}\n',
@@ -538,7 +538,7 @@ test('proof-uninstall-iter1-hook-configs: a shared hook config with user content
       layout: 'linked',
       harnessHome: '.wolven-harness',
     }),
-    '.wolven-harness/.agents/skills/harness-init/SKILL.md': shipped('.agents/skills/harness-init/SKILL.md'),
+    '.wolven-harness/.agents/skills/wolven-guide/SKILL.md': shipped('.agents/skills/wolven-guide/SKILL.md'),
     '.wolven-harness/.qmd/index.yml': SHIPPED_QMD_INDEX,
     '.claude/settings.json': JSON.stringify({
       permissions: { allow: ['Bash'] },
@@ -565,7 +565,7 @@ test('proof-uninstall-leave-intertwined-files: intertwined shared files remain c
       layout: 'linked',
       harnessHome: '.wolven-harness',
     }),
-    '.wolven-harness/.agents/skills/adr/SKILL.md': shipped('.agents/skills/adr/SKILL.md'),
+    '.wolven-harness/.agents/skills/wolven-adr/SKILL.md': shipped('.agents/skills/wolven-adr/SKILL.md'),
     'package.json': `${JSON.stringify(
       {
         name: 'intertwined-app',

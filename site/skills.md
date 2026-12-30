@@ -8,49 +8,33 @@ A skill is a set of instructions your coding agent follows when you ask for it b
 
 ## What to ask for next
 
-After `harness-init`, the usual path is:
+Use `wolven-guide` to set up or diagnose your installation, or run `wolven-harness doctor` for a health check. The router uses the cost of a mistake to choose between direct work, `tlc-spec-lean`, and `tlc-spec-driven`. Use `wolven-wizard` when you need to map unknowns, or `wolven-grilling` to settle a confused request.
 
-1. `code-spec` — agree on the change and how to verify it.
-2. `code-plan` — approve the implementation steps.
-3. `code-execute` — make the change and run the checks.
-4. `code-commit` — commit the result when you are ready.
-
-Commits stay manual by default. `code-execute` can commit when you explicitly enable automatic commits; see [the config and requirements](./cycle#commits-and-pull-requests).
-
-For a one-file change, you can ask for `code-execute` directly and skip the spec and plan. Validation still applies.
+Plan approval authorizes local commits for completed slices. Confirm a push separately. Pull request creation and review leave merging to you.
 
 ## Full inventory
 
-All skills are available under `.agents/skills/`, or `.wolven-harness/.agents/skills/` in a quiet install. `setup` always installs the eleven core skills (`harness-init`, `adr`, `grilling`, `pragmatic-guard`, `qmd`, `research`, `code-spec`, `code-plan`, `code-execute`, `harness-doctor`, `harness-remove`). The `ship` set (`code-commit`, `code-pr`, `code-review`, `code-ci`, `orchestrate`, `code-loop`) and the `discovery` set (`create-prd`, `prototype`, `journey-map`, `wayfinder`, `handoff`, `the-fool`, `the-jury`) are optional. A fresh interactive setup preselects `ship`; a fresh non-interactive setup defaults to `ship`. Select `--skills discovery` or `--skills ship,discovery` to add sets, or `--skills none` for core skills only. Re-runs never remove installed files or sets. Skills marked **ask-only** run only when you ask for them. PR creation, review, and CI work never merge the PR.
-
-`grilling` (core) interviews toward a settled plan. `the-fool` challenges without forcing a decision. `the-jury` spawns five isolated juror agents, then deliberates with shared first-round opinions, and returns a dissent-preserving advisory verdict with confidence and a concrete test. Keep the three distinct.
+All skills are available under `.agents/skills/`, or `.wolven-harness/.agents/skills/` in a quiet install. Setup installs the thirteen core skills (`wolven-guide`, `wolven-grilling`, `wolven-pr`, `wolven-review`, `wolven-adr`, `wolven-wizard`, `wolven-swarm`, `pragmatic-guard`, `qmd`, `prototype`, `handoff`, `the-fool`, `the-jury`). The optional `ship` set contains `wolven-loop` and the optional `discovery` set contains `create-prd`, `journey-map`, `research`. The default selection is `ship`. Choose `--skills ship,discovery` for both optional sets, or `--skills none` for core only. Setup fetches the two TLC skills separately when online.
 
 | Skill | Description |
 | --- | --- |
-| `adr` | Create, promote, and supersede decision records (ADRs) under `docs/adrs/`; update references when one replaces another. |
-| `code-ci` (ask-only) | Drive a PR to merge-ready: conflicts, then comments, then failing checks. Explicit ask; never merge. |
-| `code-commit` | Create a Conventional Commit when asked, or when `code-execute` meets the automatic commit requirements above. |
-| `code-execute` | Implement an approved plan and run checks. Commit behavior follows the config described above. |
-| `code-loop` (ask-only) | Start from a new ask, approve the PRD and run size, then build and review the PR through a merge-ready report. |
-| `code-plan` | Turn an approved spec into ordered tasks, with dependencies, check points, and an explicit choice to work inline or use a subagent. |
-| `code-pr` (ask-only) | Push the branch and open or amend a PR from the body template. Ask-only; never merges. |
-| `code-review` (ask-only) | Review an open PR against the refs it cites; post blocking or nit findings. Never merges. |
-| `code-spec` | Write a spec from a product requirements document (PRD) or confirmed request, pairing each requirement with a way to verify it. |
 | `create-prd` | Clarify the problem, draft a lean PRD, and mark it stable only on approval. |
-| `grilling` | Interview one question at a time until every open branch of a plan, decision, or idea is settled. |
 | `handoff` (ask-only) | Save a handoff document to the OS temp directory for a fresh session. Ask-only; never automatic. |
-| `harness-init` | Connect the harness to your repo and your coding agents, move old decision records, suggest skills, and write a session note. |
-| `harness-doctor` | Check an install and guide one approved repair at a time. |
-| `harness-remove` (ask-only) | Guide thorough removal of remaining harness edits and configuration while preserving docs/. |
 | `journey-map` | Draw a flow, a set of options, or a user journey as one interactive HTML page you can walk through, answer, and send feedback from. |
-| `orchestrate` (ask-only) | Enter a session mode that delegates hands-on work to subagents and checks their evidence. |
 | `pragmatic-guard` | Challenge unnecessary scope and record deferred work with a trigger for revisiting it under `docs/deferrals/`. |
 | `prototype` | Build a throwaway prototype that answers one question, then discard or promote it deliberately. |
 | `qmd` | Search local markdown notes, docs, and wikis with QMD, the local search tool the agent uses; retrieve documents or set up access. |
 | `research` | Investigate against primary sources, cite every claim, and land the answer as an in-repo note. |
 | `the-fool` | Challenge an idea or plan with structured critique and synthesis after the user responds; does not force a decision. |
 | `the-jury` | Spawn five distinct juror agents for a parallel isolated first round, deliberate with shared opinions, preserve dissent, and deliver an advisory verdict with confidence and one concrete test. |
-| `wayfinder` | Chart a decision too big for one session as a map of tickets under `docs/maps/`, work one ticket per session, and hand the settled decisions to a PRD or spec. |
+| `wolven-adr` | Record durable architecture tradeoffs in the repository’s existing ADR format. |
+| `wolven-grilling` | Settle open decisions one question at a time. |
+| `wolven-guide` | Set up, diagnose, update, or clean up an installation and audit architecture decisions. |
+| `wolven-loop` (ask-only) | Take a request through implementation, pull request, and review until it is ready or blocked. |
+| `wolven-pr` | Commit changes and open or update a pull request with separate confirmation to push. |
+| `wolven-review` | Review a pull request against its cited requirements and diff. |
+| `wolven-swarm` | Execute independent work in an approved Lean plan and run one evaluation and fix pass. |
+| `wolven-wizard` | Map uncertain work, resolve ready tickets, and hand off the resulting decisions. |
 
 ## Rules applied each session
 

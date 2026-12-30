@@ -225,7 +225,7 @@ Traces to goal: Consumers get it from setup.
 
 - Changes to the other code-lane skills' behaviour when run by hand.
 - Any CLI code beyond adding the skill to the ship set's member list.
-- A config key, a new finding code, or any other change to the ADR-007 public contract.
+- A config key, a new finding code, or any other change to the [public contract](../../adrs/adr-008-harness-06-public-contract.md).
 - Merging, auto-merge, and starting from an existing document.
 
 ## Open questions

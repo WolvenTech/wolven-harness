@@ -24,7 +24,7 @@ async function filesUnder(dir: string): Promise<string[]> {
 test('proof-lean-init-copies-identical: installed and template copies of every shared skill are identical', async () => {
   const templateNames = new Set(await skillDirs(TEMPLATE));
   const shared = (await skillDirs(INSTALLED)).filter((name) => templateNames.has(name)).sort();
-  assert.ok(shared.includes('harness-init'), 'harness-init must exist in both skill trees');
+  assert.ok(shared.includes('wolven-guide'), 'wolven-guide must exist in both skill trees');
 
   const differences: string[] = [];
   for (const name of shared) {
@@ -46,36 +46,33 @@ test('proof-lean-init-copies-identical: installed and template copies of every s
 
 test('proof-approval-summary-wiring; proof-approval-summary-drift', async () => {
   const { assertApprovalWorkflow, assertApprovalMirror } = await import('./helpers/skill-contract.js');
+  const link = 'references/approval-summary.md';
+  const canonical = await readFile(path.join(TEMPLATE, 'create-prd', link), 'utf8');
+  const mirrorPath = path.join(INSTALLED, 'create-prd', link);
+  const mirror = await readFile(mirrorPath, 'utf8');
+  assertApprovalMirror(mirrorPath, canonical, mirror);
+  assert.throws(() => assertApprovalMirror(mirrorPath, canonical, `${mirror}drift`), /create-prd.*approval-summary/);
+
   for (const tree of [INSTALLED, TEMPLATE]) {
-    const canonicalPath = path.join(tree, 'code-spec/references/approval-summary.md');
-    const mirrorPath = path.join(tree, 'create-prd/references/approval-summary.md');
-    const canonical = await readFile(canonicalPath, 'utf8');
-    const mirror = await readFile(mirrorPath, 'utf8');
-    assertApprovalMirror(mirrorPath, canonical, mirror);
-    assert.throws(() => assertApprovalMirror(mirrorPath, canonical, `${mirror}drift`), /create-prd.*approval-summary/);
-    for (const name of ['create-prd', 'code-spec', 'code-plan']) {
-      const file = path.join(tree, name, 'SKILL.md');
-      const body = await readFile(file, 'utf8');
-      const link =
-        name === 'code-plan' ? '../code-spec/references/approval-summary.md' : 'references/approval-summary.md';
-      assertApprovalWorkflow(file, body, link);
-      for (const altered of [
-        body.replace('Before asking for approval', 'After approval'),
-        body.replace('first draft', 'draft'),
-        body.replace('material revision', 'revision'),
-        body.replace(link, 'missing.md'),
-      ]) {
-        assert.throws(
-          () => assertApprovalWorkflow(file, altered, link),
-          (error: Error) => error.message.includes(file),
-        );
-      }
+    const file = path.join(tree, 'create-prd', 'SKILL.md');
+    const body = await readFile(file, 'utf8');
+    assertApprovalWorkflow(file, body, link);
+    for (const altered of [
+      body.replace('Before asking for approval', 'After approval'),
+      body.replace('first draft', 'draft'),
+      body.replace('material revision', 'revision'),
+      body.replace(link, 'missing.md'),
+    ]) {
+      assert.throws(
+        () => assertApprovalWorkflow(file, altered, link),
+        (error: Error) => error.message.includes(file),
+      );
     }
   }
 });
 
 test('proof-approval-summary-human-gate', async () => {
-  const ref = await readFile(path.join(INSTALLED, 'code-spec/references/approval-summary.md'), 'utf8');
+  const ref = await readFile(path.join(INSTALLED, 'create-prd/references/approval-summary.md'), 'utf8');
   const [shared, skillSections] = ref.split('\n## PRD\n');
   assert.ok(skillSections, 'expected the PRD section after the shared instructions');
   assert.match(
@@ -89,7 +86,7 @@ test('proof-approval-summary-human-gate', async () => {
 });
 
 test('proof-approval-summary-format; proof-approval-summary-empty; proof-approval-summary-revision; proof-approval-summary-open-feedback', async () => {
-  const ref = (await readFile(path.join(INSTALLED, 'code-spec/references/approval-summary.md'), 'utf8')).replace(
+  const ref = (await readFile(path.join(INSTALLED, 'create-prd/references/approval-summary.md'), 'utf8')).replace(
     /\s+/g,
     ' ',
   );

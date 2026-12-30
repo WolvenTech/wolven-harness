@@ -44,11 +44,11 @@ test('proof-install-experience-rule-frontmatter', async () => {
   }
 
   const entryModes = await readFile(
-    path.join(repoRoot, '.agents/skills/harness-init/references/entry-modes.md'),
+    path.join(repoRoot, '.agents/skills/wolven-guide/references/entry-modes.md'),
     'utf8',
   );
   const entryModesTemplate = await readFile(
-    path.join(repoRoot, 'templates/.agents/skills/harness-init/references/entry-modes.md'),
+    path.join(repoRoot, 'templates/.agents/skills/wolven-guide/references/entry-modes.md'),
     'utf8',
   );
   assert.equal(entryModes, entryModesTemplate, 'entry-modes copies stay byte-identical');

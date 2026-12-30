@@ -376,7 +376,7 @@ test('pm-commands: the warnings default to the recorded manager', async () => {
 });
 
 const TEMPLATES_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'templates');
-const VALIDATE_WIRING = '.agents/skills/harness-init/references/validate-wiring.md';
+const VALIDATE_WIRING = '.agents/skills/wolven-guide/references/validate-wiring.md';
 
 test('pm-templates: no template command hard-codes a package manager', async () => {
   const offenders: string[] = [];

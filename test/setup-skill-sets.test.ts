@@ -26,10 +26,10 @@ test('setup-skill-sets: default without a terminal installs core and ship', asyn
   assert.equal(result.code, 0, result.stderr);
   assert.deepEqual(await installed(dir), [...CORE_SKILLS, ...SET_SKILLS.ship].sort());
   assert.deepEqual((await config(dir)).skillSets, ['ship']);
-  assert.match(result.stdout, new RegExp(`✔ ${CORE_AND_SHIP} skills \\(core, ship\\) and 5 rules in \\.agents/`));
+  assert.match(result.stdout, new RegExp(`✔ ${CORE_AND_SHIP} skills \\(core, ship\\) and 6 rules in \\.agents/`));
 });
 
-test('setup-skill-sets: ship installs code-loop beside orchestrate for every supported runtime', async () => {
+test('setup-skill-sets: ship installs wolven-loop beside the core wolven-swarm for every supported runtime', async () => {
   const runtimes = ['claude', 'codex', 'cursor', 'antigravity'] as const;
   const dir = await makeRepo({}, { git: true, layout: 'home' });
 
@@ -40,8 +40,8 @@ test('setup-skill-sets: ship installs code-loop beside orchestrate for every sup
   assert.equal(result.code, 0, result.stderr);
   assert.deepEqual((await config(dir)).runtimes, runtimes);
   const skills = await installed(dir);
-  assert.ok(skills.includes('code-loop'));
-  assert.ok(skills.includes('orchestrate'));
+  assert.ok(skills.includes('wolven-loop'));
+  assert.ok(skills.includes('wolven-swarm'));
 });
 
 test('setup-skill-sets: --skills none installs core only', async () => {
@@ -51,10 +51,10 @@ test('setup-skill-sets: --skills none installs core only', async () => {
 
   assert.equal(result.code, 0, result.stderr);
   assert.deepEqual(await installed(dir), [...CORE_SKILLS].sort());
-  assert.ok(!(await installed(dir)).includes('code-commit'));
+  assert.ok(!(await installed(dir)).includes('wolven-loop'));
   assert.ok(!(await installed(dir)).includes('orchestrate'));
   assert.deepEqual((await config(dir)).skillSets, []);
-  assert.match(result.stdout, new RegExp(`✔ ${CORE_SKILLS.length} skills \\(core\\) and 5 rules`));
+  assert.match(result.stdout, new RegExp(`✔ ${CORE_SKILLS.length} skills \\(core\\) and 6 rules`));
 });
 
 test('setup-skill-sets: --skills ship,discovery installs every template skill', async () => {
@@ -67,39 +67,31 @@ test('setup-skill-sets: --skills ship,discovery installs every template skill', 
   assert.deepEqual((await config(dir)).skillSets, ['ship', 'discovery']);
 });
 
-test('setup-skill-sets: discovery does not install orchestrate', async () => {
+test('setup-skill-sets: discovery does not install wolven-loop', async () => {
   const dir = await makeRepo({}, { git: true, layout: 'home' });
   const result = await run([...BASE, '--skills', 'discovery'], { cwd: dir });
 
   assert.equal(result.code, 0, result.stderr);
-  assert.ok(!(await installed(dir)).includes('orchestrate'));
+  assert.ok(!(await installed(dir)).includes('wolven-loop'));
 });
 
-test('setup-skill-sets: quiet ship and standalone installs use the same repo-relative override', async () => {
+test('setup-skill-sets: quiet ship and standalone installs ship the same loop workflow', async () => {
   const dir = await makeRepo({}, { git: true });
   const result = await run([...BASE, '--skills', 'ship'], { cwd: dir });
-  const reference = '.wolven-harness/.agents/skills/orchestrate/references/model-ladder.md';
-  const override = '.wolven-harness/.agents/orchestrate/ladder.md';
+  const reference = '.agents/skills/wolven-loop/SKILL.md';
 
   assert.equal(result.code, 0, result.stderr);
-  const installedReference = await readFile(path.join(dir, reference), 'utf8');
-  assert.match(
-    installedReference,
-    /Resolve the override relative to the repository root\. For a quiet install .* read `\.wolven-harness\/\.agents\/orchestrate\/ladder\.md`\./,
-  );
-  assert.match(installedReference, /gemini-4-neon-medium \| gemini-4-hydrogen-medium/);
-  assert.equal(await pathExists(path.join(dir, override)), false);
+  const installedReference = await readFile(path.join(dir, '.wolven-harness', reference), 'utf8');
+  assert.match(installedReference, /wolven-pr/);
+  assert.match(installedReference, /wolven-review/);
+  assert.match(installedReference, /separate Human confirmation/);
 
-  const standalone = await run(['skills', '--skills', 'orchestrate', '--runtimes', 'codex', '--scope', 'project'], {
+  const standalone = await run(['skills', '--skills', 'wolven-loop', '--runtimes', 'codex', '--scope', 'project'], {
     cwd: dir,
   });
   assert.equal(standalone.code, 0, standalone.stderr);
-  const standaloneReference = await readFile(
-    path.join(dir, '.agents/skills/orchestrate/references/model-ladder.md'),
-    'utf8',
-  );
-  assert.equal(standaloneReference, installedReference);
-  assert.equal(await pathExists(path.join(dir, '.agents/orchestrate/ladder.md')), false);
+  assert.equal(await readFile(path.join(dir, reference), 'utf8'), installedReference);
+  assert.equal(await pathExists(path.join(dir, '.agents/skills/orchestrate')), false);
 });
 
 test('setup-skill-sets: a flag beats saved config, and saved config beats the default', async () => {
@@ -135,9 +127,7 @@ test('setup-skill-sets: a TTY prompt is asked only when neither flag nor config 
   });
 
   assert.equal(result.code, 0, result.stderr);
-  assert.deepEqual(seen, [
-    ['Ship — commit, PR, review, CI', 'Discovery — PRD, prototype, handoff, fool, jury, journey map, wayfinder'],
-  ]);
+  assert.deepEqual(seen, [['Ship — Wolven Loop', 'Discovery — PRD, journey map, research']]);
   assert.deepEqual(await installed(dir), [...CORE_SKILLS, ...SET_SKILLS.discovery].sort());
 });
 
@@ -150,7 +140,7 @@ test('setup-skill-sets: re-running with discovery keeps ship and adds discovery'
   assert.equal(again.code, 0, again.stderr);
   assert.equal((await installed(dir)).length, ALL_SKILLS);
   assert.deepEqual((await config(dir)).skillSets, ['ship', 'discovery']);
-  assert.match(again.stdout, /✔ 7 skills \(discovery\) in \.agents\//);
+  assert.match(again.stdout, /✔ 3 skills \(discovery\) in \.agents\//);
   assert.match(again.stdout, /Left the ship skills in place/);
 });
 

@@ -100,7 +100,7 @@ export function parseSkillsArgv(argv: string[]): ParsedSkillsArgv {
   return { flags };
 }
 
-const SHIP_AND_DISCOVERY = [...SET_SKILLS.ship, ...SET_SKILLS.discovery];
+const STANDALONE_SKILLS = [...SET_SKILLS.ship, ...SET_SKILLS.discovery, 'prototype', 'handoff', 'the-fool', 'the-jury'];
 
 function fail(io: Io, message: string): undefined {
   io.stderr.write(`wolven-harness skills: ${message}\n`);
@@ -127,8 +127,9 @@ function expandSkills(raw: string, io: Io): string[] | undefined {
       }
       continue;
     }
-    if ((CORE_SKILLS as readonly string[]).includes(part)) return fail(io, `${part} is installed by setup`);
-    if (!SHIP_AND_DISCOVERY.includes(part)) {
+    if (!STANDALONE_SKILLS.includes(part) && CORE_SKILLS.includes(part))
+      return fail(io, `${part} is installed by setup`);
+    if (!STANDALONE_SKILLS.includes(part)) {
       return fail(io, `${part} is not a ship or discovery skill; core skills are installed by setup`);
     }
     if (!skills.includes(part)) skills.push(part);
@@ -193,10 +194,10 @@ async function resolveSkills(flags: SkillsFlagValues, io: Io, interactive: boole
 
   const coreList = CORE_SKILLS.join(', ');
   const answer = await prompterFor(io).multiselect<string>({
-    message: `Skills. Core stays installed by setup: ${coreList}. Install the harness for code-lane, adr, and qmd.`,
+    message: `Skills. Core stays installed by setup: ${coreList}. Install the harness for Wolven workflows and QMD.`,
     options: [
       ...SKILL_SETS.map((set) => ({ value: set, label: set })),
-      ...SHIP_AND_DISCOVERY.map((name) => ({ value: name, label: name })),
+      ...STANDALONE_SKILLS.map((name) => ({ value: name, label: name })),
     ],
     initialValues: ['create-prd'],
     required: true,

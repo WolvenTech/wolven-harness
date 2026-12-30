@@ -42,10 +42,10 @@ test('quiet-install path map is idempotent', () => {
 test('proof-iter1-root-paths: mapping the real layout and doctor skills leaves root paths at the root', () => {
   const root = new URL('../templates/.agents/skills/', import.meta.url);
   const rootSentences = [
-    ['harness-init/references/layout.md', 'per skill in `./.agents/skills/`'],
-    ['harness-init/references/layout.md', '| Codex | `./.agents/skills/<name>` |'],
+    ['wolven-guide/references/layout.md', 'per skill in `./.agents/skills/`'],
+    ['wolven-guide/references/layout.md', '| Codex | `./.agents/skills/<name>` |'],
     [
-      'harness-init/references/layout.md',
+      'wolven-guide/references/layout.md',
       '| Antigravity | `./.agents/skills/<name>`, `./.agents/rules/wolven-harness.md` |',
     ],
   ] as const;

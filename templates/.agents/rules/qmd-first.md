@@ -6,7 +6,8 @@ alwaysApply: true
 # QMD before web
 
 For any question this repo might already answer, search before you answer from
-memory or the web.
+memory or the web. If `qmd` is absent, read `docs/adrs/` directly and check
+any local client ADR folder before widening to other docs.
 
 ## Index readiness
 

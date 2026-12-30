@@ -43,13 +43,14 @@ async function isGitTopLevel(io: Io, toplevel: string): Promise<boolean> {
 }
 
 const VALID_OPTIONS =
-  '--git-host <gh|bit>, --runtimes <claude|codex|cursor|opencode|amp|copilot|gemini|kiro|antigravity>, --skills <ship,discovery|none>, --package-manager <npm|yarn|pnpm|none>, --verbose, --debug';
+  '--git-host <gh|bit>, --runtimes <claude|codex|cursor|opencode|amp|copilot|gemini|kiro|antigravity>, --skills <ship,discovery|none>, --package-manager <npm|yarn|pnpm|none>, --offline, --verbose, --debug';
 
 interface Flags {
   gitHost?: string;
   runtimes?: string;
   skills?: string;
   packageManager?: string;
+  offline?: boolean;
 }
 
 /**
@@ -94,6 +95,8 @@ function parseFlags(argv: string[]): Flags {
       flags.packageManager = value;
     } else if (arg.startsWith('--package-manager=')) {
       flags.packageManager = arg.slice('--package-manager='.length);
+    } else if (arg === '--offline') {
+      flags.offline = true;
     } else if (arg === '--debug' || arg === '--verbose') {
       // why: read by runSetup before resolveOptions runs; accepted here so they are not "unknown".
     } else {
@@ -350,13 +353,13 @@ async function promptSkillSets(prompter: Prompter, installed: SkillSet[], note?:
   const answer = await prompter.multiselect<SkillSet>({
     message: withNote(
       note,
-      'Which extra skill sets do you want? Core is always included (spec, plan, execute, ADRs, grilling…).',
+      'Which extra skill sets do you want? Core always includes the Wolven workflows, ADRs, and QMD.',
     ),
     options: [
-      { value: 'ship', label: 'Ship — commit, PR, review, CI', hint: 'for getting changes merged' },
+      { value: 'ship', label: 'Ship — Wolven Loop', hint: 'for getting changes merged' },
       {
         value: 'discovery',
-        label: 'Discovery — PRD, prototype, handoff, fool, jury, journey map, wayfinder',
+        label: 'Discovery — PRD, journey map, research',
         hint: 'for shaping what to build',
       },
     ],
@@ -521,6 +524,7 @@ export async function resolveOptions(argv: string[], ctx: Context): Promise<Opti
     skillSets: orderSets(chosenSets),
     keptSets,
     mode,
+    offline: flags.offline === true,
     ...(quiet ? { quietConfig: config } : {}),
   };
 }

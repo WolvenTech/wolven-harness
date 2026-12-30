@@ -10,8 +10,8 @@ import type { Prompter } from '../src/setup/types.js';
 import { makeRepo, run } from './helpers/fixture.js';
 
 const packageCreatePrd = fileURLToPath(new URL('../templates/.agents/skills/create-prd', import.meta.url));
-const packageOrchestrate = fileURLToPath(new URL('../templates/.agents/skills/orchestrate', import.meta.url));
-const packageCodeLoop = fileURLToPath(new URL('../templates/.agents/skills/code-loop', import.meta.url));
+const packageResearch = fileURLToPath(new URL('../templates/.agents/skills/research', import.meta.url));
+const packageWolvenLoop = fileURLToPath(new URL('../templates/.agents/skills/wolven-loop', import.meta.url));
 
 async function filesUnder(dir: string): Promise<string[]> {
   const out: string[] = [];
@@ -161,10 +161,10 @@ test('proof-skills-command-core-disabled', async () => {
   assert.equal(result.code, 0);
   for (const name of CORE_SKILLS) {
     assert.match(message, new RegExp(name));
-    assert.equal(options.includes(name), false);
+    assert.equal(options.includes(name), ['prototype', 'handoff', 'the-fool', 'the-jury'].includes(name));
     assert.equal(await pathExists(path.join(dir, '.agents', 'skills', name)), false);
   }
-  assert.match(message, /code-lane/);
+  assert.match(message, /Wolven workflows/);
   assert.match(message, /adr/);
   assert.match(message, /qmd/);
 });
@@ -186,20 +186,23 @@ test('proof-skills-command-flag-expand', async () => {
 
   const overlap = await makeRepo({});
   assert.equal(
-    (await run(['skills', '--skills', 'ship,code-pr', '--runtimes', 'codex', '--scope', 'project'], { cwd: overlap }))
-      .code,
+    (
+      await run(['skills', '--skills', 'ship,wolven-loop', '--runtimes', 'codex', '--scope', 'project'], {
+        cwd: overlap,
+      })
+    ).code,
     0,
   );
   assert.deepEqual((await readdir(path.join(overlap, '.agents', 'skills'))).sort(), [...SET_SKILLS.ship].sort());
 });
 
 test('proof-skills-command-core-flag', async () => {
-  for (const skills of ['adr', 'create-prd,adr']) {
+  for (const skills of ['wolven-adr', 'create-prd,wolven-adr']) {
     const dir = await makeRepo({});
     const before = await readdir(dir);
     const result = await run(['skills', '--skills', skills, '--runtimes', 'codex', '--scope', 'project'], { cwd: dir });
     assert.equal(result.code, 1);
-    assert.match(result.stderr, /adr is installed by setup/);
+    assert.match(result.stderr, /wolven-adr is installed by setup/);
     assert.deepEqual(await readdir(dir), before);
   }
 });
@@ -297,39 +300,39 @@ test('proof-skills-command-nontty-ok', async () => {
   await assertPackageCopy(path.join(dir, '.agents', 'skills', 'create-prd'));
 });
 
-test('proof-skills-command-orchestrate-standalone', async () => {
+test('proof-skills-command-research-standalone', async () => {
   const dir = await makeRepo({});
-  const result = await run(['skills', '--skills', 'orchestrate', '--runtimes', 'claude,codex', '--scope', 'project'], {
+  const result = await run(['skills', '--skills', 'research', '--runtimes', 'claude,codex', '--scope', 'project'], {
     cwd: dir,
   });
 
   assert.equal(result.code, 0, result.stderr);
-  const expected = await filesUnder(packageOrchestrate);
+  const expected = await filesUnder(packageResearch);
   for (const dest of [
-    path.join(dir, '.agents', 'skills', 'orchestrate'),
-    path.join(dir, '.claude', 'skills', 'orchestrate'),
+    path.join(dir, '.agents', 'skills', 'research'),
+    path.join(dir, '.claude', 'skills', 'research'),
   ]) {
     assert.deepEqual(await filesUnder(dest), expected);
     for (const rel of expected)
-      assert.deepEqual(await readFile(path.join(dest, rel)), await readFile(path.join(packageOrchestrate, rel)));
+      assert.deepEqual(await readFile(path.join(dest, rel)), await readFile(path.join(packageResearch, rel)));
   }
 });
 
-test('proof-skills-command-code-loop-standalone', async () => {
+test('proof-skills-command-wolven-loop-standalone', async () => {
   const dir = await makeRepo({});
-  const result = await run(['skills', '--skills', 'code-loop', '--runtimes', 'claude,codex', '--scope', 'project'], {
+  const result = await run(['skills', '--skills', 'wolven-loop', '--runtimes', 'claude,codex', '--scope', 'project'], {
     cwd: dir,
   });
 
   assert.equal(result.code, 0, result.stderr);
-  const expected = await filesUnder(packageCodeLoop);
+  const expected = await filesUnder(packageWolvenLoop);
   for (const dest of [
-    path.join(dir, '.agents', 'skills', 'code-loop'),
-    path.join(dir, '.claude', 'skills', 'code-loop'),
+    path.join(dir, '.agents', 'skills', 'wolven-loop'),
+    path.join(dir, '.claude', 'skills', 'wolven-loop'),
   ]) {
     assert.deepEqual(await filesUnder(dest), expected);
     for (const rel of expected) {
-      assert.deepEqual(await readFile(path.join(dest, rel)), await readFile(path.join(packageCodeLoop, rel)));
+      assert.deepEqual(await readFile(path.join(dest, rel)), await readFile(path.join(packageWolvenLoop, rel)));
     }
   }
 });

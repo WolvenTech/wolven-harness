@@ -1,56 +1,59 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
 import { test } from 'node:test';
-import { fileURLToPath } from 'node:url';
 import { flatten } from './helpers/prose.js';
 import { readSkill } from './helpers/skill-contract.js';
 
-const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const SKILLS = ['code-commit', 'code-pr'] as const;
+async function conventionSections(): Promise<{ shared: string; commit: string; pullRequest: string }> {
+  const { body } = await readSkill('wolven-pr');
+  const [commit, shared, pullRequest] = body.split(/^## /m).slice(1).map(flatten);
+  assert.ok(commit?.startsWith('Commit locally'));
+  assert.ok(shared?.startsWith('Commit convention'));
+  assert.ok(pullRequest?.startsWith('Open or amend a PR'));
+  return { shared, commit, pullRequest };
+}
 
-for (const name of SKILLS) {
-  test(`convention-skills: ${name} reads the recorded commitConvention for codeRepo work`, async () => {
-    const flat = flatten((await readSkill(name)).body);
-
-    assert.match(flat, /commitConvention/);
-    assert.match(flat, /`codeRepo` work/);
+for (const operation of ['commit', 'pullRequest'] as const) {
+  const outputs = { commit: 'commit subject', pullRequest: 'PR title' };
+  test(`convention-skills: ${outputs[operation]} uses the recorded convention for codeRepo work`, async () => {
+    const { shared } = await conventionSections();
+    assert.match(shared, /repository named by `codeRepo`/);
+    assert.match(shared, new RegExp(`read \`commitConvention\`.*${outputs[operation]}`));
   });
 
-  test(`convention-skills: ${name} keeps Conventional Commits in the harness home`, async () => {
-    const flat = flatten((await readSkill(name)).body);
-
-    assert.match(flat, /harness home[\s\S]{0,200}?Conventional Commits/i);
+  test(`convention-skills: ${outputs[operation]} falls back to Conventional Commits`, async () => {
+    const sections = await conventionSections();
+    assert.match(sections.shared, /harness home always uses Conventional Commits for a separate linked install/);
+    assert.match(sections[operation], /Conventional Commits/);
   });
 
-  test(`convention-skills: ${name} names both recorded shapes`, async () => {
-    const flat = flatten((await readSkill(name)).body);
-
-    assert.match(flat, /conventional/);
-    assert.match(flat, /pattern/);
-    assert.match(flat, /example/);
+  test(`convention-skills: ${outputs[operation]} can use the conventional shape or the recorded pattern`, async () => {
+    const sections = await conventionSections();
+    assert.match(sections.shared, /"style": "conventional"/);
+    assert.match(sections.shared, /"style": "pattern", "pattern": "<regex>", "example": "<subject>"/);
+    assert.match(sections[operation], /convention/);
   });
 
-  test(`proof-quiet-install-convention: ${name} applies the root commitConvention to every commit in a quiet install`, async () => {
-    const flat = flatten((await readSkill(name)).body);
-
-    assert.match(flat, /quiet install[\s\S]{0,300}?no `codeRepo`/);
-    assert.match(flat, /root `\.wolven-harness\.json`/);
-    assert.match(flat, /every commit[\s\S]{0,80}?harness paths included/);
+  test(`proof-quiet-install-convention: root commitConvention governs the ${outputs[operation]}`, async () => {
+    const { shared } = await conventionSections();
+    assert.match(shared, /quiet install with `layout: "linked"`/);
+    assert.match(shared, /root `\.wolven-harness\.json` has no `codeRepo`/);
+    assert.match(shared, operation === 'commit' ? /applies to every commit/ : /and PR title, including harness paths/);
   });
 
-  test(`proof-quiet-install-no-home-staging: ${name} stages a home path only when named, never add -A or add .`, async () => {
-    const flat = flatten((await readSkill(name)).body);
-
-    assert.match(flat, /Stage a path under `\.wolven-harness\/` only when you name it/);
-    assert.match(flat, /never stage with `git add -A` or `git add \.`/);
+  test(`proof-quiet-install-no-home-staging: ${outputs[operation]} permits only named harness paths`, async () => {
+    const sections = await conventionSections();
+    assert.match(sections.shared, /Stage a path under `\.wolven-harness\/` only when you name it explicitly/);
+    assert.match(sections.shared, /never stage with `git add -A` or `git add \.`/);
+    assert.match(
+      sections[operation],
+      operation === 'commit' ? /Stage paths or hunks explicitly/ : /Commit only authorized changes as described above/,
+    );
   });
 }
 
-test('proof-quiet-install-convention: convention.md records it at the root with no codeRepo', async () => {
-  const file = path.join(ROOT, 'templates/.agents/skills/harness-init/references/convention.md');
-  const flat = flatten(await readFile(file, 'utf8'));
-
-  assert.match(flat, /quiet install[\s\S]{0,200}?no `codeRepo`/);
-  assert.match(flat, /root `\.wolven-harness\.json`/);
+test('proof-quiet-install-convention: absent applicable configuration has a documented default', async () => {
+  assert.match(
+    (await conventionSections()).shared,
+    /Default to Conventional Commits when there is no applicable configuration/,
+  );
 });

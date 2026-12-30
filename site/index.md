@@ -50,10 +50,10 @@ qmd update
 qmd embed
 ```
 
-Then run `wolven-harness doctor`. It lists what needs attention, with a code for each finding, and exits 1 when an error remains. Run before these steps, it reports errors you can expect, so wait until they are done. If something is still wrong, ask your agent to run the `harness-doctor` skill, which explains each finding and guides repairs one approved change at a time. See [Search](./search).
+Then run `wolven-harness doctor`. It lists what needs attention, with a code for each finding, and exits 1 when an error remains. Run before these steps, it reports errors you can expect, so wait until they are done. If something is still wrong, ask your agent to run the `wolven-guide` skill, which explains each finding and guides repairs one approved change at a time. See [Search](./search).
 
 ## Try it
 
 Try a small change with the [Development workflow](./cycle) example.
 
-`setup`, `skills`, `doctor`, `validate`, `comments`, and `uninstall` are terminal commands. `harness-init`, `harness-doctor`, `code-spec`, `code-plan`, and `code-execute` are skills you ask the agent to run.
+`setup`, `skills`, `doctor`, `validate`, `comments`, and `uninstall` are terminal commands. `wolven-guide`, `wolven-pr`, `wolven-review`, `wolven-adr`, and `wolven-swarm` are skills you ask the agent to run.

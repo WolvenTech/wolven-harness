@@ -134,9 +134,14 @@ export function shellTokens(command) {
  */
 export function commandTouchesSecret(command) {
   if (typeof command !== 'string') return false;
-  return shellTokens(command).some((token) => {
+  const tokens = shellTokens(command);
+  for (let i = 0; i < tokens.length; i++) {
+    // why: a `node -e` argument is code, not a file path, so `.key` there is a property access.
+    if (i > 0 && (tokens[i - 1] === '-e' || tokens[i - 1] === '--eval')) continue;
+    const token = tokens[i];
     const eq = token.indexOf('=');
     const forms = eq === -1 ? [token] : [token, token.slice(eq + 1)];
-    return forms.some((form) => isSecretPath(form) || isSecretPath(form.slice(form.lastIndexOf(':') + 1)));
-  });
+    if (forms.some((form) => isSecretPath(form) || isSecretPath(form.slice(form.lastIndexOf(':') + 1)))) return true;
+  }
+  return false;
 }

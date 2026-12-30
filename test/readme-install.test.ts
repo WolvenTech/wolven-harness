@@ -53,7 +53,7 @@ test('readme-install: README and site install page lead with global setup outsid
     assert.ok(installIndex < setupIndex, 'the global install must appear before the setup command');
     assert.match(doc, /any folder near your repo code/i);
     assert.match(doc, /wolven-harness doctor/);
-    assert.match(doc, /harness-doctor/);
+    assert.match(doc, /wolven-guide/);
   }
 });
 
@@ -81,7 +81,7 @@ test('proof-install-experience-docs: doctor codes and linked layout are document
   assert.doesNotMatch(commands, /manifest/i);
 });
 
-test('readme-install: install guide pages describe doctor and harness-doctor', async () => {
+test('readme-install: install guide pages describe doctor and wolven-guide', async () => {
   const pages = [
     await readReadme(),
     ...(await Promise.all(['site/commands.md', 'site/index.md', 'site/skills.md'].map(readDoc))),
@@ -89,13 +89,13 @@ test('readme-install: install guide pages describe doctor and harness-doctor', a
 
   for (const page of pages) {
     assert.match(page, /doctor/i);
-    assert.match(page, /harness-doctor/);
+    assert.match(page, /wolven-guide/);
   }
   const skillPage = await readDoc('site/skills.md');
-  assert.equal(skillPage.match(/^\| `[^`]+`(?: \(ask-only\))? \|/gm)?.length, 24);
-  assert.match(skillPage, /^\| `orchestrate` \(ask-only\) \|/m);
-  assert.match(skillPage, /^\| `code-loop` \(ask-only\) \|/m);
-  assert.match(skillPage, /eleven core skills/);
+  assert.equal(skillPage.match(/^\| `[^`]+`(?: \(ask-only\))? \|/gm)?.length, 17);
+  assert.match(skillPage, /^\| `wolven-loop` \(ask-only\) \|/m);
+  assert.match(skillPage, /^\| `handoff` \(ask-only\) \|/m);
+  assert.match(skillPage, /thirteen core skills/);
 });
 
 test('readme-install: the runtimes page lists the nine registry runtimes and their wiring', async () => {
@@ -139,7 +139,7 @@ test('readme-install: the release page says to close and reopen the release PR b
   assert.match(release, /[Cc]lose and reopen the release PR before merging/);
 });
 
-test('proof-docs-basics-path: README and the harness-init page explain quick setup and guided setup', async () => {
+test('proof-docs-basics-path: README and the wolven-guide page explain quick setup and guided setup', async () => {
   const readme = await readReadme();
   const page = await readDoc('site/install.md');
   const basics = section(page, 'Quick setup and guided setup');

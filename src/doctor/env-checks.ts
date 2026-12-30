@@ -45,7 +45,7 @@ async function checkDocs(ctx: DoctorContext): Promise<DoctorFinding[]> {
         failed(
           'doctor-docs',
           `${rel} is missing`,
-          'run "wolven-harness setup", then ask your agent to run the harness-init skill',
+          'run "wolven-harness setup", then ask your agent to run the wolven-guide skill',
         ),
       ];
     }
@@ -74,7 +74,7 @@ async function checkDocs(ctx: DoctorContext): Promise<DoctorFinding[]> {
       failed(
         'doctor-docs',
         'docs/ is missing from the harness folder',
-        'run "wolven-harness setup", then ask your agent to run the harness-init skill',
+        'run "wolven-harness setup", then ask your agent to run the wolven-guide skill',
       ),
     ];
   }

@@ -60,4 +60,4 @@ Traces to goal: <goal this story serves>
 
 ## Handoff
 
-After approval → `code-spec`. This PRD does not authorize implementation.
+After approval → the routed Lean or Driven skill. This PRD does not authorize implementation.
